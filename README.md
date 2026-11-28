@@ -2,7 +2,7 @@
 
 OmniMapGen makes random maps for Heroes of Might and Magic III inside Dead Man's Boots (DMB): choose it in the Random Map tab of New Game and the map is made when you press Begin. About sixty settings on eight pages set the size, players, levels, water, treasure, guards and roads, and the towns, creatures and dwellings of the mods you have turned on appear on its maps.
 
-It offers eight templates: Coldshadow's Fantasy, Classic, Jebus Cross, Golems Aplenty, Headquarters, Nostalgia, Mini Nostalgia, and Random, which picks one for you. The current version is 0.3.32; what is not finished is listed under "Known problems and in construction" below.
+It offers six templates: Coldshadow's Fantasy, Classic, Jebus Cross, Golems Aplenty, Headquarters, and Random, which picks one for you. Classic follows the map size: Large maps start from Mini Nostalgia's numbers and Huge ones from Nostalgia's. The current version is 0.3.38; what is not finished is listed under "Known problems and in construction" below.
 
 ## Known problems and in construction
 
@@ -18,8 +18,6 @@ Templates:
 | Jebus Cross | In construction | 50% |
 | Golems Aplenty | In construction | 50% |
 | Headquarters | In construction | 40% |
-| Nostalgia (approximate) | In construction | 40% |
-| Mini Nostalgia (approximate) | In construction | 40% |
 
 Features:
 
@@ -28,17 +26,18 @@ Features:
 | Towns, creatures and dwellings of the mods you have turned on | Working | 80% |
 | About sixty settings on eight pages, in the lobby | Working | 80% |
 | Map sizes, player counts, one or two levels | Working | 80% |
-| Obelisks and the Grail as a setting | Working | 70% |
+| Obelisks and the Grail as a setting | In construction | 10% |
 | Start zones: ways out, fair walks, mines in reach | Partly built | 70% |
 | Roads, including Road Network Off | Partly built | 70% |
 | Guards in front of treasure, mines and dwellings | Partly built | 70% |
 | Treasure: piles, chests, artifacts, and keeping it out from under pictures | Partly built | 60% |
 | Water layouts: lakes, coast, continents, Mediterranean, Highland, islands, archipelago | Partly built | 60% |
 | Underground levels, portals and gates | Partly built | 60% |
+| Old-school buildings: trading posts, universities, sanctuaries, hill forts, cartographers, signs, one-way portals | Partly built | 50% |
 | Template previews in the lobby | In construction | 50% |
 | Rivers and streams meeting the sea | Known problem | 40% |
 
-What goes wrong today, in plain terms: on small Coldshadow's Fantasy maps one start can be poorer than the other. About one gold mine in 470 still has two guards over its way in. Some treasure in closed pockets is still partly hidden behind other pictures. Streams meet the beach badly. The middle zone of Jebus Cross has been reported as far too rich. Highland crossings are too narrow and too alike. Some large two-level maps take several minutes to make. On a few small maps a guard can stand where no hero can walk to it. With Guards at portals turned off, a portal can still have a monster standing beside it. On a few maps two neighbouring zones can still be walked between at one spot with no guard or wall.
+What goes wrong today, in plain terms: on small Coldshadow's Fantasy maps one start can be poorer than the other. A few gold mines still have two guards over their way in, and a few have a tile of their way in that no guard covers. Some treasure in closed pockets is still partly hidden behind other pictures. Streams meet the beach badly. The middle zone of Jebus Cross has been reported as far too rich. Highland crossings are too narrow and too alike. Some large two-level maps take several minutes to make. On a few small maps a guard can stand where no hero can walk to it. With Guards at portals turned off, a portal can still have a monster standing beside it. On a few maps two neighbouring zones can still be walked between at one spot with no guard or wall. The small map picture in the lobby (it shows with Dead Man's Boots beta 19.5 or newer) does not yet match the chosen template and water layout in every case. Classic maps are not yet tuned to the variety of the original scenario maps. On two-player maps with the default settings, about 6 of 100 dwellings have an unguarded front on the ten-map test set (the bar is 20). How often the old-school buildings are guarded has not been settled against the original scenarios (two ways of counting disagree). Classic maps made with Subterranean Like Overworld keep a surface town on the first level, and only a Dungeon player starts below unless Starting levels says All Underground. Controls that do nothing on a layout yet are greyed in the lobby; the list is not complete. Pandora's boxes are now guarded by a stack worth what they hold, but a box that has no such stack beside it moves next to another monster's stack, and why it picks that stack is not yet traced in the code. Scenery is kept off the pictures of buildings, but a guard standing in front of a building can still cover part of it. The number of guard stacks a start passes on its way to the middle can differ by two or three between starts. On maps with water, roads run along the beach about as often as the shore allows, where the original maps keep off it. Some roads in the free layout still run dead straight for twenty tiles or more between two towns. The new road that gives a start its way out is laid on every map, including the template maps, and on a template map that road can differ from the template's own.
 
 ## Installing it in the game
 
@@ -56,6 +55,27 @@ the settings back to their defaults, and your own presets save and load beside i
 ## For developers
 
 The rest of this page is for people who build or test the generator.
+
+### What it is, in developer terms
+
+A random map generator for [VCMI](https://vcmi.eu), the open-source Heroes of Might and Magic III
+engine. It writes `.vmap` files the game loads directly. Dead Man's Boots (DMB), a VCMI fork, runs it
+as a mode of the lobby's Random Map window (single-player, hotseat and multiplayer; in a multiplayer lobby
+the host picks it and the players who join see the host's settings); it also runs on its own from the
+command line.
+
+It reads the game's configuration and every active mod from the VCMI install it is given, the way
+the engine loads them (submods at any depth, and each mod's patches to the objects it names), so mod
+towns, creatures, dwellings, banks and spells reach the maps as the engine would place them. It
+generates two ways:
+
+- Free layout: terrain by wave function collapse over parallel chunks, zones sized and classed from
+  the player's settings, content placed by the engine's own value and guard rules.
+- Template: any RMG template the install offers (the engine's, HotA's, a mod's), with its zones,
+  links, towns, mines, treasure bands and guards followed the engine's way.
+
+Its output is measured against maps VCMI's own generator made with the same templates, sizes and
+mods: towns, mines, guards by level, treasure, creature banks and dwellings per map.
 
 ### Building the mod from this repository
 
@@ -94,7 +114,7 @@ the engine's own templates, DMB's Golem Foundry). Beside the main checkout it is
 git archive, a worktree or any other folder name it with `VMAPGEN_TEST_ROOT`, or the suite stops at the first test
 file and says so:
 
-    export VMAPGEN_TEST_ROOT="<project>/VCMI/dmbtest"
+    export VMAPGEN_TEST_ROOT="/path/to/VCMI/dmbtest"
     node --test "test/*.test.js"
 
 `VMAPGEN_TEST_USER_DIR` names a user folder with mods; by default none is read, so the suite gives the same maps on any
@@ -123,21 +143,6 @@ map again) and prints the checks for his map and for the new ones. A fix has lan
 | `src/preview` | a PNG preview of a map, and a `.vmap` reader |
 | `mod` | the mod as it installs, less the generator's code and Node: `mod.json`, the tab's pages and texts (`Content/config`, written by `tools/gen_vcmi_ui.js`), three templates of its own, `generator/generate.cmd` |
 | `tools` | packages the mod (`make_mod.js`); builds the tab's configs from the generator's settings; a settings fuzzer; an extractor for the game's own object templates |
-
-### Release names
-
-Each release is named after a land of Heroes III, the lighter ones of the good factions first and the darker ones for the later, elite versions:
-
-1. Erathia (0.3.0 beta 1, the first beta)
-2. Steadwick
-3. AvLee
-4. Vori
-5. Bracada
-6. The Contested Lands
-7. Krewlod
-8. Tatalia
-9. Nighon
-10. Eeofol
 
 ## License
 
