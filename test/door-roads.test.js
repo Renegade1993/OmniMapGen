@@ -82,11 +82,13 @@ test("K's seed 1219140137: Green's road crosses the link door to the middle, and
 	for (const [k, v] of Object.entries(K)) args.push('--' + k, v);
 	const r = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 260000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
-	const m = /link doorways with no road across them: (\d+), joined (\d+).*?, left (\d+)/.exec(r.stderr);
-	assert.ok(m, 'the pass logs its doorway counts every time it has a doorway to join');
-	assert.strictEqual(Number(m[3]), 0, 'no doorway is left without a road');
 	const M = sight.load(out);
 	const { W: MW, H: MH, idx, inb, road } = M;
+	// the finished map is asked, not joinDoorRoads' own count: a doorway it finds no open way to is still crossed by the start-road pass after it, which may clear scenery (8d2b15b5: (36,92) "no way" in the log, and Green's
+	// road runs through it on the map). A map with no bare doorway to join logs nothing.
+	const m = /link doorways with no road across them: \d+, joined \d+.*?, left \d+[^:]*: (.*)/.exec(r.stderr);
+	for (const [, cells] of m ? m[1].matchAll(/((?:\d+,\d+ )+)\(no way\)/g) : [])
+		assert.ok(cells.trim().split(' ').some(c => { const [x, y] = c.split(',').map(Number); return road[idx(0, x, y)]; }), `the doorway ${cells.trim()} has no road on the finished map`);
 	const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 	const seen = new Uint8Array(MW * MH);
 	let pieces = 0;

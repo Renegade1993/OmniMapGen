@@ -7,6 +7,9 @@
  * replaceWithCurvedPath), rasterised as a 4-neighbour path whose cost is the ground's plus the squared distance to
  * the curve, with a penalty for long straight runs where the curve runs diagonally, so it steps in short stairs as
  * the engine's roads do (stair share 0.94 to 1, straight runs 2 to 3 tiles). No repair pass is needed after it.
+ * On a template map (opts.free === false) none of that: with opts.cost (roadplan.js roadCosts, the engine's own step
+ * cost) each end takes the cheapest way to the roads so far, no curve, no junction drawn (S654); without the cost the
+ * curve is free within two tiles.
  *
  * routeEdge(from, to, opts) -> [cells]   one edge
  * zoneTree(zone, opts) -> Set of cells   one zone's tree
@@ -34,12 +37,42 @@ function bezier(P0, P1, P2, P3, n = 64) {
 const TURN = Number(process.env.VMAPGEN_ROAD_TURN ?? 0.3);
 // S428: a straight run past RUN tiles costs RUNPEN a tile more, in every direction (the stair penalty below covers diagonals only). The 127 originals' longest run of road is 12 to 14
 // tiles at the median and 18 to 21 at the 90th percentile at every map size, 8 to 16 percent of maps have a run of 20 or more; ours had 17 to 23 at the median and 27 to 75 percent.
-// VMAPGEN_ROAD_RUN=0 gives the earlier routing.
 // S428 second measure (72 wide x30, 108 two-level x10, run limit 13 and 0.4 a tile): the longest run's median stayed 16 and 21 against the originals' 12 and 13, because two edges that each end under 13 meet in
 // line (a zone's link edge and the tree edge it joins) and the run limit counts each alone; limit 5 at 0.8 a tile gave 12 and 14, 90th percentile 18 and 17, runs of 20 or more 3 and 0 percent (originals 8 and 11).
-const RUN = Number(process.env.VMAPGEN_ROAD_RUN ?? 5), RUNPEN = Number(process.env.VMAPGEN_ROAD_RUN_PEN ?? 0.8);
+// S428 at K's live settings (2026-11-26; Classic, Nostalgia preset, 144x144 four players one level, his sidecar's options, 25 seeds, direct generation, 83a99b6): the limit 5 at 0.8 left
+// 1.08 runs of 15 or more a road level (originals 0.49) and a 23-tile dead-straight road on his own seed (30 on 0.3.37). Limit 3 at 1.6 gives 0.48 a level, longest run median 13 (15 before), bends
+// 41.9 per 100 road tiles (37.6 before; originals 42 to 45), road tiles +2.1 percent, piles +0.8, guards +0.5, mines -0.5. The two numbers are constants now (no switch; VMAPGEN_ROAD_RUN and
+// VMAPGEN_ROAD_RUN_PEN are gone): K's ask ships on.
+const RUN = 3, RUNPEN = 1.6;
 // S428 applies to the free layout only (opts.free, set by roadplan.js where the plan has no template zones): a named template keeps the routing 0.3.37 drew
+/**
+ * The engine's own way for a template map's road (S654): RoadPlacer::createRoad and rmg::Path::search (RoadPlacer.cpp, RmgPath.cpp, VCMI 1.7.5). No curve and no turn cost: four ways, a step into a
+ * cell costs opts.cost, 1 to 1.7 over the squared distance to the zone's border (roadplan.js roadCosts), so roads settle on a zone's middle line and run straight there. A cell keeps the first way found
+ * to it unless a later one is cheaper by the whole part of its cost, as the engine's int bestDistanceSoFar does. On the engine's own 20 Golems maps this gives their figures back (straight 42.5 of 36.5
+ * per 100 road tiles, sharp 6.9 of 6.2, runs of 4 2.8 of 3.2); on ours it draws 30.6 straight against the 18.6 of our curve (.tmp\m1201\road_stock.js, 2026-12-21).
+ */
+function engineWay(from, goal, { W, H, open, cost }) {
+	const best = new Map([[from, 0]]), prev = new Map(), closed = new Set(), heap = [[0, from]];
+	const push = (v, c) => { heap.push([v, c]); for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+	const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+	while (heap.length) {
+		const c = pop()[1];
+		if (closed.has(c)) continue;
+		closed.add(c);
+		if (goal.has(c) && c !== from) { const path = []; for (let e = c; e !== undefined; e = prev.get(e)) path.push(e); return path.reverse(); }
+		const x = c % W, y = (c / W) | 0;
+		for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0]]) {
+			const nx = x + dx, ny = y + dy, m = ny * W + nx;
+			if (nx < 0 || ny < 0 || nx >= W || ny >= H || closed.has(m) || (!goal.has(m) && !open(m))) continue;
+			const w = cost(m), v = best.get(c) + (Number.isFinite(w) ? w : 1);   // a goal off the zones (a gate's tile) has no cost of its own
+			if (best.has(m) && v >= Math.trunc(best.get(m))) continue;
+			best.set(m, v); prev.set(m, c); push(v, m);
+		}
+	}
+	return null;
+}
 function routeEdge(from, to, opts) {
+	if (opts.free === false && opts.cost) return engineWay(from, to instanceof Set ? to : new Set(to), opts);
 	const RUNL = opts.free === true ? RUN : 0, RC = RUNL > 0 ? RUNL + 3 : 4;   // run lengths tracked up to RC (4 when the rule is off)
 	const { W, H, open } = opts;
 	const cost = opts.cost || (() => 1);
@@ -79,7 +112,12 @@ function routeEdge(from, to, opts) {
 		}
 	}
 	const curve = bezier([fx, fy], ctrl[0], ctrl[1], [tx, ty]);
-	const k = opts.k ?? 0.15, stair = opts.stair ?? 0.6;
+	// S654 (K; template maps only, opts.free === false): the engine's roads are one-tile stairs and long straights. Per 100 road tiles the straight runs of 2, 3 and 4 tiles are 26.6, 7.2 and 2.5 on its
+	// Coldshadow (20 maps) and 20.8 to 28.4, 4.7 to 8.5 and 3.0 to 3.5 on its Golems, Headquarters and Jebus (12 maps each); ours read 16.7, 8.9 and 8.3, and where runs of 3 and 4 meet the road turns
+	// sharp: 14.4 tiles per 100 against 5.2 to 7.3 (measure-019, 2026-12-21). TURN had been set to the engine's mean run (2.6 to 2.8), which runs of 3 and 4 give as well as stairs with straights between.
+	// So on a template: no turn cost, no stair penalty, and the curve costs nothing within 2 tiles, which leaves room for the straights.
+	const tpl = opts.free === false, turn = tpl ? 0 : TURN, dead = tpl ? 4 : 0;
+	const k = opts.k ?? 0.15, stair = opts.stair ?? (tpl ? 0 : 0.6);
 	const off = new Map();
 	const near = c => {
 		let v = off.get(c);
@@ -116,14 +154,14 @@ function routeEdge(from, to, opts) {
 			if (!goal.has(m) && !open(m)) continue;
 			const nr = nd === d ? Math.min(RC, r + 1) : 1;
 			const nb = near(m);
-			let w = cost(m) + k * nb.d2;
+			let w = cost(m) + k * Math.max(0, nb.d2 - dead);
 			// beside the road it is joining but not on it: join now rather than run alongside (a two-wide road)
 			if (!goal.has(m) && DIRS.some(([ax, ay]) => goal.has((ny + ay) * W + nx + ax))) w += opts.besidePenalty ?? 2;
 			if (nb.diag && nr > 3) w += stair;
 			if (RUNL > 0 && nr > RUNL) w += RUNPEN;
 			// a turn costs a little, so a diagonal steps two or three tiles at a time as the engine's roads do (mean straight
 			// run 2.6-2.8 on Coldshadow; ours turned every tile, 1.7-2.0, 2026-10-04). VMAPGEN_ROAD_TURN sets it (0 off).
-			if (nd !== d && r > 0) w += TURN;
+			if (nd !== d && r > 0) w += turn;
 			const ns = S(m, nd, nr), nv = v + w;
 			if (!dist.has(ns) || nv < dist.get(ns)) { dist.set(ns, nv); prev.set(ns, s); push(ns, nv); }
 		}
@@ -143,6 +181,20 @@ function zoneTree(opts) {
 	const { W, open, zoneCells, ends, rng } = opts;
 	const roads = new Set();
 	if (!ends.length && opts.town < 0) return roads;
+	// a template zone, as the engine (RoadPlacer::connectRoads): the first node is the road, and each other node in map order (row, then column) takes the cheapest way to the roads so far
+	if (opts.free === false && opts.cost) {
+		const nodes = ends.map(e => (Array.isArray(e) ? e : [e])).sort((a, b) => a[0] - b[0]), have = new Set(opts.existing || []);
+		if (!have.size) { if (opts.town >= 0) { have.add(opts.town); roads.add(opts.town); } else { const c = nodes[0].find(q => open(q)) ?? nodes[0][0]; nodes.shift(); have.add(c); roads.add(c); if (opts.edges) opts.edges.push({ end: c, cells: [c] }); } }
+		for (const e of nodes) {
+			let p = null;
+			if (e.some(c => have.has(c))) continue;
+			for (const st of e) { p = routeEdge(st, have, opts); if (p) break; }
+			if (!p) { if (opts.missed) opts.missed.push(e); continue; }
+			for (const c of p) { have.add(c); roads.add(c); }
+			if (opts.edges) opts.edges.push({ end: p[0], cells: p.slice() });
+		}
+		return roads;
+	}
 	// a zone that has roads already (a late gate or monolith): each new end joins them
 	if (opts.existing && opts.existing.size) {
 		const xy0 = c => [c % W, (c / W) | 0], inner0 = opts.inner || zoneCells, pick0 = () => xy0(inner0[Math.floor(rng() * inner0.length)]);

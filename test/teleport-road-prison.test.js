@@ -18,7 +18,8 @@ const level = (objects, road, wall = []) => {
 	for (const [x, y] of wall) blocked[at(x, y)] |= OCC;
 	return { plan: { objects, roadCells: new Set(road.map(([x, y]) => at(x, y))), openMask: null, p: {} }, blocked };
 };
-const gate = (x, y) => ({ type: 'subterraneanGate', l: 0, x, y, template: {} });
+// a gate that carries a road on its door (S477: _roadWanted; the originals' share is about one in ten, the pass leaves the others alone)
+const gate = (x, y) => ({ type: 'subterraneanGate', l: 0, x, y, template: {}, _roadWanted: true });
 
 // the gate's ring is walled except the tile at (8,7), where the object under test stands
 const walled = () => {
@@ -31,7 +32,7 @@ const walled = () => {
 // K, 2026-10-31: no road under a prison. The pocket is still joined: the prison steps off the run (gateroad.js movePrison)
 test('a pocket closed by a prison is joined, the prison moved off the road', () => {
 	const prison = { type: 'prison', l: 0, x: 8, y: 7, template: { mask: ['A'] } };
-	const m = level([gate(8, 8), prison], [[2, 8], [1, 8]], walled());
+	const m = level([gate(8, 8), prison], [[4, 6], [3, 6]], walled());
 	const r = teleportRoads(m.plan, W, H, 0, m.blocked, OCC, visit, fp);
 	assert.strictEqual(r.joined, 1);
 	assert.ok(m.plan.roadCells.has(at(8, 7)), 'the road leaves the pocket by its mouth');

@@ -27,9 +27,9 @@ if (!require('fs').existsSync(TEST_ROOT)) {
 }
 const TEST_USER_DIR = process.env.VMAPGEN_TEST_USER_DIR || null;
 
-/** Environment for a spawned generate-cli: the test install, nothing else. */
+/** Environment for a spawned generate-cli: the test install, nothing else. A number a test gives is meant, one equal to an old default too (leverStates.js oldDefaults). */
 function genEnv(extra = {}) {
-	const env = { ...process.env, ...extra, VCMI_ROOT: TEST_ROOT };
+	const env = { ...process.env, VMAPGEN_OLD_DEFAULTS: '0', ...extra, VCMI_ROOT: TEST_ROOT };
 	if (TEST_USER_DIR) env.VCMI_USER_DIR = TEST_USER_DIR;
 	else delete env.VCMI_USER_DIR;
 	return env;
@@ -53,4 +53,16 @@ function testTmp() {
 	return dir;
 }
 
-module.exports = { TEST_ROOT, TEST_USER_DIR, genEnv, useTestRoots, testTmp };
+/**
+ * The folders the game's sprites are read from. The test install has none, and the tests that judge pictures were skipped for it: five of them stood red from November 29th to December 21st, 2026 and no run
+ * showed it (the lead, 2026-12-21: "have the suite fail, not skip, when it finds no sprites"). VMAPGEN_SPRITE_ROOT is a folder with the game's Data folder in it.
+ */
+const spriteRoots = () => [TEST_ROOT, process.env.VMAPGEN_SPRITE_ROOT].filter(Boolean);
+/** Refuses to go on without the sprites a file's tests need. */
+function needSprites(...animations) {
+	const { spriteOf } = require('../src/biome/pictures'), none = animations.filter(a => !spriteOf(a, spriteRoots()));
+	if (none.length) throw new Error(`No sprite for ${none.join(', ')} in ${spriteRoots().join(' or ')}. Set VMAPGEN_SPRITE_ROOT to a folder that contains the game's Data folder (for the project's layout: `
+		+ `VMAPGEN_SPRITE_ROOT="C:/AI Projects/Heroes 3/.tmp/opus-seeing/kenv-opus") and run the suite again.`);
+}
+
+module.exports = { TEST_ROOT, TEST_USER_DIR, genEnv, useTestRoots, testTmp, spriteRoots, needSprites };

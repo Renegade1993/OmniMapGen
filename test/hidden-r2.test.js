@@ -6,7 +6,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { genEnv } = require('./_vcmi');
+const { genEnv, spriteRoots, needSprites } = require('./_vcmi');
 const pics = require('../src/biome/pictures');
 const content = require('../src/biome/content');
 const { declipPictures } = require('../src/biome/declip');
@@ -25,11 +25,11 @@ test('R2b: priority first, then the lower anchor row first, then decoration, obj
 });
 
 const W = 20, H = 20;
-const ROOTS = [genEnv().VCMI_ROOT, process.env.VMAPGEN_SPRITE_ROOT].filter(Boolean);
+const ROOTS = spriteRoots();
 const UTOPIA = { animation: 'AVSutop0', mask: ['VVVVVVV', 'VVVVVVV', 'VVVBBBB', 'VBBBBBV', 'VVVBBAV'], visitableFrom: ['---', '+-+', '+++'] };
 const SCROLL = { animation: 'AVA0001', mask: ['VA'], visitableFrom: ['+++', '+-+', '+++'] };
 const CHEST = { animation: 'AVTchst0', mask: ['VA'], visitableFrom: ['+++', '+-+', '+++'] };
-const readable = !!(pics.spriteOf(UTOPIA.animation, ROOTS) && pics.spriteOf(CHEST.animation, ROOTS));
+needSprites(UTOPIA.animation, CHEST.animation);
 
 function withEnv(env, fn) {
 	const was = {};
@@ -37,7 +37,7 @@ function withEnv(env, fn) {
 	try { return fn(); } finally { for (const k of Object.keys(env)) { if (was[k] === undefined) delete process.env[k]; else process.env[k] = was[k]; } }
 }
 
-test('a pickup is refused where a Dragon Utopia south of it covers a quarter of its picture, and stands where it is clear', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('a pickup is refused where a Dragon Utopia south of it covers a quarter of its picture, and stands where it is clear', () => {
 	process.env.VCMI_ROOT = process.env.VCMI_ROOT || genEnv().VCMI_ROOT;
 	const blocked = new Uint8Array(W * H);
 	content.setTallArt(true);
@@ -48,17 +48,22 @@ test('a pickup is refused where a Dragon Utopia south of it covers a quarter of 
 		(content.footprintFits(CHEST, x, y, 0, W, H, blocked) ? seen : refused).push([x, y]);
 	}
 	assert.ok(refused.length >= 1, 'a tile under the Utopia\'s picture is refused');
-	assert.ok(content.tallStat().loot >= refused.length, 'the refusals are counted');
-	assert.ok(refused.every(([, y]) => y < 12), 'only tiles north of its anchor row');
+	// S616 (a pickup stands clear of a building's drawn picture whichever is drawn over the other) refuses these tiles before this rule is asked, so the rule's own count says nothing here
+	// only tiles where the two pictures share 32 pixels or more, in front of the Utopia as behind it (S616, content.js lootOnArt: "whichever is drawn over the other"; before it only the tiles north of its row,
+	// where the Utopia is drawn over the chest)
+	const shared = ([x, y]) => content.artOverlapPx(CHEST, x, y, UTOPIA, 10, 12);
+	for (const t of refused) assert.ok(shared(t) >= 32, `(${t}) refused with ${shared(t)} pixels shared`);
+	for (const t of seen) assert.ok(shared(t) < 64, `(${t}) allowed with ${shared(t)} pixels shared`);   // 32 on one tile; a chest's picture covers two at most
 	assert.ok(seen.some(([x, y]) => y <= 5), 'ground well north of it is free');
 	// off: every tile fits as before
-	withEnv({ VMAPGEN_TALL_ART: '0' }, () => { for (const [x, y] of refused) assert.ok(content.footprintFits(CHEST, x, y, 0, W, H, blocked), `(${x},${y}) fits with the rule off`); });
+	withEnv({ VMAPGEN_TALL_ART: '0', VMAPGEN_ART_STACK: '0' }, () => { for (const [x, y] of refused) assert.ok(content.footprintFits(CHEST, x, y, 0, W, H, blocked), `(${x},${y}) fits with the rule off`); });
+	// a template that keeps its pickups where they landed (setTallArt false) turns off the older rule only: S616 is always on (its note: "Always on, no switch")
 	content.setTallArt(false);
-	for (const [x, y] of refused) assert.ok(content.footprintFits(CHEST, x, y, 0, W, H, blocked), `(${x},${y}) fits for a template that keeps its pickups where they landed`);
+	for (const [x, y] of refused) assert.ok(!content.footprintFits(CHEST, x, y, 0, W, H, blocked), `(${x},${y}) is still under the picture`);
 	content.setTallArt(true);
 });
 
-test('a Dragon Utopia is refused where its picture would cover a placed pickup, and goes where it is clear', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('a Dragon Utopia is refused where its picture would cover a placed pickup, and goes where it is clear', () => {
 	content.setTallArt(true);
 	// find a tile above where the Utopia at (10,12) would be refused for a pickup, then put the pickup there first
 	const probe = new Uint8Array(W * H);
@@ -70,11 +75,11 @@ test('a Dragon Utopia is refused where its picture would cover a placed pickup, 
 	assert.ok(content.footprintBlock(CHEST, tile[0], tile[1], 0, W, H, blocked));
 	assert.ok(!content.footprintFits(UTOPIA, 10, 12, 0, W, H, blocked), 'the Utopia does not go over the pickup');
 	assert.ok(content.footprintFits(UTOPIA, 10, 17, 0, W, H, blocked) || content.footprintFits(UTOPIA, 15, 18, 0, W, H, blocked), 'it goes where no pickup lies under its picture');
-	withEnv({ VMAPGEN_TALL_ART: '0' }, () => assert.ok(content.footprintFits(UTOPIA, 10, 12, 0, W, H, blocked), 'with the rule off it goes there as before'));
-	assert.ok(content.tallStat().building >= 1);
+	withEnv({ VMAPGEN_TALL_ART: '0', VMAPGEN_ART_STACK: '0' }, () => assert.ok(content.footprintFits(UTOPIA, 10, 12, 0, W, H, blocked), 'with the rule off it goes there as before'));
+	// S616's own test of a building over a placed pickup (content.js buildingOnLoot) is asked first, so this rule's count says nothing here
 });
 
-test('declipPictures moves a pickup the south-first order hides and stock shows, inside the pickup\'s ring, and VMAPGEN_DECLIP_R2=0 leaves it', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('declipPictures moves a pickup the south-first order hides and stock shows, inside the pickup\'s ring, and so does S616\'s rule with that order off', () => {
 	const { blockingCells, footprintCells } = content;
 	const entry = (type, x, y, template) => ({ instanceName: `${type}_${x}_${y}_0`, l: 0, x, y, type, subtype: 'object', template });
 	const blockedOf = plan => { const b = new Uint8Array(W * H); for (const o of plan.objects) for (const [x, y] of blockingCells(o.template, o.x, o.y)) b[y * W + x] |= 1; return b; };
@@ -89,9 +94,10 @@ test('declipPictures moves a pickup the south-first order hides and stock shows,
 	const on = make();
 	const r = declipPictures(on.plan, W, H, 0, blockedOf(on.plan), blockingCells, footprintCells, ROOTS);
 	assert.strictEqual(r.moved, 1, 'the pickup moved');
-	assert.strictEqual(r.r2bMoved, 1, 'and it was one the south-first order newly hides');
+	assert.strictEqual(r.onArt, 1, 'as one on a building\'s picture (S616, declip.js onArt: moved whichever is drawn over the other), before the south-first order is asked');
 	assert.ok(Math.max(Math.abs(on.c.x - tile[0]), Math.abs(on.c.y - tile[1])) <= 2, 'within two tiles');
+	// VMAPGEN_DECLIP_R2=0 turns the south-first order off; the pickup still moves, for S616's reason (declip.js onArt, "whichever is drawn over the other, moves like a half-hidden one"), which has no switch
 	const off = make();
-	withEnv({ VMAPGEN_DECLIP_R2: '0' }, () => assert.deepStrictEqual(declipPictures(off.plan, W, H, 0, blockedOf(off.plan), blockingCells, footprintCells, ROOTS), { moved: 0, left: 0 }));
-	assert.deepStrictEqual([off.c.x, off.c.y], tile, 'with the order off it stays where it stood');
+	const r0 = withEnv({ VMAPGEN_DECLIP_R2: '0' }, () => declipPictures(off.plan, W, H, 0, blockedOf(off.plan), blockingCells, footprintCells, ROOTS));
+	assert.strictEqual(r0.moved, 1); assert.strictEqual(r0.onArt, 1); assert.ok(!r0.r2bMoved);
 });

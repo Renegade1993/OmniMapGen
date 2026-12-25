@@ -27,6 +27,7 @@ const SERVED = /^(mine|abandonedMine|monolith|subterraneanGate)|^(town|randomTow
 // a step under a building's picture counts as this many, as the engine divides a placement's weight by ten where it hides a road
 const HIDE_COST = 10;
 const REACH = 60;       // the longest run laid for one end, in tiles
+const PORTAL_RUN_MAX = Number(process.env.VMAPGEN_PORTAL_RUN_MAX || 1e9);   // the longest run laid to a portal picked to carry a road; no cap by default: at 8 tiles the share of roaded doors fell from 6 to 2.6 percent (gates) and to 0 (monoliths) on 12 seeds, S477
 // the step costs of an eight-way road run (roadnet.js route): a diagonal with a free side tile a little dearer than a straight step, one between two
 // blocked side tiles (drawn as two dead ends) dear enough that a straight way up to about 25 tiles longer wins
 const DIAG_COST = { elbow: 1.5, corner: 25 };
@@ -97,9 +98,19 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 			if ((o.l || 0) === l && o.template && o.template.mask && !PICKUP.test(o.type) && !/^(randomMonster|monster)/.test(o.type) && !decor.has(o.type) && visitableCells(o.template, o.x, o.y).length)
 				for (const [fx, fy] of footprintCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < W && fy < H) hide.add(fy * W + fx);
 	}
+	// S610 (K, 2026-11-28, his playtest map: "roads do not properly lead to gold mines"): opts.near = { subtype, within } takes every object of that
+	// subtype with a road tile within `within` tiles (either axis) of a tile it is visited from, whatever the chance: a road that passes a gold mine
+	// two to four tiles off, and stops there, now has its spur to the door (the chance stays for the mines no road passes)
+	const sure = o => {
+		if (!opts.near || String(o.subtype) !== opts.near.subtype) return false;
+		const w = opts.near.within;
+		for (const [vx, vy] of visitableCells(o.template, o.x, o.y))
+			for (let dy = -w; dy <= w; dy++) for (let dx = -w; dx <= w; dx++) { const x = vx + dx, y = vy + dy; if (x >= 0 && y >= 0 && x < W && y < H && R.has(y * W + x)) return true; }
+		return false;
+	};
 	const ends = [], endObj = new Map();
 	for (const o of plan.objects)
-		if ((o.l || 0) === l && o.template && types.test(o.type) && (chance >= 1 || rng() < chance))
+		if ((o.l || 0) === l && o.template && types.test(o.type) && o._roadWanted !== false && (sure(o) || (opts.only ? opts.only(o) : chance >= 1 || rng() < chance)))
 			for (const [vx, vy] of visitableCells(o.template, o.x, o.y))
 				if (vx >= 0 && vy >= 0 && vx < W && vy < H) { ends.push(vy * W + vx); endObj.set(vy * W + vx, o); }
 	if (!R.size) return out;
@@ -121,7 +132,9 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 		// have no such door, ours 19 mines on 33 grid maps (K, 2026-10-31: "a illegal route of a road under a alchemists lab to reach it's front door").
 		// Gates and monoliths are entered from under their arch in the engine's maps too (391 doors), and keep the run as it was. VMAPGEN_OWN_ROOF=0 off.
 		const eo = endObj.get(v), roof = new Set();
-		if (eo && !TYPES.test(eo.type) && process.env.VMAPGEN_OWN_ROOF !== '0')
+		// (a gate's or monolith's road too since S477: K, S053 "the road connects to the monolith's front by running underneath it" and, 2026-11-22,
+		// "incorrect portal road approaches and endings still": the road reaches the door from outside the picture, never over its other cells)
+		if (eo && eo.template && eo.template.mask && (!TYPES.test(eo.type) || process.env.VMAPGEN_PORTAL_ROOF !== '0') && process.env.VMAPGEN_OWN_ROOF !== '0')
 			for (const [fx, fy, ch] of require('./content').footprintCells(eo.template, eo.x, eo.y)) if (ch !== 'A' && ch !== 'T' && fx >= 0 && fy >= 0 && fx < W && fy < H) roof.add(fy * W + fx);
 		// a road tile beside the visiting tile, even only across a corner (a gate in a wall is entered diagonally): the tile joins it
 		const vx0 = v % W, vy0 = (v / W) | 0;
@@ -174,7 +187,11 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 			out.prisonMoved = (out.prisonMoved || 0) + on.length;
 		}
 		let n = 0;
-		for (let c = prev.get(hit); c >= 0; c = prev.get(c)) { if (!R.has(c)) { R.add(c); n++; } }
+		// a gate or monolith picked to carry a road takes it only where a road already passes close (S477, the originals' shape: of their roaded two-way doors two in three sit
+		// on a road that runs along the portal, a third are the end of a run; ours were all runs). A longer run than PORTAL_RUN_MAX leaves the portal with none and its pair is given up.
+		const runTiles = []; for (let c = prev.get(hit); c >= 0; c = prev.get(c)) if (!R.has(c)) runTiles.push(c);
+		if (eo && TYPES.test(eo.type) && eo._roadWanted === true && runTiles.length > PORTAL_RUN_MAX) { out.none++; continue; }
+		for (const c of runTiles) { R.add(c); n++; }
 		if (n > 1) out.joined++; else out.onto++;
 	}
 	return out;
@@ -671,6 +688,8 @@ function roadsPastObjects(plan, W, H, l, blocked, d) {
 	const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
 	for (const o of plan.objects) {
 		if ((o.l || 0) !== l || !o.template || !o.template.mask || /^(monster|randomMonster)/.test(o.type)) continue;
+		// a portal that carries no road is not given one here (S477, portalPictureRoads cuts what ran across it)
+		if (o._roadWanted === false && TYPES.test(o.type)) continue;
 		const vis = visitableCells(o.template, o.x, o.y).map(([x, y]) => at(x, y)).filter(c => c >= 0);
 		if (!vis.length || !vis.some(c => R.has(c))) continue;
 		const foot = new Set(blockingCells(o.template, o.x, o.y).map(([x, y]) => at(x, y)).filter(c => c >= 0));
@@ -1082,8 +1101,10 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 			const u = inward(t);
 			if (u < 0 || edge(u) || R.has(u)) continue;
 			if (!walk(u)) {
+				// never scenery that keeps two zones apart, in the final call either: finalClear is for a step that touches at a corner only (K, 2026-10-22), and
+				// here it took the wall along a rim road, so starts walked out with no fight (S048, 2026-12-21). VMAPGEN_ROAD_RIM_WALL=0 takes it again
 				const on = sceneryOn(u);
-				if (!on) continue;
+				if (!on || (process.env.VMAPGEN_ROAD_RIM_WALL !== '0' && opensZones(on))) continue;
 				out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone: new Set(on) });
 				if (!walk(u)) continue;
 			}
@@ -1252,7 +1273,10 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 						}
 						continue;
 					}
-					out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone: new Set(sceneryOn(t)) });
+					// a wall between two zones: the export posts a guard there once every road stands (breachguard.js)
+					const gone = sceneryOn(t);
+					if (d.finalClear && opensZones(gone)) (plan.roadBreaches = plan.roadBreaches || []).push(...gone.flatMap(q => blockingCells(q.template, q.x, q.y)).map(([a, b]) => at(a, b)).filter(u => u >= 0));
+					out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone: new Set(gone) });
 					pick = t;
 				}
 				R.add(pick); out.closed++; any = true;
@@ -1418,6 +1442,8 @@ function forbiddenSideRoads(plan, W, H, l, visitableCells, allowedDirs, free = n
 	}
 	for (const o of plan.objects || []) {
 		if ((o.l || 0) !== l || !o.template || !o.template.visitableFrom || !TYPES.test(o.type)) continue;
+		// a portal that carries no road is left to portalPictureRoads: this pass would lay it a road again from a side it is entered from (S477)
+		if (o._roadWanted === false) continue;
 		const allowed = allowedDirs(o.template);
 		for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) {
 			if (!inb(vx, vy)) continue;
@@ -1494,4 +1520,203 @@ function forbiddenSideRoads(plan, W, H, l, visitableCells, allowedDirs, free = n
 	return out;
 }
 
-module.exports = { roadlessGoals, teleportRoads, closeRoadGaps, trimRoadStubs, lonePieces, joinBareTowns, openTownFronts, roadsPastObjects, thinRoadBlocks, closeDiagonalSteps, roadNubs, sideDoorStubs, forbiddenSideRoads };
+/**
+ * Which portals carry a road on their door (S477; K, S046: "its not necessary to put a road to every portal, but every portal to a road should go to a
+ * portal with a road"; 2026-11-22 "incorrect portal road approaches and endings still"). The originals' 1,116 portal objects (Checker, 2026-11-22):
+ * the visiting tile is road on 9.3 percent of subterranean gates, 9.8 percent of two-way monoliths and 3.4 percent of one-way ones; ours, every one.
+ * A pair is picked whole, by a hash of the seed and the pair's key, so a door with a road always has a partner with one. Each portal object gets
+ * _roadWanted true or false (teleportRoads skips the false ones); _pair is set by planMap before the pair ids go.
+ * VMAPGEN_PORTAL_ROAD_SHARE=1 wants every portal (the earlier rule), a number in 0..1 sets one share for every kind. Returns { pairs, wanted }.
+ */
+const PORTAL_ROAD_SHARE = { gate: 0.093, twoWay: 0.098, oneWay: 0.034 };
+function hash32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
+function pickPortalRoads(plans, seed) {
+	const out = { pairs: 0, wanted: 0 };
+	const env = process.env.VMAPGEN_PORTAL_ROAD_SHARE;
+	const groups = new Map();
+	for (const pl of plans) for (const o of pl.objects || []) {
+		if (!o.template || !TYPES.test(o.type)) continue;
+		const k = o._pair || `solo_${o.l || 0}_${o.x}_${o.y}`;
+		if (!groups.has(k)) groups.set(k, []);
+		groups.get(k).push(o);
+	}
+	for (const [k, list] of groups) {
+		// a road that has to stay on one door (a start's way out, S295; a road over the picture that no way round could replace): the pair carries one, whatever was picked, so the other door gets its own (S046)
+		if (list.some(o => o._roadStays)) { for (const o of list) o._roadWanted = true; out.pairs++; out.wanted++; continue; }
+		// run again later, a portal placed after the first pick takes its partner's choice, or its own by the same hash
+		const known = list.find(o => o._roadWanted !== undefined);
+		if (known && list.every(o => o._roadWanted !== undefined)) continue;
+		const t = list[0].type, link = list.find(o => o._linkRoad !== undefined);   // a template's link decides, not the share
+		const share = link ? (link._linkRoad ? 1 : 0) : env !== undefined && env !== '' ? Number(env) : /^subterraneanGate/.test(t) ? PORTAL_ROAD_SHARE.gate : /OneWay/.test(t) ? PORTAL_ROAD_SHARE.oneWay : PORTAL_ROAD_SHARE.twoWay;
+		const on = known ? known._roadWanted : share >= 1 || hash32(`${seed}|${k}`) < share;
+		for (const o of list) if (o._roadWanted === undefined) o._roadWanted = on;
+		out.pairs++; if (on) out.wanted++;
+	}
+	return out;
+}
+
+/**
+ * A pair that carries a road on both doors or on neither (S046). Where the road reached one door of a wanted pair and not the other (no free floor
+ * to a road within reach, a guard's ring), the pair is given up: both ends stop wanting a road, and portalPictureRoads takes the one that has it off.
+ * Returns { given }.
+ */
+function settlePortalPairs(plans, W, visitableCells) {
+	const out = { given: 0 };
+	const groups = new Map();
+	for (const pl of plans) for (const o of pl.objects || []) {
+		if (!o.template || !TYPES.test(o.type) || !o._pair) continue;
+		if (!groups.has(o._pair)) groups.set(o._pair, []);
+		groups.get(o._pair).push({ o, pl });
+	}
+	for (const list of groups.values()) {
+		if (list.length < 2 || !list.some(e => e.o._roadWanted === true)) continue;
+		const has = ({ o, pl }) => { const R = pl.roadCells; return !!R && visitableCells(o.template, o.x, o.y).some(([x, y]) => R.has(y * W + x)); };
+		const n = list.filter(has).length;
+		if (n > 0 && n < list.length) { for (const e of list) e.o._roadWanted = false; out.given++; }
+	}
+	return out;
+}
+
+/**
+ * No road on a portal's picture (S477; K, S053 "the road connects to the monolith's front by running underneath it", S274 "weird path stuff happening
+ * around the monolith"). A portal's picture is every cell of its mask: the tiles the template draws over but a hero may walk (a monolith's mask
+ * VV/VA draws four cells and has one door). The road tiles on those cells go (the door's own cell too when the portal carries no road, and a road that
+ * ran across it), and the pieces the cut left are joined again by a run round the picture within the object's zone, 30 tiles or fewer; a cut that cannot be
+ * joined is put back and counted. A portal that carries a road keeps the tile it is visited on and, with no road left beside it, loses that tile
+ * too so teleportRoads runs a way in from a side it is entered from. VMAPGEN_PORTAL_PICTURE_ROAD=0 skips it. Returns { cut, tiles, joined, left }.
+ */
+const PIC_REJOIN = 60;   // the longest run that joins the pieces a picture cut left, in tiles
+function portalPictureRoads(plan, W, H, l, blocked, d) {
+	const out = { cut: 0, tiles: 0, joined: 0, left: 0, armTiles: 0 };
+	let serving = null;
+	const R = plan.roadCells;
+	if (!R || !R.size || process.env.VMAPGEN_PORTAL_PICTURE_ROAD === '0') return out;
+	const { visitableCells, allowedDirs } = d;
+	const { route, addElbows, DIRS4 } = require('./roadnet');
+	const { footprintCells } = require('./content');
+	const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
+	const nb8 = c => { const x = c % W, y = (c / W) | 0, o = []; for (const [dx, dy] of D8) { const n = at(x + dx, y + dy); if (n >= 0 && R.has(n)) o.push(n); } return o; };
+	// a road ends at a tile whose road neighbours, counted eight ways, all touch one another: taking it parts nothing. One side neighbour alone is no end: a road that steps corner to corner
+	// (closeDiagonalSteps squares the steps later) has one there too, and the arm walk below ran up the trunk from such a step and parted the net (S277: 108x108 four players seeds 125077493,
+	// 125077508 and 125077509, 722 tiles of road into 328 and 308)
+	const touch = (a, b) => Math.abs((a % W) - (b % W)) <= 1 && Math.abs(((a / W) | 0) - ((b / W) | 0)) <= 1;
+	const isEnd = c => {
+		const nb = nb8(c);
+		if (nb.filter(n => Math.abs((n % W) - (c % W)) + Math.abs(((n / W) | 0) - ((c / W) | 0)) === 1).length > 1) return false;
+		const met = nb.slice(0, 1);
+		for (let i = 0; i < met.length; i++) for (const n of nb) if (!met.includes(n) && touch(met[i], n)) met.push(n);
+		return met.length === nb.length;
+	};
+	// the arm that led only to a portal's picture or door now ends at nothing, a stub beside a portal that carries no road ("an incorrect path termination", K S046):
+	// taken back to its junction, stopping at any tile that stands at another place's door. A road end has one road neighbour on a side (a road is drawn four-way;
+	// the corner tile of an elbow touches its two neighbours across the corner too).
+	const walkArms = starts => {
+		if (!serving) {
+			serving = new Set();
+			for (const q of plan.objects) {
+				if ((q.l || 0) !== l || !q.template || !q.template.mask || !SERVED.test(q.type) || (TYPES.test(q.type) && q._roadWanted === false)) continue;
+				for (const [vx, vy] of visitableCells(q.template, q.x, q.y)) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at(vx + dx, vy + dy); if (n >= 0) serving.add(n); }
+			}
+		}
+		let taken = 0;
+		const stack = starts.slice();
+		while (stack.length && taken < 200) {
+			const c = stack.pop();
+			if (!R.has(c) || serving.has(c)) continue;
+			const around = nb8(c), back = around.filter(n => Math.abs((n % W) - (c % W)) + Math.abs(((n / W) | 0) - ((c / W) | 0)) === 1);
+			if (!isEnd(c)) continue;
+			R.delete(c); taken++;
+			for (const n of back.length ? back : around) stack.push(n);
+		}
+		if (process.env.VMAPGEN_ROAD_TRACE && taken) console.error(`[pic] arm walk from ${starts.length} start(s), first ${starts[0] % W},${(starts[0] / W) | 0}: ${taken} tile(s) taken back`);
+		return taken;
+	};
+	for (const o of plan.objects) {
+		if ((o.l || 0) !== l || !o.template || !o.template.mask || !TYPES.test(o.type)) continue;
+		const vis = new Set(visitableCells(o.template, o.x, o.y).map(([x, y]) => at(x, y)).filter(c => c >= 0));
+		const wanted = o._roadWanted !== false;
+		const pic = new Set();
+		for (const [fx, fy] of footprintCells(o.template, o.x, o.y)) { const c = at(fx, fy); if (c >= 0 && !(wanted && vis.has(c))) pic.add(c); }
+		const onPic = [...pic].filter(c => R.has(c));
+		// a stub that ends within three tiles of a portal with no road, whatever left it there, goes back to its junction
+		if (!wanted) {
+			const near = [];
+			for (const v of vis) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const n = at((v % W) + dx, ((v / W) | 0) + dy); if (n >= 0 && R.has(n) && !pic.has(n)) near.push(n); }
+			// the ends there: tiles with one road neighbour on a side. Two ends on different sides of the picture are a road that ran past it and lost its way round
+			// in a later pass (the Checker's seed 2 monolith (43,69): 32 tiles of the town's road north taken back as two stubs): joined again, not taken back
+			const dead = near.filter(isEnd);
+			const gOf = new Map(), groups = [];
+			for (const e of dead) {
+				if (gOf.has(e)) continue;
+				const part = [e], dep = new Map([[e, 0]]); gOf.set(e, groups.length);
+				for (let i = 0; i < part.length; i++) { const dd = dep.get(part[i]); if (dd >= 10) continue; for (const n of nb8(part[i])) if (!gOf.has(n) && !pic.has(n)) { gOf.set(n, groups.length); dep.set(n, dd + 1); part.push(n); } }
+				groups.push(part);
+			}
+			let rejoined = false;
+			if (groups.length > 1) {
+				const forb = new Set([...pic, ...vis]), z0 = plan.zone ? plan.zone[at(o.x, o.y)] : null, laid2 = [];
+				const ring2 = new Set();
+				for (const c of forb) for (const [dx, dy] of D8) { const n = at((c % W) + dx, ((c / W) | 0) + dy); if (n >= 0 && !forb.has(n)) ring2.add(n); }
+				rejoined = true;
+				for (let i = 1; i < groups.length && rejoined; i++) {
+					const from = groups.slice(0, i).flatMap(p => p.filter(c => dead.includes(c))), to = new Set(groups[i].filter(c => dead.includes(c)));
+					const okn = n => !forb.has(n) && (!plan.zone || plan.zone[n] === z0);
+					let path = route(from, to, W, H, blocked, l, R, DIRS4, n => okn(n) && (!ring2.has(n) || to.has(n)));
+					if (!path || path.length > PIC_REJOIN) path = route(from, to, W, H, blocked, l, R, DIRS4, okn);
+					if (!path || path.length > PIC_REJOIN) { rejoined = false; break; }
+					for (const c of addElbows(path, W, H, blocked, l)) if (!R.has(c)) { R.add(c); laid2.push(c); }
+				}
+				if (!rejoined) for (const c of laid2) R.delete(c);
+				else { out.joined++; if (process.env.VMAPGEN_ROAD_TRACE) console.error(`[pic] ${o.type} (${o.x},${o.y}) L${l}: ${groups.length} road ends beside a portal with no road joined round it, ${laid2.length} laid`); }
+			}
+			if (!rejoined && near.length) { const t = walkArms(near); out.armTiles += t; }
+		}
+		if (!onPic.length) continue;
+		const sides = o.template.visitableFrom ? allowedDirs(o.template) : D8;
+		const roadBesideDoor = () => [...vis].some(v => sides.some(([dx, dy]) => { const n = at((v % W) + dx, ((v / W) | 0) + dy); return n >= 0 && !pic.has(n) && R.has(n); }));
+		// the tiles left of the road: the neighbours of what goes, off the picture
+		const ends = new Set();
+		for (const c of onPic) for (const n of nb8(c)) if (!pic.has(n)) ends.add(n);
+		const removed = onPic.slice();
+		for (const c of removed) R.delete(c);
+		// pieces of the road the cut left (eight-way), and whether the door's tile is road without a way in
+		// the sides of the cut are told apart locally (ten steps along the road): a road that ran past the picture has two sides, each of which leads somewhere
+		// and is joined again round the picture (Checker, seed 2 two-way monolith (43,69): a through road lost whole when both its arms were taken back as stubs);
+		// a spur that led only to the picture has one side and goes back to its junction below
+		const pieceOf = new Map(), pieces = [], depthOf = new Map();
+		for (const e of ends) {
+			if (pieceOf.has(e)) continue;
+			const part = [e]; pieceOf.set(e, pieces.length); depthOf.set(e, 0);
+			for (let i = 0; i < part.length; i++) { const dd = depthOf.get(part[i]); if (dd >= 10) continue; for (const n of nb8(part[i])) if (!pieceOf.has(n) && !pic.has(n)) { pieceOf.set(n, pieces.length); depthOf.set(n, dd + 1); part.push(n); } }
+			pieces.push(part);
+		}
+		const z = plan.zone ? plan.zone[at(o.x, o.y)] : null;
+		const forbidden = new Set([...pic, ...vis]);
+		const ringOfPic = new Set();
+		for (const c of forbidden) for (const [dx, dy] of D8) { const n = at((c % W) + dx, ((c / W) | 0) + dy); if (n >= 0 && !forbidden.has(n)) ringOfPic.add(n); }
+		const ok = n => !forbidden.has(n) && (!plan.zone || plan.zone[n] === z);
+		const laid = [];
+		let cutFail = false;
+		// every other piece joins the first by a run round the picture (a piece at the map's edge or behind a wall with no run stays: put back)
+		for (let i = 1; i < pieces.length && !cutFail; i++) {
+			const from = pieces.slice(0, i).flatMap(p => p.filter(c => ends.has(c)));
+			const to = new Set(pieces[i].filter(c => ends.has(c)));
+			// round the picture, off the tiles beside it where a run exists (the originals' ring has no road on 88 percent of portals)
+			let path = from.length && to.size ? route(from, to, W, H, blocked, l, R, DIRS4, n => ok(n) && (!ringOfPic.has(n) || to.has(n))) : null;
+			if (!path || path.length > PIC_REJOIN) path = from.length && to.size ? route(from, to, W, H, blocked, l, R, DIRS4, ok) : null;
+			if (!path || path.length > PIC_REJOIN) { cutFail = true; break; }
+			for (const c of addElbows(path, W, H, blocked, l)) { if (!R.has(c)) { R.add(c); laid.push(c); } }
+		}
+		if (cutFail && process.env.VMAPGEN_ROAD_TRACE) console.error('[pic] fail pieces ' + pieces.map(p => p.filter(c => ends.has(c)).map(c => (c % W) + ',' + ((c / W) | 0)).join(' ')).join(' | '));
+		// what is put back is the way through: an arm that leads only to the door of a portal that carries no road goes all the same, or the door had a road and its partner's none (S046, S477:
+		// 72x72 four players two levels seed 12, the gate (15,38))
+		if (cutFail) { for (const c of laid) R.delete(c); for (const c of removed) R.add(c); out.left++; if (!wanted) out.armTiles += walkArms([...vis].filter(v => R.has(v))); if ([...vis].some(v => R.has(v))) o._roadStays = true; if (process.env.VMAPGEN_ROAD_TRACE) console.error(`[pic] ${o.type} (${o.x},${o.y}) L${l}: ${removed.length} picture tile(s) of road, not cut`); continue; }
+		if (wanted && [...vis].some(v => R.has(v)) && !roadBesideDoor()) for (const v of vis) R.delete(v);
+		out.armTiles += walkArms([...ends]);
+		out.cut++; out.tiles += removed.length; if (pieces.length > 1) out.joined++;
+		if (process.env.VMAPGEN_ROAD_TRACE) console.error(`[pic] ${o.type} (${o.x},${o.y}) L${l}${wanted ? '' : ' (no road wanted)'}: ${removed.length} picture tile(s) cut, ${pieces.length} piece(s), ${laid.length} laid`);
+	}
+	return out;
+}
+
+module.exports = { pickPortalRoads, settlePortalPairs, portalPictureRoads, roadlessGoals, teleportRoads, closeRoadGaps, trimRoadStubs, lonePieces, joinBareTowns, openTownFronts, roadsPastObjects, thinRoadBlocks, closeDiagonalSteps, roadNubs, sideDoorStubs, forbiddenSideRoads };

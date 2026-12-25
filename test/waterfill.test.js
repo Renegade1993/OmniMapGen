@@ -6,7 +6,7 @@
  * is this lake's water with a free boarding cell beside it; water objects sit
  * on the lake only, and every one can be reached by boat from that launch.
  * At Every biome a zone that touches no water sails from the nearest shore of the
- * zone beside it (K, 2026-09-29: "THERE'S NO FUCKING HARBORS ANYWHERE").
+ * zone beside it (K, 2026-09-29, on maps with no harbor anywhere).
  */
 'use strict';
 

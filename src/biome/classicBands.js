@@ -60,7 +60,9 @@ function resolve(W, H, levels, base, range, players, named) {
 	// a start share the player set is the one the zone count is worked from (S358), not the band's
 	if (named && named.startZoneShare !== undefined && Number.isFinite(Number(named.startZoneShare))) out.startZoneShare = Number(named.startZoneShare);
 	if (lo.zones !== undefined && hi.zones !== undefined) {
-		const zones = lo.zones + (hi.zones - lo.zones) * t;
+		// the anchors' zone counts are a level's (S484: Mini Nostalgia 15 on its one level, Nostalgia 12 a level on two: 24 in all at 180); a map's count is a level's times its levels.
+		// Before, the anchors held the whole map's count (15, 19.5, 24) and a one-level 144 map took 19.5, the count of a two-level one (Opus Map Vision: Nostalgia has 12 zones a level).
+		const zones = (lo.zones + (hi.zones - lo.zones) * t) * Math.max(1, levels);
 		const share = out.startZoneShare !== undefined ? Math.max(range && range.startZoneShare ? range.startZoneShare.min : 0, out.startZoneShare) : (base && Number(base.startZoneShare)) || 0.5;
 		out.zoneCells = (W * H * Math.max(1, levels) * (1 - share)) / Math.max(1, zones - pl);
 	}

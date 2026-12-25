@@ -19,7 +19,7 @@ const FILL_TRACE = !!process.env.VMAPGEN_FILL_TRACE;
 const { BIOME_CLASS, BIOME_DEFAULTS } = require('./biomes');
 const { OBJECT_TEMPLATES } = require('../stitch/zones');
 const {
-	mineTemplate, pileTemplate, chestTemplate, campfireTemplate,
+	mineTemplate, ownMineChoices, pileTemplate, chestTemplate, campfireTemplate,
 	CLASS_MINES, CORE_BANKS, bankBandWeight, bandEligibility, bankEligAt, BONUS_POOL, pickBonus, STRUCTURES, STRUCTURE_SUBTYPE,
 	SPELL_SCROLL, pandoraTemplate, prisonTemplate, obeliskTemplate,
 	pandoraOptions, prisonOptions, makePrisonHeroPool, SPECIALS,
@@ -429,6 +429,18 @@ function guardFitter(pl, o) {
 		return !c || !(n > 0) ? true : c.aiValue * n >= need;
 	};
 }
+/**
+ * The least strength that counts as a guard of dear object o when the stack stands already (wholepiles.js tradeOpen): the weakest guard lootGuard below would post for its kind at the map's Monster tier. Infinity for a thing
+ * that is no dear target.
+ */
+function dearNeed(o, p) {
+	if (!o || !DEAR_TARGET.test(o.type)) return Infinity;
+	const sAt = (v, i) => Math.floor(Math.max(0, (v - GUARD_V1[i]) * GUARD_M1[i])) + Math.floor(Math.max(0, (v - GUARD_V2[i]) * GUARD_M2[i]));
+	const i = Math.max(0, Math.min(4, 1 + Math.max(-2, Math.min(2, Math.round(Number(p && p.monsterStrength) || 0)))));
+	return Math.floor((LOOT_GUARD_STRENGTH[o.type] || Infinity) * 0.6 * (sAt(20000, i) / sAt(20000, 1)));
+}
+/** A stack's strength: the creature's AI value times its count, or times the least the game rolls for it (advMin) where no count is written; 0 when the creature or both numbers are unknown. */
+const stackWorth = (c, amount) => (c && c.aiValue > 0 ? c.aiValue * (amount > 0 ? amount : c.advMin || 0) : 0);
 function lootGuard(kind, p, rng, pool = GUARD_POOL, value) {
 	const base = LOOT_GUARD_STRENGTH[kind];
 	if (!base) return null;
@@ -1168,6 +1180,7 @@ function entranceOpen(tpl, x, y, l, W, H, blocked, reachable, noRim = false) {
  */
 const OCCUPIED = 1;
 const RESERVED = 2;
+const GOLD = require('./goldfront');
 /**
  * APPROACH marks a cell that is a permitted approach to something already
  * placed: keep it open so the object stays usable. Permanent objects may not
@@ -1400,6 +1413,9 @@ function floodFrom(blocked, l, W, H, seed, out) {
 	return n;
 }
 
+// a start that got none of its zone's mines, or not the town its zone asks for: an error in sweep_templates.py, grid80.py and prove_gen.py, which look for these words (S717-NOROOM)
+const START_NO_ROOM = '[gen] ERROR a start zone found no room';
+
 /**
  * A guard against the fill walling the map off with its own scenery.
  *
@@ -1437,7 +1453,7 @@ function makeConnectivityGuard(blocked, l, W, H, tolerance = 2, preferred = -1) 
 		}
 	}
 	let count = floodFrom(blocked, l, W, H, seedCell, flags);
-	let pending = -1;
+	let pending = -1, tried = [];   // the ground a placement just tried would leave, and that placement's cells
 	let frontSeen = null;
 
 	const pickSeed = () => {
@@ -1452,6 +1468,16 @@ function makeConnectivityGuard(blocked, l, W, H, tolerance = 2, preferred = -1) 
 		reachable: flags,
 		/** True when marking `cells` would keep the map in one piece. */
 		accepts(cells) {
+			if (this.judge(cells)) return true;
+			// The ground is held to the size measured last. When something was walled off since and that size is too large, every placement on the level is refused, and a refusal
+			// did not measure again: a start's zone with 1,386 places for its town got no town and none of its seven mines (Coldshadow 200, two levels, seed 3; S717-NOROOM). So
+			// measure before refusing, and judge once more when the ground was smaller already.
+			const was = count;
+			pending = -1;
+			this.refresh();
+			return count < was && this.judge(cells);
+		},
+		judge(cells) {
 			pending = -1;
 			if (count <= 0) return true;          // nothing measured, allow
 			// the town, gate and monolith entrances near the cells whose straight way out is open now (protectFronts)
@@ -1502,7 +1528,7 @@ function makeConnectivityGuard(blocked, l, W, H, tolerance = 2, preferred = -1) 
 			}
 			for (const c of newly) blocked[base + c] &= ~OCCUPIED;
 			if (after < count - lost - tolerance) return false;
-			pending = after;                      // reuse this flood on refresh
+			pending = after; tried = cells;       // reuse this flood on refresh
 			return true;
 		},
 		/**
@@ -1511,7 +1537,9 @@ function makeConnectivityGuard(blocked, l, W, H, tolerance = 2, preferred = -1) 
 		 * is simply swapped in rather than repeated.
 		 */
 		refresh() {
-			if (pending >= 0) {
+			// only when the placement that was tried is the one that stands there now: a caller tries several, or asks and lays nothing, and the flood of a try nobody laid was taken for the
+			// ground as it is (a cave piece of 878 tiles held to 878 when a prison's way out had taken 4 of them; every guard of a level has to agree, so the whole level was refused)
+			if (pending >= 0 && tried.every(c => blocked[base + c] & OCCUPIED)) {
 				const t = flags; flags = scratch; scratch = t;
 				this.reachable = flags;
 				count = pending;
@@ -1519,6 +1547,7 @@ function makeConnectivityGuard(blocked, l, W, H, tolerance = 2, preferred = -1) 
 				seedCell = pickSeed();
 				return;
 			}
+			pending = -1;
 			const was = count;
 			seedCell = pickSeed();
 			count = floodFrom(blocked, l, W, H, seedCell, flags);
@@ -1578,6 +1607,8 @@ function footprintFits(tpl, x, y, l, W, H, blocked, soft = false) {
 		if (fx < 0 || fy < 0 || fx >= W || fy >= H) return false;
 		if (blocked[l * W * H + fy * W + fx] & veto) return false;
 	}
+	// the ground before a gold mine belongs to the mine's own guard: no other stack stands where its ring touches it (goldfront.js, S110)
+	if (tpl.animation === 'AVWmrnd0' && GOLD.claimed(blocked, l * W * H + y * W + x)) return false;
 	if (artStacks(tpl, x, y, l, W, H, blocked)) return false;
 	return true;
 }
@@ -1641,13 +1672,40 @@ function artOverlapPx(a, xa, ya, b, xb, yb) {
 	for (const [dx, dy, rows] of artPix(b)) { const r = at.get(`${xb + dx},${yb + dy}`); if (r) n += popAnd(r, rows); }
 	return n;
 }
+const ART_OVERLAP_PX = 128;
 function artStacks(tpl, x, y, l, W, H, blocked) {
 	if (process.env.VMAPGEN_ART_STACK === '0') return false;
-	if (!isBuilding(tpl)) return tallOn() && isLoot(tpl) ? lootUnderBuilding(tpl, x, y, l, W, H, blocked) : false;
+	if (!isBuilding(tpl)) {
+		// S616: a pickup stands clear of every building's drawn art, whichever is drawn over the other
+		if (isLoot(tpl) && !isStackArt(tpl) && lootOnArt(tpl, x, y, l, W, H, blocked)) return true;   // a stack is no pickup here: isLoot takes the random-monster stand-in for loot, but a guard stands against the building it guards (at 32 pixels S616 round 2 refused every such guard)
+		return tallOn() && isLoot(tpl) ? lootUnderBuilding(tpl, x, y, l, W, H, blocked) : false;
+	}
 	const reg = ART_STACK.get(blocked);
 	if (!reg) return false;
 	const base = l * W * H;
 	const body = new Set(bodyCells(tpl, x, y).map(([fx, fy]) => base + fy * W + fx));
+	// S608 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a stone tower against a wooden hill fort: "deserter tower too close to a hill fort near
+	// purple's start"): no building's body (its blocked and visited cells) stands beside another's, one tile of ground between them at least; the engine's maps have
+	// 2.4 such pairs in 100 buildings, ours 9.6 (Opus Map Vision, 20 maps of Coldshadow's Fantasy 216). Always on, no switch.
+	for (const c of body) {
+		const rel = c - base, bx = rel % W, by = (rel / W) | 0;
+		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+			if (!dx && !dy) continue;
+			const nx = bx + dx, ny = by + dy;
+			if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+			const there = reg.pix.get(base + ny * W + nx);
+			if (there && there.some(e => e.body)) return true;
+		}
+	}
+	// and no building's picture drawn over another's (the lead's round 2, Opus Map Vision's read of this rule on K's seed: a hill fort's body 50-51,32 stood clear of the
+	// bank's body 51-52,30 and its picture still covered the bank's tile): a tile on which the new building and a placed one each have 128 opaque pixels (an eighth of
+	// a tile) or more is refused, whichever is drawn first
+	for (const [dx, dy, rows] of artPix(tpl)) {
+		const fx = x + dx, fy = y + dy;
+		if (fx < 0 || fy < 0 || fx >= W || fy >= H || popRows(rows) < ART_OVERLAP_PX) continue;
+		const there = reg.pix.get(base + fy * W + fx);
+		if (there && there.some(e => popRows(e.rows) >= ART_OVERLAP_PX)) return true;
+	}
 	let ownBody = 0, ownUnder = 0, ownAll = 0, ownAllUnder = 0;
 	const overOld = new Map(), overOldAll = new Map();
 	// the whole picture's share (VMAPGEN_ART_WHOLE, default 0.15; 0 off)
@@ -1685,7 +1743,39 @@ function artStacks(tpl, x, y, l, W, H, blocked) {
 		if (ownAllUnder >= absPx) return true;
 		for (const n of overOldAll.values()) if (n >= absPx) return true;
 	}
-	return tallOn() && buildingOverLoot(tpl, x, y, l, W, H, blocked);
+	return buildingOnLoot(tpl, x, y, l, W, H, reg) || (tallOn() && buildingOverLoot(tpl, x, y, l, W, H, blocked));
+}
+/**
+ * S616 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine and piles of gold on its roof and against its ore cart: "a player is griping
+ * that some loot items are too close to other objects and thus are too difficult to see"). The placers kept a building's 'V' cells (drawn, walkable) free for walking,
+ * so a pickup could stand where a building's picture is drawn: over its roof, against its cart. A pickup is refused on a tile where a building's picture has
+ * LOOT_ART_PX (32) opaque pixels of its own picture lying on a building's picture, and a building where its picture would lie on that many of a placed pickup's (round 2,
+ * 2026-11-29: the first test, 128 pixels of a building's art on the pickup's tile, let a pile stand against a mine's ore cart with its edge over it). The art is read from the
+ * sprites as artStacks reads it (a sprite no archive holds counts as its mask's cells whole). Always on, no switch.
+ */
+const LOOT_ART_PX = 32;
+function lootOnArt(tpl, x, y, l, W, H, blocked) {
+	const reg = ART_STACK.get(blocked);
+	if (!reg) return false;
+	const base = l * W * H;
+	for (const [dx, dy, rows] of artPix(tpl)) {
+		const fx = x + dx, fy = y + dy;
+		if (fx < 0 || fy < 0 || fx >= W || fy >= H) continue;
+		const there = reg.pix.get(base + fy * W + fx);
+		if (there && there.some(e => popAnd(rows, e.rows) >= LOOT_ART_PX)) return true;
+	}
+	return false;
+}
+function buildingOnLoot(tpl, x, y, l, W, H, reg) {
+	if (!reg.lootPix) return false;
+	const base = l * W * H;
+	for (const [dx, dy, rows] of artPix(tpl)) {
+		const fx = x + dx, fy = y + dy;
+		if (fx < 0 || fy < 0 || fx >= W || fy >= H) continue;
+		const loot = reg.lootPix.get(base + fy * W + fx);
+		if (loot && loot.some(e => !e.stack && popAnd(rows, e.rows) >= LOOT_ART_PX)) return true;
+	}
+	return false;
 }
 /**
  * Loot under a building's art, and a building over loot (hidden-by-R2b, spec scope N; the Opus Reviewer 2026-11-07, K item 39: "still have some incorrect layering of
@@ -1705,6 +1795,8 @@ function isLoot(tpl) {
 	if (!tpl || !tpl.mask || !tpl.animation || !tpl.mask.some(r => /[AT]/.test(r))) return false;
 	return /^(avwm(rnd|on)|avt(?!cave|myst)|ava|adcfr|avxcf|treasurepile|spellstones|lostwagon)/i.test(String(tpl.animation).replace(/^.*[\/]/, ''));
 }
+/** a stack's stand-in art (the random monsters'): a guard, which stands against the building it guards */
+const isStackArt = tpl => /^avwm/i.test(String(tpl && tpl.animation || '').replace(/^.*[\/]/, ''));
 function lootMark(reg, tpl, x, y, l, W, H) {
 	if (!reg.lootPix) { reg.lootPix = new Map(); reg.lootPx = new Map(); reg.lootInfo = new Map(); }
 	const base = l * W * H, id = ++artStackId;
@@ -1715,7 +1807,7 @@ function lootMark(reg, tpl, x, y, l, W, H) {
 		px += popRows(rows);
 		const c = base + fy * W + fx;
 		if (!reg.lootPix.has(c)) reg.lootPix.set(c, []);
-		reg.lootPix.get(c).push({ id, y, rows });
+		reg.lootPix.get(c).push({ id, y, rows, stack: isStackArt(tpl) });
 	}
 	reg.lootPx.set(id, px);
 	reg.lootInfo.set(id, { x, y, cells: new Set(blockingCells(tpl, x, y).map(([a, b]) => a + ',' + b)) });
@@ -2212,7 +2304,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		return false;
 	};
 	const PRISON_GAP = process.env.VMAPGEN_PRISON_GAP === '0' ? -1 : 2;
-	// K, 2026-10-04: "the fuck is this prison stacking" (108x108 one level: 13 prisons, 1.11 a 1000 tiles against the engine's 0.6 to
+	// K, 2026-10-04, on prisons side by side (108x108 one level: 13 prisons, 1.11 a 1000 tiles against the engine's 0.6 to
 	// 0.77, two pairs side by side). A prison keeps PRISON_SPACING tiles from every other prison on its level, and a level holds at most
 	// PRISON_RATE of them to a 1000 tiles. VMAPGEN_PRISON_SPACING=0 and VMAPGEN_PRISON_RATE=0 are the old placement.
 	const PRISON_SPACING = process.env.VMAPGEN_PRISON_SPACING !== undefined ? Number(process.env.VMAPGEN_PRISON_SPACING) : 8;
@@ -2372,6 +2464,16 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// Below 100% of Guarding vs roaming the roamers are the point of the setting: a roamer that finds no tile in 32 tries looks for 96 more, so the count
 	// follows the lever instead of stopping where the first tries run out (the Reviewer, 2026-10-22: 25% and 0% gave byte-identical template maps).
 	const roam = (type, tpl, opts) => { roamStrict = process.env.VMAPGEN_ROAM_SPACING !== '0'; roamStats.asked++; try { const r = put(type, tpl, opts, undefined, guardShare < OBJECT_GUARD_SHARE ? 128 : 32); if (r) roamStats.placed++; return r; } finally { roamStrict = false; } };
+	// whether the gold mine being placed takes a guard with it (the mine guard levers, rolled once a mine), and the spots refused for want of one tile
+	// that covers the whole front (S110, goldfront.js)
+	let goldAsked = GOLD.wantsGuard(p, () => 0), goldRefused = 0;
+	// asked for, placed, spots refused for the guard's sake, and mines that found another spot after a refusal (planMap logs them)
+	const goldCount = e => {
+		const g = objectPools && (objectPools.__gold || (objectPools.__gold = { asked: 0, placed: 0, refused: 0, elsewhere: 0 }));
+		if (g) { g.asked++; if (e) g.placed++; g.refused += goldRefused; if (e && goldRefused) g.elsewhere++; }
+		goldRefused = 0;
+	};
+	const GUARDED_KINDS = /^(creatureGenerator\w*|creatureBank|dragonUtopia|crypt|prison|randomArtifactRelic|randomArtifactMajor|artifact|pandoraBox)$/;
 	const put = (type, tpl, opts, subtype, tryBudget = 32, pickFrom = null,
 			noEdge = false, onlyPick = false, wantHold = false) => {
 		// the art real maps put on this zone's ground, or none: a frost well or a lean-to never stands
@@ -2505,14 +2607,37 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			// a held guard tile stays free; a must-guard object takes its guard tile with it (heldGuard above)
 			if (heldGuard.size && blockingCells(tpl, x, y).some(([a, b]) => heldGuard.has(b * W + a))) { rej('heldGuard'); continue; }
 			let heldTile = -1, exitTile = -1;
-			if (STOCK_HOLD && (STOCK_HOLD_TYPES.test(type) || STOCK_HOLD_SOFT.test(type) || wantHold)) {
+			// a gold mine is placed with its guard's tile, one that covers its whole front, or not here (goldfront.js, S110)
+			const goldGuarded = goldAsked && type === 'mine' && subtype === 'goldMine';
+			if (goldGuarded) {
+				const at = l * W * H, own = new Set(walls);
+				heldTile = GOLD.guardTile(blocked, l, W, H, tpl, x, y, {
+					open: c => !(blocked[at + c] & OCCUPIED) && !own.has(c) && (!openMask || !!openMask[c]) && (!reachable || !!reachable[c]),
+					stand: c => !(blocked[at + c] & (OCCUPIED | RESERVED)) && !heldGuard.has(c) && !(tries < tryBudget * 0.75 && guardTightAt(c % W, (c / W) | 0)) && (!connectivity || connectivity.accepts([...walls, c])),
+					ground: c => (!openMask || !!openMask[c]) && !(p.water && l === 0 && p.water[c]),
+					stackAt: c => guardAt.has(c) });
+				if (heldTile < 0) { goldRefused++; rej('goldGuard'); continue; }
+			}
+			// an object that needs a guard and could only have it over a gold mine's front goes elsewhere
+			else if (GUARDED_KINDS.test(type) && GOLD.claims(blocked)) {
+				let some = false, clear = false;
+				const own = new Set(walls);
+				for (const [vx, vy] of visitableCells(tpl, x, y)) for (const [dx, dy] of allowedDirs(tpl)) {
+					const u = vx + dx, v = vy + dy, c = v * W + u;
+					if (u < 0 || v < 0 || u >= W || v >= H || own.has(c) || (blocked[l * W * H + c] & OCCUPIED)) continue;
+					some = true;
+					if (!GOLD.claimed(blocked, l * W * H + c)) clear = true;
+				}
+				if (some && !clear) { rej('goldFront'); continue; }
+			}
+			if (!goldGuarded && STOCK_HOLD &&(STOCK_HOLD_TYPES.test(type) || STOCK_HOLD_SOFT.test(type) || wantHold)) {
 				const foot = new Set(blockingCells(tpl, x, y).map(([a, b]) => b * W + a));
 				for (const [vx, vy] of visitableCells(tpl, x, y)) {
 					for (const [dx, dy] of allowedDirs(tpl)) {
 						const gx = vx + dx, gy = vy + dy;
 						if (gx < 1 || gy < 1 || gx >= W - 1 || gy >= H - 1) continue;
 						const c = gy * W + gx;
-						if (foot.has(c) || (blocked[l * W * H + c] & OCCUPIED) || heldGuard.has(c) || (reachable && !reachable[c]) || guardTightAt(gx, gy)) continue;
+						if (foot.has(c) || (blocked[l * W * H + c] & OCCUPIED) || heldGuard.has(c) || (reachable && !reachable[c]) || guardTightAt(gx, gy) || GOLD.claimed(blocked, l * W * H + c)) continue;
 						// a prison's guard tile in the ground reachable NOW (connectivity.reachable, refreshed after every placement): `reachable` is the
 						// mask from the start of the fill, and the prisons the prefilter let into tight nooks were laid with their guard in a pocket the
 						// fill's own scenery had already closed (12c4646, seeds 17-32 outside 22: 21 drops, 6 of them a prison with its guard)
@@ -2592,6 +2717,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			registerBuilding(type, tpl, x, y);
 			if (type === 'prison') prisonsHere.push([x, y]);
 			if (type === 'mine') minesHere.push({ sub: subtype || 'mine', cells: footprintCells(tpl, x, y) });
+			if (goldGuarded) GOLD.claim(blocked, l, W, H, tpl, x, y);
 			if (MONSTER_TYPE.test(type)) holdGuard(x, y);
 			// the held tile is OCCUPIED, as the guard standing there would make it (stock places the guard with its object), so scenery, walls and
 			// later objects keep off it: marked RESERVED, 146 of seed 1's Coldshadow held tiles were still covered by scenery passes that read only
@@ -2661,6 +2787,20 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// v: the other end when it is another object (a one-way monolith's exit); its two ends stand at least ONE_WAY_HOP tiles apart while
 	// the tries last, so the hop is worth taking (the S350 special buildings)
 	const putPair = (u, tries = 24, v = u) => {
+		// a one-way pair puts only its entrance down here; the exit goes down when the whole level is filled, far from it (placeOneWayExits, S189)
+		if (v !== u && params.oneWayExits && process.env.VMAPGEN_ONEWAY_FAR !== '0') {
+			for (let t = 0; t < tries && free.length; t++) {
+				const iA = free[(rng() * free.length) | 0];
+				if (iA === undefined) break;
+				const xA = iA % W, yA = (iA / W) | 0;
+				if (!fitsAt(u.tpl, xA, yA, false)) continue;
+				const ea = commit(u.type, u.tpl, xA, yA, u.subtype);
+				ea.pairId = `oneway_${u.subtype}_${xA}_${yA}`;
+				params.oneWayExits.push({ entry: ea, exit: v });
+				return true;
+			}
+			return false;
+		}
 		for (let t = 0; t < tries && free.length; t++) {
 			const iA = free[(rng() * free.length) | 0];
 			if (iA === undefined) break;
@@ -2862,9 +3002,11 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				|| tryPut(60, fitAnchors(tpl || OBJECT_TEMPLATES.randomTown));
 			if (!placed)
 				console.error(`[gen] level ${l}: a ${zoneMeta.spec && zoneMeta.spec.id ? `zone ${zoneMeta.spec.id}` : 'zone'} town found no room`);
+			if (!placed && zoneMeta.ownerColor) console.error(`${START_NO_ROOM}: level ${l}, ${zoneMeta.ownerColor}, a town`);
 			if (process.env.VMAPGEN_TOWN_TRACE)
 				console.error(`[town] zone ${zoneMeta.spec && zoneMeta.spec.id}: ${placed ? `placed at (${placed.x},${placed.y})` : 'none'}${spot !== null ? ', held spot' : ''}`);
 			if (!placed) continue;
+			if (want.yields && zoneMeta.yielded) zoneMeta.yielded.push(placed);   // S557: taken off at the write (generate.js), after every draw the map makes
 			inZone++;
 			if (tpl) {
 				const mods = townMods(faction, tp.useMods);
@@ -2924,8 +3066,10 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 					if (!own.has(n) && inThisZone.has(n) && !(blocked[l * W * H + n] & OCCUPIED) && !ring.includes(n)) ring.push(n);
 				}
 		}
-		for (let k = 1 + ((rng() * 3) | 0); k > 0 && ring.length; k--)
-			if (put('resource', pileTemplate(kind), undefined, kind, ring.length, ring, true, true)) mineExtras++;
+		for (let k = 1 + ((rng() * 3) | 0); k > 0 && ring.length; k--) {
+			const r = put('resource', pileTemplate(kind), undefined, kind, ring.length, ring, true, true);
+			if (r) { r.__beside = true; mineExtras++; }
+		}
 	};
 	// the start's own mines, placed before the fill (plan.js placeStarterMines)
 	for (const e of preplaced) if (e.type === 'mine') besideMine(e);
@@ -2942,6 +3086,22 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		scored.sort((a, b) => b[1] - a[1]);
 		return scored.slice(0, k).map(([c]) => c);
 	};
+	// a mod ground's own mine art can be wider than the art before it and find no room where that did (S059): every spot it fits is
+	// tried, then the art used before, chosen before its own search, so no start loses a mine; said in the log
+	// A mine a template lists gets that last look at every spot on any ground (S717): 40 draws had to find the few places where a gold mine's guard fits too, and Golems Aplenty 72 seed 3 gave a start none of
+	// its two gold mines, seed 1 one of two. Nothing is drawn where the mine stands already, so a map that has all its mines stays the map it was.
+	const mineOrOld = (mt, subtype, spots) => {
+		let e = spots(mt);
+		const own = ownMineChoices(subtype, terrain);
+		if (e || !mt || (!own && !zoneMeta)) return e;
+		const every = fitAnchors(mt);
+		if (every.length) e = put('mine', mt, undefined, subtype, every.length * 2, every, true, true);
+		if (e || !own) return e;
+		const old = mineTemplate(subtype, terrain, false, true);
+		e = spots(old);
+		if (e) console.error(`[gen] level ${l}: a ${subtype} takes the art used before: its ground's own art fits nowhere here`);
+		return e;
+	};
 	if (zoneMeta) {
 		// A template zone gets the mines it lists and no others, as the
 		// engine's MinePlacer does; a zone listing none used to draw its
@@ -2957,9 +3117,11 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		for (const [res, count] of Object.entries(zoneMeta.mines || {})) {
 			const subtype = MINE_SUBTYPE[res];
 			if (!subtype) continue;
-			const mt = mineTemplate(subtype, terrain);
+			const first = mineTemplate(subtype, terrain);
 			for (let i = done[res] || 0; i < count; i++) {
 				asked++;
+				// a mod ground with several arts for this mine draws one for each mine, as the engine does (S059)
+				const mt = i > (done[res] || 0) && ownMineChoices(subtype, terrain) > 1 ? mineTemplate(subtype, terrain) : first;
 				// Where the engine puts them (MinePlacer, ObjectManager): a zone's first wood and first ore mine close to
 				// its centre (closer than 12 tiles preferred), every other mine on the free tile farthest from every
 				// object already down (OptimizeType::DISTANCE). Laid on random wall-side tiles, 0.74 of our towns had a
@@ -2970,9 +3132,11 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 					const close = (res === 'wood' || res === 'ore') && i === 0;
 					pick = close ? nearCentre(14) : farthestFromObjects(16);
 				}
-				const e = put('mine', mt, undefined, subtype, 48, pick)
-					|| put('mine', mt, undefined, subtype, 48, earlyEdge)
-					|| put('mine', mt, undefined, subtype, 40, fitAnchors(mt), true);
+				if (subtype === 'goldMine') goldAsked = GOLD.wantsGuard(p, rng);
+				const e = mineOrOld(mt, subtype, t => put('mine', t, undefined, subtype, 48, pick)
+					|| put('mine', t, undefined, subtype, 48, earlyEdge)
+					|| put('mine', t, undefined, subtype, 40, fitAnchors(t), true));
+				if (subtype === 'goldMine') goldCount(e);
 				if (!e) missed++;
 				else besideMine(e);
 			}
@@ -2980,6 +3144,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		if (missed)
 			console.error(`[gen] level ${l}: zone ${zoneMeta.spec && zoneMeta.spec.id}: ${missed} of its `
 				+ `${asked} mine(s) found no room`);
+		if (missed && missed === asked && asked > 1 && zoneMeta.ownerColor) console.error(`${START_NO_ROOM}: level ${l}, ${zoneMeta.ownerColor}, all ${asked} mines`);
 	} else {
 		const mines = CLASS_MINES[cls] || CLASS_MINES[BIOME_CLASS.STANDARD];
 		// A cave's content scale is set by how much of its floor objects
@@ -2992,7 +3157,13 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		const mineCount = Math.round(scale * (p.mineRate || 2.6) * mines.weight * p.mineDensity * caveMines);
 		for (let i = 0; i < mineCount; i++) {
 			const subtype = mines.pool[(rng() * mines.pool.length) | 0];
-			besideMine(put('mine', mineTemplate(subtype, terrain), undefined, subtype, 48, earlyEdge));
+			if (subtype === 'goldMine') goldAsked = GOLD.wantsGuard(p, rng);
+			// a gold mine turns down the spots where one guard cannot cover its front (S110), and ran out of tries for it: 363 of 386 stood on the 80-map grid. So it gets the last look a template's
+			// mine has, at every cell it fits.
+			const mt = mineTemplate(subtype, terrain), e = mineOrOld(mt, subtype, t => put('mine', t, undefined, subtype, 48, earlyEdge)
+				|| (subtype === 'goldMine' && t ? put('mine', t, undefined, subtype, 40, fitAnchors(t), true) : null));
+			if (subtype === 'goldMine') goldCount(e);
+			besideMine(e);
 		}
 	}
 
@@ -3017,7 +3188,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			dwellings: (objectPools.engineDwellings || []).filter(d => d.faction === faction)
 				.map(d => ({ value: d.value, prob: d.prob, fromRmg: d.fromRmg, dw: d })),
 			creatures: (objectPools.guards || GUARD_POOL).filter(c => bare(c.faction) === faction),
-			nativeZones: zoneMeta.nativeZones ?? 1, totalZones: zoneMeta.totalZones || 1,
+			nativeZones: zoneMeta.nativeZones ?? 1, totalZones: zoneMeta.totalZones || 1, limits: zoneMeta.limits,
 			// ObjectDistributor::distributePrisons: the heroes the map can still imprison (the roster less 16 a player
 			// kept for hiring) are shared across all its zones, ceil(left / zones left) each
 			prisons: Math.ceil(Math.max(0, SPECIALS.prison.heroes.length - 16 * Math.max(1, players.length)) / Math.max(1, zoneMeta.zoneCount || 1)),
@@ -3025,6 +3196,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			terrain: ((objectPools.terrainNames && objectPools.terrainNames.get(terrain)) || {}).name || null,
 		}, rng);
 	};
+	const wholePiles = !!(p.lateScenery && zoneMeta && zoneMeta.spec && TPL_PILE_MODEL === 'engine' && objectPools.pileCommon);
 	if (zoneMeta && zoneMeta.spec && TPL_PILE_MODEL === 'engine' && objectPools.pileCommon) {
 		const bands = zoneMeta.spec.treasure || [];
 		const pool = makePilePool();
@@ -3032,6 +3204,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		const gPool = objectPools.guards ? zoneGuardPool(objectPools.guards, zoneMeta.spec) : undefined;
 		const guarded = zoneMeta.spec.monsters !== 'none';
 		pileSim = { landed: [] };
+		// on a template's surface the piles go down whole, with their guards, once the mines' guards stand (wholepiles.js, below): nothing is landed here and taken apart
 		// The engine asks each band for floor(tiles x density / 400) piles but places one only where it still fits (TreasurePlacer.cpp createTreasures:
 		// placeAndConnectObject fails once the zone is full), so the piles it lands stop growing with density. Its landed piles level off at about
 		// TPL_ROOM_RICH per 1,000 tiles where the piles are rich (a band from TPL_RICH_MIN) and about TPL_ROOM_CHEAP where they are cheaper (Jebus Cross
@@ -3054,7 +3227,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// (open, guarded, rich), landed or not, for fitting the three shares
 		const tally = process.env.VMAPGEN_PILE_TRACE ? { open: {}, guarded: {}, rich: {} } : null;
 		let afterRich = false, afterRichBand = false;
-		for (const { band, byDensity, want } of templatePiles(bands, lootCells(cells.length, zoneMeta), (zoneMeta && zoneMeta.richScale) || 1)) {
+		for (const { band, byDensity, want } of wholePiles ? [] : templatePiles(bands, lootCells(cells.length, zoneMeta), (zoneMeta && zoneMeta.richScale) || 1)) {
 			// a band under TPL_RICH_MIN placed after a richer one (a treasure zone's cheap last band: 1.5x the engine's chests
 			// and random resources, 1.1x its guards) lands at TPL_PILE_LAND_CHEAP_AFTER_RICH of its share
 			// the share a rich pile of this band lands at (a guarded pile of a band from TPL_RICH_MIN)
@@ -3362,7 +3535,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	 * placement still goes through put(), which refuses anything that would
 	 * wall part of the level off, so a mountain range can never seal a region.
 	 */
-	if (p.decorDensity > 0) {
+	if (p.decorDensity > 0 && !p.lateScenery) {   // a template's surface zones get theirs after the loot (latescenery.js)
 		// The scenery budget this stage used to spend - a floor-share
 		// minus already-blocked cells - moved to the early pack pass in
 		// planLevel, which runs before the ridge marking consumes the
@@ -4494,7 +4667,9 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			const taken = out.some(o => o !== entry && (o.l || 0) === l && o.template && o.template.mask && blockingCells(o.template, o.x, o.y).some(([a, b]) => b * W + a === c));
 			if (heldReserved.delete(c) && !taken) blocked[l * W * H + c] &= ~OCCUPIED;
 			const walls = blockingCells(monsterTpl, gx, gy).map(([a, b]) => b * W + a);
-			if (!(blocked[l * W * H + c] & OCCUPIED) && footprintFits(monsterTpl, gx, gy, l, W, H, blocked, true) && (!connectivity || connectivity.accepts(walls))) {
+			// a gold mine's guard: its tile has been shut since the mine was placed, with the connectivity test passed then, so the stack on it changes nothing for anyone
+			if (GOLD.isGold(entry) && (blocked[l * W * H + c] & OCCUPIED)) console.error(`[gen] level ${l}: the gold mine at (${entry.x},${entry.y}) lost its guard's tile (${gx},${gy}) to ${(out.find(o => o !== entry && (o.l || 0) === l && o.template && o.template.mask && blockingCells(o.template, o.x, o.y).some(([a, b]) => b * W + a === c)) || { type: 'nothing on the list' }).type}`);
+			if (!(blocked[l * W * H + c] & OCCUPIED) && (GOLD.isGold(entry) || (footprintFits(monsterTpl, gx, gy, l, W, H, blocked, true) && (!connectivity || connectivity.accepts(walls))))) {
 				const W0 = objectPools.__stockWhy || (objectPools.__stockWhy = {}); W0['held tile used'] = (W0['held tile used'] || 0) + 1;
 				return placeGuardAt(gx, gy);
 			}
@@ -5065,7 +5240,16 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// Below 1x a mine keeps the engine's guard with that chance; above 1x a mine the engine leaves unguarded (its value too low
 		// for a guard) gets one with chance (weight - 1) / 3, sized as a mine worth (1 + weight) times as much. 1x is untouched.
 		const mineW = Number.isFinite(p.mineGuardWeight) ? p.mineGuardWeight : 1;
+		// a gold mine's guard was settled when the mine was placed: on the held tile, sized by the zone's rule, or by the engine's own gold mine guards
+		// where the rule gives none (as guardDearLoot sized the ones left without)
 		for (const g of onMines) {
+			if (!GOLD.isGold(g.entry) || g.entry.__stockGuard === undefined) continue;
+			let guard = zoneGuard(MINE_RMG_VALUE.goldMine);
+			if (!guard) { guard = lootGuard('goldMine', p, rng, zonePool || GUARD_POOL); if (guard && concrete) guard.concrete = true; }
+			if (postGuard(g, guard)) { posted++; if (guard) crowd(guard.level); }
+		}
+		for (const g of onMines) {
+			if (GOLD.isGold(g.entry)) continue;
 			if (thin()) continue;
 			if (mineW < 1 && rng() >= mineW) continue;
 			const mineValue = MINE_RMG_VALUE[g.entry.subtype] || 3500;
@@ -5160,6 +5344,145 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			if (done) { posted++; crowd(guard.level); }
 			else if (process.env.VMAPGEN_PILE_TRACE) console.error(`[pile]   guard level ${guard.level} DROPPED: no cell`);
 		};
+		// a template's surface zone: every pile whole, with its guard, or not at all (wholepiles.js; S654, S166)
+		if (wholePiles) {
+			const WHOLE = require('./wholepiles'), { zoneGround } = require('./pileblock'), N = W * H, base = l * N, roads = p.roadCells || new Set();
+			// ---- what a drawn object is on this ground
+			const tn = String(groundName || '').toLowerCase(), last = k => String(k).slice(String(k).lastIndexOf('.') + 1);
+			const own = o => {
+				const m = (o.tpls || []).find(x => x.allowedTerrains && x.allowedTerrains.some(a => unscoped(a) === tn)) || (o.tpls || []).find(x => !x.allowedTerrains || !x.allowedTerrains.length);
+				if (m) return { animation: m.animation, mask: m.mask, visitableFrom: m.visitableFrom };
+				return o.core && objectPools.h3Tpl ? objectPools.h3Tpl(o.classIndex, o.subIndex, tn) || objectPools.h3Tpl(o.classIndex, o.subIndex) : null;
+			};
+			const looks = (objectPools.seerLooks || []).map(L => {
+				if (L.core) { const c = UTIL_POOL.find(x => x.type === 'seerHut' && String(x.subtype) === L.subtype); return c && (!L.terrains || L.terrains.includes(tn)) ? { subtype: L.subtype, tpl: c.tpl } : null; }
+				const t = own({ tpls: L.tpls }); return t ? { subtype: L.subtype, tpl: t } : null;
+			}).filter(Boolean);
+			const zoneStart = cls === BIOME_CLASS.PLAYER || startSpec;
+			// { type, subtype, tpl, opts: () => options, mod, done(entry) } of an object, or null where it has no look here
+			const lookFor = o => {
+				if (o.type === 'dwelling') {
+					let d = o.dw; const th = objectPools.themeDwellings;
+					if (th && th.pool.length && rng() < th.share) d = nearestLevelDwelling(th.pool, d.level || 1, rng) || d;
+					if (zf && ownShare < 1 && rng() >= ownShare) d = otherDwelling(d.level || 1, (objectPools.engineDwellings || []).filter(q => q.tpl)) || d;
+					return d.tpl ? { type: d.type, subtype: d.subtype, tpl: d.tpl, mod: d.mod, done: () => { if (objectPools.__sigCands && objectPools.__sigCands.includes(d) && !objectPools.__sigDw) objectPools.__sigDw = d; } } : null;
+				}
+				if (/^(creatureBank|dragonUtopia|crypt)$/.test(o.type)) {
+					const e = bankPool.find(x => x.b.subtype === last(o.key) && (x.b.type || 'creatureBank') === o.type);
+					return e ? { type: o.type, subtype: e.b.subtype, tpl: e.tpl.raw, mod: e.tpl.mod || e.b.mod, opts: e.b.rewardable ? emptyRewardable : undefined } : null;
+				}
+				if (o.type === 'prison') {
+					if (!objectPools.prisonHeroes) objectPools.prisonHeroes = makePrisonHeroPool(players.length, rng, objectPools.pickedHeroes);
+					// a start zone's prison keeps to the low tiers (K, 2026-10-07)
+					const exp = Math.min(PRISON_TIER_EXP[o.value] || 0, zoneStart ? 15000 : Infinity);
+					return objectPools.prisonHeroes.length ? { type: 'prison', subtype: 'prison', tpl: prisonTemplate(), opts: () => { const type = objectPools.prisonHeroes.pop(); return exp ? { gender: -1, type, experience: exp } : { gender: -1, type }; } } : null;
+				}
+				if (o.type === 'treasureChest') {
+					const e = chestPool.find(x => x.c.subtype === last(o.key)) || chestPool.find(x => x.c.subtype === 'treasureChest');
+					return e ? { type: o.type, subtype: e.c.subtype, tpl: e.tpl.raw, mod: e.tpl.mod || e.c.mod, opts: e.c.core ? undefined : emptyRewardable } : { type: o.type, subtype: 'treasureChest', tpl: chestTpl };
+				}
+				if (o.type === 'resource') return { type: o.type, subtype: last(o.key), tpl: pileTemplate(last(o.key)) };
+				if (o.type === 'randomResource') return { type: o.type, subtype: o.type, tpl: pileTpl };
+				if (o.type === 'campfire') return { type: o.type, subtype: o.type, tpl: fireTpl };
+				if (o.type === 'pandoraBox') return { type: o.type, tpl: pandoraTpl, opts: () => pandoraOptions(rng, o, 0) };
+				if (o.type === 'spellScroll') { const S = SPELL_SCROLL; return S && S.spells.length ? { type: S.type, subtype: S.subtype, tpl: S.tpl, opts: () => ({ spell: S.spells[(rng() * S.spells.length) | 0] }) } : null; }
+				if (o.type === 'obelisk') return { type: o.type, tpl: obeliskTpl, done: () => { objectPools.obeliskCount = (objectPools.obeliskCount || 0) + 1; } };
+				if (o.type === 'seerHut') { const L = looks.length ? looks[(rng() * looks.length) | 0] : null; return L ? { type: o.type, ...L, opts: () => seerHutOptions(rng) } : null; }
+				const tier = ART_TIERS.find(t => t.type === o.type); if (tier) return { type: tier.type, tpl: tier.tpl };
+				const s = FILL_TYPES.skillStructures.find(x => x.type === o.type) || FILL_TYPES.resourceGenerators.find(x => x.type === o.type); if (s) return { type: s.type, subtype: s.subtype, tpl: s.tpl };
+				const u = UTIL_POOL.find(x => x.type === o.type && !x.pair && o.type !== 'monolithTwoWay'), b = BONUS_POOL.find(x => x.type === o.type), e = u || b, mine = !e || String(e.subtype) !== String(o.subtype) ? own(o) : null;
+				if (!e && !mine) return null;
+				const plain = e && !b ? !(o.type === 'redwoodObservatory' || e.generic || e.rewardable) : /^(tavern|altarOfSacrifice)$/.test(o.type);
+				return { type: o.type, subtype: mine ? o.subtype : e.subtype, tpl: mine || e.tpl, opts: plain ? undefined : emptyRewardable };
+			};
+			const noLook = new Map();
+			const partFor = o => {
+				const a = lookFor(o); let tpl = a && a.tpl;
+				// the art real maps put on this ground, else the engine's own for it: the zone's pool holds only what its rule lets stand here
+				if (tpl && TERRAIN_ART) { const t = artFor(a.type, a.subtype, tpl, terrain, rng); tpl = t || (/^creatureGenerator/.test(a.type) ? tpl : own(o)); }
+				if (!tpl || !tpl.mask) { noLook.set(o.type, (noLook.get(o.type) || 0) + 1); return null; }
+				// shut: a hero uses it from outside and it stays (the engine's object files name one such kind on land, the corpse)
+				return { ...a, tpl, value: o.value, shut: a.type === 'corpse', pickup: REMOVABLE_TYPES.has(a.type), gap: gapFor(a) };
+			};
+			// how far a one-visit building stays from the next of its kind on the level (its sight where it shows tiles, 10 at the least): generate.js takes the nearer one off at the end, out of its pile
+			const kin = objectPools.__pileKin || (objectPools.__pileKin = new Map()), kinKey = q => `${q.type}|${q.subtype || q.type}|${l}`, kinTypes = new Set([...BONUS_POOL, ...FILL_TYPES.resourceGenerators].map(b => b.type));   // mills and gardens too: two windmills stood in one picture (Golems seed 1)
+			const gapFor = q => { if (REMOVABLE_TYPES.has(q.type) || /^(corpse|wagon|warriorTomb|leanTo|creatureBank|dragonUtopia|crypt|prison|creatureGenerator)/.test(q.type)) return 0; const s = (objectPools.sightOf && objectPools.sightOf.get(String(q.type))) || 0; return s || kinTypes.has(q.type) ? Math.max(10, s) : 0; };
+			// ---- the player's sliders: how many of a kind stand for one the engine draws, and whether a pile keeps its guard
+			const levers = { pick: p.pickupDensity / lootDiv, res: p.resourceDensity / lootDiv, art: p.artifactDensity / BIOME_DEFAULTS.artifactDensity / lootDiv };
+			const lever = o => { const k = /^(resource|randomResource)$/.test(o.type) ? levers.res : /^(treasureChest|campfire|spellScroll)$/.test(o.type) ? levers.pick : /^randomArtifact/.test(o.type) ? levers.art
+				: o.type === 'dwelling' ? p.dwellingLever ?? 1 : BONUS_POOL.some(b => b.type === o.type) ? p.bonusDensity : 1; return Number.isFinite(k) && Math.abs(k - 1) > 1e-6 ? k : 1; };
+			const guardFor = (value, parts) => {
+				if (zoneMeta.spec.monsters === 'none') return null;
+				const top = parts.reduce((a, q) => (q.value > a.value ? q : a)), w = guardContextWeight(top.type, p);
+				if (!(w > 0) || thin() || (w < 1 && rng() >= w)) return null;
+				return zoneGuard(value) || (w > 1 && rng() < Math.min(1, (w - 1) / 3) ? zoneGuard(value * (1 + w)) : null);
+			};
+			// ---- the ground: this zone's own open tiles; roads, doors and ways in stay open
+			const possible = new Uint8Array(N), way = new Uint8Array(N), road = new Uint8Array(N);
+			for (const c of cells) { const b = blocked[base + c]; if (roads.has(c)) road[c] = 1; if ((b & OCCUPIED) || (openMask && !openMask[c])) continue; if ((b & (RESERVED | APPROACH)) || p.lateWays[c]) way[c] = 1; else if (!reachable || reachable[c]) possible[c] = 1; }
+			const stand = [...new Set([...(p.levelObjects || []), ...(preplaced || []), ...out])].filter(o => (o.l || 0) === l && o.template && o.template.mask), cellsAt = list => list.filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H).map(([x, y]) => y * W + x);
+			// a mine's extra resources take their tile and push nothing away: the engine lays them without measuring from them (ObjectManager createRequiredObjects: placeObject(rmgNearObject, false, false))
+			const g = zoneGround(W, H, { zone: cells, possible, free: way, road, objects: stand.filter(o => !o.__beside).map(o => cellsAt(blockingCells(o.template, o.x, o.y))).filter(c => c.some(n => zoneCellSet.has(n))) });
+			for (const o of stand) for (const c of cellsAt(visitableCells(o.template, o.x, o.y))) g.used[c] = 1;
+			// ---- drawn, leaned by the sliders, laid
+			const pool = makePilePool(), n0 = lootCells(cells.length, zoneMeta), rich = zoneMeta.richScale || 1, commonOf = type => pool.find(o => o.type === type);
+			// K, 2026-10-04, on prisons side by side: PRISON_RATE prisons to a 1000 tiles and PRISON_SPACING tiles between them hold here as in the fill above; without them a 108 Coldshadow
+			// surface had 12 to 23 where 10 may stand, up to six pairs too near (seeds 5 to 12, 2026-12-24). Each zone's share goes by the land filled so far, so the first zones do not take them all; a pile
+			// draws something else of the worth once the share is drawn, as the engine's own limits work (piles.js quota)
+			const land = objectPools.__prisonLand || (objectPools.__prisonLand = {}); land[l] = (land[l] || 0) + cells.length;
+			if (PRISON_RATE > 0) { const quota = { left: Math.max(0, Math.min(Math.ceil(PRISON_RATE * W * H / 1000), Math.round(PRISON_RATE * land[l] / 1000)) - prisonsHere.length) }; for (const o of pool) if (o.type === 'prison') o.quota = quota; }
+			const rows = WHOLE.drawPiles({ bands, tiles: b => (b.min >= 50000 ? n0 * rich : n0), pool, lever, rng });
+			const lean = Number.isFinite(p.artifactRichness) ? 2 ** ((p.artifactRichness - BIOME_DEFAULTS.artifactRichness) * 4) : 1;
+			WHOLE.leanTiers(rows, lean, commonOf);
+			let pileNo = objectPools.__pileNo || 0;
+			// the share of a treasure zone's rich piles that lands: K's of 2026-10-12, more on a dry surface than on a water map (TPL_PILE_LAND_RICH_TREASURE_SURFACE above); the ground alone took 5 to 6 in 10
+			// and of a start's and a treasure zone's piles under those bands, the share guarded piles had before they went down whole (TPL_PILE_LAND_GUARDED): on Coldshadow 72 the starts had a third less than in 0.3.38 on every map
+			const shareOf = b => {
+				const treasure = zoneMeta.spec.type === 'treasure';
+				if (b.min < TPL_RICH_MIN) return zoneStart || treasure ? TPL_PILE_LAND_GUARDED : 0;
+				if (!treasure) return 0;
+				if (b.min >= TPL_VERY_RICH_MIN) return TPL_PILE_LAND_VERY_RICH_TREASURE;
+				const share = l === 0 && !(Number(p.waterCoverage) > 0) ? TPL_PILE_LAND_RICH_TREASURE_SURFACE : TPL_PILE_LAND_RICH_TREASURE;
+				if (process.env.VMAPGEN_PILE_TRACE) console.error(`[pileshare] zone ${zoneMeta.spec.id} ${zoneMeta.spec.type} level ${l} band ${b.min} rich share ${share}`);
+				return share;
+			};
+			// a pile drawn again goes through the player's sliders as the first ones did: each piece by its own count's chance (drawPiles), and by the Artifact quality (leanTiers) a pile with the tiers it
+			// wants fewer of is refused by its chance
+			const again = b => {
+				const o = preparePile(pool, b, rng).objects.filter(q => { const k = lever(q); return k >= 1 || rng() < k; }), tier = q => WHOLE.TIERS.indexOf(q.type);
+				if (!o.length || (lean !== 1 && o.some(q => tier(q) >= 0 && rng() >= (tier(q) > 1 ? Math.min(1, lean) : Math.min(1, 1 / lean))))) return null;
+				return { objects: o };
+			};
+			const done = WHOLE.layPiles(g, rows, { partFor, guardFor, rng, shareOf, again, dearFrom: bands.reduce((a, b) => Math.max(a, b.max || 0), 0) / 3, 
+				// a gold mine's front is its own guard's (S110); on the outermost row or column the creature's picture leaves the map
+				noGuard: c => { const x = c % W, y = (c / W) | 0; return x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || GOLD.claimed(blocked, base + c); },
+				// what later passes would move or take away is not laid there: a picture over the top or left edge, a building within its gap of another of its kind (K, 2026-11-02; generate.js)
+				partFits: (q, x, y) => !crossesEdge(q.tpl, x, y) && (q.type !== 'prison' || !prisonBlocked(x, y)) && (!q.gap || !(kin.get(kinKey(q)) || []).some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < q.gap)),
+				// the ways past a guard are shut from now on, like the zone's line, and get their scenery with it (latescenery.js layScenery)
+				// (far ground too, which is only shut for the time being)
+				shut: list => { for (const c of list) if (zoneCellSet.has(c) && (p.lateShut[c] === 2 || !(blocked[base + c] & OCCUPIED))) { blocked[base + c] |= OCCUPIED; p.lateShut[c] = 1; } },
+				lay: (q, x, y, pile) => {
+					if (!pile.no) pile.no = ++pileNo;
+					const e = objectEntry(q.type, x, y, l, q.tpl, q.opts ? q.opts() : undefined, q.subtype || 'object');
+					if (q.mod) e.mod = q.mod;
+					// one owner: the passes that move single pickups leave a pile's alone
+					e.__walled = [x, y]; e.__pile = pile.no; if (pile.guard) e.__pileGuard = true; pocketed.add(e);
+					out.push(e); footprintBlock(q.tpl, x, y, l, W, H, blocked); markApproach(q.tpl, x, y, l, W, H, blocked); addFront(blocked, l, W, H, q.type, q.tpl, x, y);
+					if (q.gap) { const k = kinKey(q); if (!kin.has(k)) kin.set(k, []); kin.get(k).push([x, y]); }
+					if (q.type === 'prison') prisonsHere.push([x, y]);
+					if (q.done) q.done(e);
+				},
+				post: (guard, x, y, pile) => {
+					const e = objectEntry(`randomMonsterLevel${guard.level}`, x, y, l, monsterTpl, { character: 'hostile', amount: scaledAmount(guard.amount, p) }, 'object');
+					if (guard.concrete) e.guardCreature = guard.creature;
+					e.__pile = pile.no; out.push(e); holdGuard(x, y); footprintBlock(monsterTpl, x, y, l, W, H, blocked); markApproach(monsterTpl, x, y, l, W, H, blocked);
+					posted++; crowd(guard.level);
+				} });
+			objectPools.__pileNo = pileNo;
+			for (let i = free.length - 1; i >= 0; i--) if (blocked[base + free[i]] & OCCUPIED) free.splice(i, 1);
+			if (connectivity) connectivity.refresh();
+			console.error(`[whole] level ${l} zone ${zoneMeta.spec.id} ${zoneMeta.spec.type} tiles ${cells.length}: ` + done.map(t => `${t.min}-${t.max} ${t.placed}/${t.drawn}/${t.asked} (${t.again ? `${t.again} drawn again, ` : ''}${t.guarded} guarded${t.bare ? `, ${t.bare} with no tile for one` : ''})`).join('; ') + (noLook.size ? '; no look here: ' + [...noLook].map(([k, n]) => `${k} ${n}`).join(' ') : ''));
+		}
 		if (pileSim) {
 			// the engine's piles (VMAPGEN_TPL_PILE_MODEL=engine, above): each
 			// landed pile's guard, sized on what that pile is worth
@@ -5268,6 +5591,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	} else {
 		// the richest loot first: each relic, major artifact and Pandora's box is guarded at the real maps' rate
 		const guardedHere = new Set();
+		// the gold mines before them: each one's guard on the tile held when the mine was placed (goldfront.js)
+		for (const g of guardable) if (GOLD.isGold(g.entry) && g.entry.__stockGuard !== undefined && postGuard(g)) { posted++; guardedHere.add(g.entry); }
 		if (process.env.VMAPGEN_HIGH_LOOT_GUARD !== '0')
 			for (const g of ranked) {
 				const share = HIGH_LOOT_GUARDED[g.entry.type];
@@ -5279,7 +5604,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			}
 		for (const g of ranked) {
 			if (posted >= wantGuards) break;
-			if (guardedHere.has(g)) continue;
+			if (guardedHere.has(g) || guardedHere.has(g.entry)) continue;
 			if (postGuard(g)) posted++;
 		}
 		// the special buildings' own guards, at the originals' share (the Monster count slider below 1x thins them), not counted against the budget
@@ -5307,7 +5632,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// the blocked share and the roomy share at once - measured on 72x72 the
 	// notches outnumbered the corridor pinches four to one, so the notches
 	// are where the roominess lives.
-	if (p.decorDensity > 0) {
+	if (p.decorDensity > 0 && !p.lateScenery) {   // a template's surface zones get theirs after the loot (latescenery.js)
 		const nb = (x, y) => {
 			let n = 0;
 			for (let dy = -1; dy <= 1; dy++)
@@ -5808,9 +6133,128 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	return out;
 }
 
+/**
+ * The one-way exits of one level, placed when every zone is filled (S189; K 11-13: "the portals still lead way too close to each other/
+ * generally don't have very good randomization in terms of distance between each pair still"). The two-way pairs' own far rule
+ * (biomes.js portalShare, PORTAL_FAR: a quarter of the side or more), measured from every entrance of the exit's colour, since the engine
+ * sends a hero from an entrance to any exit of its colour; the distance is drawn between that and the farthest place, so pairs vary. The
+ * ground is outside the players' start zones and a hero can walk on from it. Where no such place is far enough, the farthest one that fits
+ * is taken and named in the log: the exit is never dropped. VMAPGEN_ONEWAY_FAR=0 places both ends inside one zone as before.
+ * pending: [{ entry (the entrance), exit: { type, subtype, tpl } }]; out: the level's object list. Returns a log line, or ''.
+ */
+function placeOneWayExits(pending, out, { blocked, W, H, l, rng, reachable, connectivity, water, openMask, isStartCell }) {
+	if (!pending.length) return '';
+	const { portalShare, PORTAL_FAR } = require('./biomes');
+	const colourOf = p => p.entry.subtype;
+	const shares = [], short = [], lost = [];
+	for (const p of pending) {
+		const same = pending.filter(q => colourOf(q) === colourOf(p)).map(q => q.entry);
+		const walk = connectivity && connectivity.reachable;
+		const cells = [];
+		for (let i = 0; i < W * H; i++) {
+			if ((blocked[l * W * H + i] & OCCUPIED) || (water && water[i]) || (openMask && !openMask[i])) continue;
+			if ((reachable && !reachable[i]) || (walk && !walk[i]) || (isStartCell && isStartCell(i))) continue;
+			const at = { x: i % W, y: (i / W) | 0 };
+			cells.push([i, Math.min(...same.map(e => portalShare(e, at, W, H)))]);
+		}
+		const max = cells.reduce((m, c) => Math.max(m, c[1]), 0);
+		const target = PORTAL_FAR + rng() * Math.max(0, max - PORTAL_FAR);
+		// the far places first, nearest the drawn distance; then the near ones, the farthest first
+		const far = cells.filter(c => c[1] >= PORTAL_FAR).map(c => [c[0], c[1], Math.abs(c[1] - target) + rng() * 0.05]).sort((a, b) => a[2] - b[2]);
+		const near = cells.filter(c => c[1] < PORTAL_FAR).sort((a, b) => b[1] - a[1]);
+		const tpl = p.exit.tpl;
+		let done = false;
+		for (const [i, share] of far.concat(near)) {
+			const x = i % W, y = (i / W) | 0;
+			// the fill's own checks for a portal end (fillBiome fitsAt)
+			if (!footprintFits(tpl, x, y, l, W, H, blocked) || !entranceOpen(tpl, x, y, l, W, H, blocked, reachable)) continue;
+			const walls = blockingCells(tpl, x, y).map(([a, b]) => b * W + a);
+			if ((connectivity && !connectivity.accepts(walls)) || weldsMasses(walls, blocked, l, W, H, 2)) continue;
+			const entry = objectEntry(p.exit.type, x, y, l, tpl, undefined, p.exit.subtype || 'object');
+			entry.pairId = p.entry.pairId;
+			out.push(entry);
+			footprintBlock(tpl, x, y, l, W, H, blocked);
+			markApproach(tpl, x, y, l, W, H, blocked);
+			addFront(blocked, l, W, H, p.exit.type, tpl, x, y);
+			if (connectivity) connectivity.refresh();
+			shares.push(share);
+			if (share < PORTAL_FAR) short.push(`${p.entry.x},${p.entry.y} -> ${x},${y}`);
+			done = true;
+			break;
+		}
+		if (!done) { out.splice(out.indexOf(p.entry), 1); lost.push(`${p.entry.x},${p.entry.y}`); }
+	}
+	shares.sort((a, b) => a - b);
+	return `one-way exits: ${shares.length} placed, ${shares.map(s => s.toFixed(2)).join(' ')} of the side from the nearest same-colour entrance`
+		+ (short.length ? `; no place a quarter away for ${short.join(', ')}` : '')
+		+ (lost.length ? `; no place at all, entrance taken back at ${lost.join(', ')}` : '');
+}
+
+/**
+ * Which one-way exits of the finished map stand on ground no start walks to (S189). A hero walks from the owned towns over open ground,
+ * guards and pickups passed, through two-way monoliths of one colour and through subterranean gates (each takes the nearest free one on a
+ * deeper level), never through a one-way portal and never by boat. solid(l, c): water or rock. Returns { exits, stuck: [exit objects] }.
+ */
+function stuckOneWayExits(objects, W, H, NL, solid) {
+	const exits = objects.filter(o => o.type === 'monolithOneWayExit' && o.template);
+	if (!exits.length) return { exits: 0, stuck: [] };
+	const WH = W * H, held = new Uint8Array(WH * NL);
+	const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+	for (let l = 0; l < NL; l++) for (let c = 0; c < WH; c++) if (solid(l, c)) held[l * WH + c] = 1;
+	for (const o of objects) {
+		if (!o.template || !o.template.mask || (REMOVABLE_TYPES.has(o.type) && !/^(borderGuard|borderGate|questGuard)$/.test(o.type))) continue;
+		for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (inside(x, y)) held[(o.l || 0) * WH + y * W + x] = 1;
+	}
+	// the open cells an object is used from: its own tile where it is open (picked up), else the ground a hero comes to it by
+	const around = o => {
+		const l = o.l || 0, out = [];
+		for (const [x, y] of visitableCells(o.template, o.x, o.y)) {
+			if (!inside(x, y)) continue;
+			if (!held[l * WH + y * W + x]) { out.push(l * WH + y * W + x); continue; }
+			for (const [dx, dy] of allowedDirs(o.template)) if (inside(x + dx, y + dy) && !held[l * WH + (y + dy) * W + x + dx]) out.push(l * WH + (y + dy) * W + x + dx);
+		}
+		return out;
+	};
+	const linked = new Map();   // cell -> the cells a hero comes out on from there
+	const join = (ends) => {
+		const all = ends.map(around);
+		if (all.some(a => !a.length)) return;
+		for (const a of all) for (const c of a) { if (!linked.has(c)) linked.set(c, []); linked.get(c).push(...all.flat()); }
+	};
+	const channel = new Map(), gates = [];
+	for (const o of objects) {
+		if (!o.template || !o.template.mask) continue;
+		if (o.type === 'monolithTwoWay') { if (!channel.has(o.subtype)) channel.set(o.subtype, []); channel.get(o.subtype).push(o); }
+		if (o.type === 'subterraneanGate') gates.push(o);
+	}
+	for (const ends of channel.values()) for (let k = 1; k < ends.length; k++) join([ends[0], ends[k]]);
+	gates.sort((a, b) => ((a.l || 0) - (b.l || 0)) || (a.y - b.y) || (a.x - b.x));
+	const paired = new Set();
+	for (const g of gates) {
+		if (paired.has(g)) continue;
+		let best = null, far = Infinity;
+		for (const h of gates) {
+			if (paired.has(h) || (h.l || 0) <= (g.l || 0)) continue;
+			const d = (h.x - g.x) ** 2 + (h.y - g.y) ** 2;
+			if (d < far) { far = d; best = h; }
+		}
+		paired.add(g);
+		if (best) { paired.add(best); join([g, best]); }
+	}
+	const seen = new Uint8Array(WH * NL), q = [];
+	const open = c => { if (!seen[c] && !held[c]) { seen[c] = 1; q.push(c); } };
+	for (const o of objects) if (/^(town|randomTown)$/.test(o.type) && o.options && o.options.owner && o.template) around(o).forEach(open);
+	while (q.length) {
+		const at = q.pop(), l = Math.floor(at / WH), x = (at % WH) % W, y = ((at % WH) / W) | 0;
+		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inside(x + dx, y + dy)) open(l * WH + (y + dy) * W + x + dx);
+		for (const c of linked.get(at) || []) open(c);
+	}
+	return { exits: exits.length, stuck: exits.filter(o => !around(o).some(c => seen[c])) };
+}
+
 module.exports = {
-	prisonGuarded,
-	isBuilding, artPix, roamStats, artStackLastId, artStackDrop, artStackMark, artStacks, artOverlapPx, setTallArt, tallStat, pandoraBoxValue, guardFitter, targetValue,
+	prisonGuarded, placeOneWayExits, stuckOneWayExits,
+	isBuilding, artPix, roamStats, artStackLastId, artStackDrop, artStackMark, artStacks, artOverlapPx, setTallArt, tallStat, pandoraBoxValue, guardFitter, dearNeed, stackWorth, targetValue,
 	GUARD_GAP, fillBiome, FILL_TYPES, CLASS_FILL, pickArtifactTier,
 	footprintCells, blockingCells, footprintFits, footprintBlock, visitableCells,
 	entranceOpen, pictureOnShadow, markShadow, shadowAt, reserveCell, makeConnectivityGuard, floodFrom, OCCUPIED, RESERVED, protectFronts,

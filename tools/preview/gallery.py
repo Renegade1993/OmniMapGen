@@ -20,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +29,9 @@ sys.path.insert(0, HERE)
 from layout_render import render, render_layers, render_legend, render_water, render_water_legend  # noqa: E402
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# one drawing at a time: layout_render.py keeps its scale in a global that render_layers and render_legend change, and two threads drew a map at half its size under
+# icons at the full one (Jebus Cross 180x180, 2026-12-24); stale_check.py reads the dump, not the picture, and does not see it
+DRAW = threading.Lock()
 NAMES = {36: "Small", 72: "Medium", 108: "Large", 144: "Extra Large", 180: "Huge", 216: "Extra Huge", 252: "Giant"}
 # water layouts: id -> (waterShape stop, label, waterContent, waterCoverage), the lobby's own setup for each (src/biome/water.js WATER_SHAPES)
 WATER = {"lakes": (0, "Lakes", 1, 0.20), "coastal": (1, "Coastal", 1, 0.25), "continental": (2, "Continental", 1, 0.30), "mediterranean": (3, "Mediterranean", 1, 0.30),
@@ -139,14 +143,15 @@ def work(slug, name, template, levers, n, f, out, gen, env):
     if drawn != f["players"]:
         return n, None, f"map has {drawn} starts, caption says {f['players']} players"
     png = os.path.join(out, f"{slug}_{n:02d}.png")
-    info = render(dump, png, caption(name, f, split))
+    prefix = os.path.join(out, f"{slug}_{n:02d}")
+    with DRAW:
+        info = render(dump, png, caption(name, f, split))
+        layer_files = render_layers(dump, prefix)
+        render_legend(dump, prefix + "-legend.png")
     # a water layout is drawn like every template preview: biome colours and borders on the land, the sea over them, the borders not carried into the water (K S129, 2026-11-11: the water
     # layouts show an example land biome layout too, all alike)
     # one square map-only picture per level and the frame's legend as its own picture (K 2026-11-05: "stack underground preview vertically", "the entire width of the sidebar";
     # DMB Dev's S025 ask 2026-11-11); ship.py names them NN-surface.png, NN-underground.png and NN-legend.png
-    prefix = os.path.join(out, f"{slug}_{n:02d}")
-    layer_files = render_layers(dump, prefix)
-    render_legend(dump, prefix + "-legend.png")
     layers = [{"file": fn, "label": ("Surface", "Underground")[i]} for i, fn in enumerate(layer_files)]
     return n, {"order": n, "file": os.path.basename(png), **f, "map": os.path.basename(vm), "caption": caption(name, f, split), "drawHash": draw_hash(dump), **info,
                "layers": layers, "legendFile": os.path.basename(prefix) + "-legend.png"}, None

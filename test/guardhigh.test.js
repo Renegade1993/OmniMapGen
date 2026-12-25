@@ -47,3 +47,14 @@ test('a pile walled in on every side is not open, so it gets no guard', () => {
 	const r = guardHigh(m.plan, W, H, 0, m.blocked, deps(() => 0.5));
 	assert.deepStrictEqual([r.open, r.guarded], [0, 0]);
 });
+
+test('a pile on a shore spit keeps its landing place: no stack on the one tile a boat can land on', () => {
+	// sea left of x 6; land right of it, with the pile and one free shore tile walled in; the town far off on another shore
+	const sea = new Uint8Array(W * H), rock = (x, y) => ({ type: 'rock', x, y, l: 0, template: { mask: ['B'] } }), make = second => {
+		const P = pile('randomArtifactMajor', 7, 12), T = { type: 'town', x: 20, y: 20, l: 0, template: { mask: ['BA'], visitableFrom: ['---', '+-+', '+++'] } }, open = new Set(['6,12', '7,12', ...(second ? ['6,13'] : [])]), O = [P, T];
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { sea[y * W + x] = x < 6 || y > 21 ? 1 : 0; if (x >= 6 && x <= 9 && y >= 8 && y <= 16 && !open.has(x + ',' + y)) O.push(rock(x, y)); }
+		const m = level(O); m.plan.p.water = sea; for (const o of O) content.footprintBlock(o.template, o.x, o.y, 0, W, H, m.blocked); return m;
+	};
+	const one = make(false), r = guardHigh(one.plan, W, H, 0, one.blocked, deps(() => 0.5)); assert.strictEqual(monsters(one).length, 0, 'its one landing tile stays free'); assert.ok(r.why && r.why['only landing'] === 1);
+	const two = make(true); guardHigh(two.plan, W, H, 0, two.blocked, deps(() => 0.5)); assert.strictEqual(monsters(two).length, 1, 'with a second landing tile it gets its guard');
+});

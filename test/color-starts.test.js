@@ -83,20 +83,22 @@ function run(extra) {
 	assert.ok(m, 'no start colours line in the log');
 	const sidecar = JSON.parse(fs.readFileSync(out + '.zones.json', 'utf8'));
 	assert.ok(sidecar.rolled.some(x => x === 'start colours ' + m[1]), 'the sidecar does not record the start colours');
-	return { colors: m[1].split(', '), out };
+	return { colors: m[1].split(', '), out, log: r.stdout };
 }
 
-test('the generator seats the colours as logged: the town on start 1 (the top left corner) belongs to the first colour', { timeout: 290000 }, () => {
+test('the generator seats the colours as logged: the town on start 1 (the first logged spot, S042) belongs to the first colour', { timeout: 290000 }, () => {
 	const sight = require('../tools/mapsight/lib/sight');
 	const lists = new Set();
 	for (const seed of ['1', '2', '3']) {
-		const { colors, out } = run(['--seed', seed]);
+		const { colors, out, log } = run(['--seed', seed]);
+		const spot = /start spots: \((\d+),(\d+)\)/.exec(log);
+		assert.ok(spot, 'the start spots are not logged');
 		lists.add(colors.join());
 		const M = sight.load(out);
 		const towns = M.objs.filter(o => o.options && o.options.owner && /own/i.test(o.type));
-		const topLeft = towns.find(o => o.x === 4 && o.y === 4);
-		assert.ok(topLeft, 'no player town in the top left corner');
-		assert.strictEqual(topLeft.options.owner, colors[0]);
+		const first = towns.find(o => o.x === Number(spot[1]) && o.y === Number(spot[2]));
+		assert.ok(first, `no player town at the first logged spot (${spot[1]},${spot[2]}); towns at ${towns.map(o => `(${o.x},${o.y})`).join(' ')}`);
+		assert.strictEqual(first.options.owner, colors[0]);
 		assert.strictEqual(towns.length, 4);
 	}
 	assert.ok(lists.size >= 2, 'three seeds gave one assignment');

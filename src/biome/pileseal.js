@@ -5,8 +5,7 @@
  * the guard's aside, touch no free path, road or other object's way in, and blocks them (TreasurePlacer.cpp, createTreasures);
  * ours lays the loot first and walls it after, and the walls a road, a door or another object's way in needs stay open: on K's
  * 252 eight-player map 199 high piles of the underground stood open with a guard beside them, the engine's maps 3 to 24 (K,
- * 2026-10-04: "a shitload of loot out in the open without guards being appropriately backed by blocker art to protect their
- * loot"). Runs before guardhigh.js, which guards what is left. Plain generator behaviour, no switch.
+ * 2026-10-04, on much loot out in the open whose guards had no scenery behind them). Runs before guardhigh.js, which guards what is left. Plain generator behaviour, no switch.
  *
  * A dead end: a free tile off roads, doors and other objects' ways in, with exactly one free tile among its eight neighbours,
  * that neighbour (the guard's tile) free, in the same zone, on the zone's open ground, off roads and doors, and not the only way
@@ -151,7 +150,7 @@ function sealPiles(plan, W, H, l, blocked, d) {
 			{
 				let best = null, bd = Infinity;
 				for (const m of plan.objects) {
-					if ((m.l || 0) !== l || !m.guardCreature || !/^randomMonsterLevel/.test(m.type)) continue;
+					if ((m.l || 0) !== l || !m.guardCreature || !/^randomMonsterLevel/.test(m.type)) continue; if (m.doorway || (plan.zone && plan.zone[m.y * W + m.x] !== plan.zone[g])) continue;   // only a guard of the zone the new one stands in lends its creature, and not a doorway guard (it stands on the border with the creature of its first zone: it lent a tower creature to a stack in the inferno zone, guard-creatures.test.js:265)
 					const d = Math.max(Math.abs(m.x - (g % W)), Math.abs(m.y - ((g / W) | 0)));
 					if (d < bd) { bd = d; best = m; }
 				}

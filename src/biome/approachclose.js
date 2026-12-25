@@ -1,4 +1,5 @@
 'use strict';
+const GOLD = require('./goldfront');
 // guards posted by the stock rule (content.js STOCK_GUARDS): one guard per object, more blockers
 const STOCK_GUARDS = process.env.VMAPGEN_STOCK_GUARDS !== '0';
 /**
@@ -160,6 +161,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		const x = c % W, y = (c / W) | 0;
 		if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false;
 		if (!isFree(c) || (blocked[base + c] & RESERVED) || roads.has(c)) return false;
+		if (GOLD.claimed(blocked, base + c)) return false;   // a gold mine's front is its own guard's (goldfront.js, S110)
 		if (zone[c] !== zone[o.y * W + o.x]) return false;
 		for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if (roads.has((y + ey) * W + x + ex)) return false;
 		return true;
@@ -184,7 +186,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		let level = Math.max(1, Math.min(7, (/^creatureGenerator/.test(o.type) ? 4 : (LEVEL[o.type] || 4)) + Math.round(Number(p.monsterStrength) || 0)));
 		let lend = null, ld = Infinity;
 		for (const m of pl.objects) {
-			if ((m.l || 0) !== l || !MON.test(m.type) || !m.guardCreature) continue;
+			if ((m.l || 0) !== l || !MON.test(m.type) || !m.guardCreature || m.doorway) continue;
 			if (zone[m.y * W + m.x] !== zone[o.y * W + o.x]) continue;
 			const dd = Math.max(Math.abs(m.x - o.x), Math.abs(m.y - o.y));
 			if (dd < ld) { ld = dd; lend = m; }
@@ -203,6 +205,9 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	let lastNo = '';
 	let blockFor = null;
 	const no = k => { why[k] = (why[k] || 0) + 1; lastNo = k; if (process.env.VMAPGEN_GOLD_TRACE && blockFor) console.error(`[goldblock] mine (${blockFor[0].x},${blockFor[0].y}) tile (${blockFor[1] % W},${(blockFor[1] / W) | 0}) not closed: ${k}`); return false; };
+	// where a hero comes to, asked once: a way in counts only where he does. An open pocket beside a door counted as one, and the only real way to a Golem Factory was closed (Golems 108, two levels, 2026-12-24). A piece
+	// that cuts ground apart is refused below, so what he comes to now he comes to after every piece
+	let came = null; const comes = c => (came || (came = require('./heroways').heroWays({ W, H, objects: pl.objects.filter(q => (q.l || 0) === l), C: require('./content'), ground: land, water: l === 0 && water ? w => !!water[w] : null }))).reached(c);
 	const block = (c, o) => {
 		blockFor = process.env.VMAPGEN_GOLD_TRACE && o.type === 'mine' && o.subtype === 'goldMine' ? [o, c] : null;
 		if (!isFree(c)) return no('taken');
@@ -215,10 +220,11 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		// a guard's tile is a way in too (a hero beats it and steps there): two piles whose only free tile was a dead end below them, reached
 		// by a flyer alone, kept it open while their guard stood on the tile above (K's small underground map seed 1750425234, (6,5) and (7,5)
 		// level 1; dear piles open 11 of 36). VMAPGEN_WAY_PAST_GUARD=0 counts free tiles only.
-		if (appOf.get(o) && !appOf.get(o).some(a => a !== c && wayInFor(o, a))) return no('own last way');
+		const other = (q, a) => a !== c && wayInFor(q, a) && (comes(a) || !comes(c));
+		if (appOf.get(o) && !appOf.get(o).some(a => other(o, a))) return no('own last way');
 		for (const q of owners.get(c) || []) {
 			if (q === o) continue;
-			if (!appOf.get(q).some(a => a !== c && wayInFor(q, a))) return no('last way of another');
+			if (!appOf.get(q).some(a => other(q, a))) return no('last way of another');
 		}
 		if (!simple(c) && !joinedWithout(c)) return no('would cut');
 		let st = singleTemplate(pl.biomeTerrain[zone[c]], rng);
@@ -282,7 +288,8 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	// within 2 of a stack: under the stock rule that stack is the pile's one guard, and no other stack may stand that close
 	const stackWithin2 = c => { const x = c % W, y = (c / W) | 0; for (const m of monsterAt) if (Math.max(Math.abs(m % W - x), Math.abs(((m / W) | 0) - y)) <= 2) return true; return false; };
 	const besideFix = o => {
-		if (!DEAR.test(o.type, o) || monsterBeside(o)) return;
+		// a whole pile with its guard takes no second one (S110); a side opened since it was laid is shut with scenery last (wholepiles.js shutAgain)
+		if (!DEAR.test(o.type, o) || o.__pileGuard || monsterBeside(o)) return;
 		// the stock rule: a stack within 2 of the pile already guards it (K, 2026-10-31: one creature per pile)
 		if (STOCK_GUARDS && visitableCells(o.template, o.x, o.y).some(([a, b]) => stackWithin2(at(a, b)))) { out.noSecond = (out.noSecond || 0) + 1; return; }
 		const foot = new Set(blockingCells(o.template, o.x, o.y).map(([a, b]) => at(a, b)));
@@ -336,15 +343,15 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		}
 		return false;
 	};
-	// d.only 'gold': the last run, after the late passes (guards for gold mines whose door the passes opened, no walls, no regrouping of stacks)
-	const goldOnly = d.only === 'gold';
-	// d.only 'goldfront': right after the gold mines' own guard pass, before the walls and the other passes fill the ground round them, only the re-site runs (the stock mine's one guard
-	// on the tile that rings the whole front, found while that tile is still free)
-	const goldFront = d.only === 'goldfront';
+	// K, 2026-11-10 (S110): "there should only need to be one guard, even if there aren't any blockers....not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)". A gold mine gets its one
+	// guard and no blocker from this pass: no wall on its front tiles, no late wall, no one-guard consolidation with blockers; an open side is fine. VMAPGEN_GOLD_BLOCKERS=1 brings the old walls back.
+	const goldBlk = process.env.VMAPGEN_GOLD_BLOCKERS === '1';
+	// a cheap thing in a whole pile the engine gives no guard (its value is under the zone's guarded value: spell scrolls, treasure artifacts, small dwellings) stays as it was laid, no stack and no wall for it (wholepiles.js; S110, K 2026-10-31: guards
+	// exactly as stock, one creature per pile); 10 to 13 stacks a map on Jebus Cross 108 stood beside such scrolls (2026-12-22)
+	const bare = o => !!o.__pile && !o.__pileGuard && !DEAR.test(o.type, o);
 	stages: {
-	if (goldOnly) break stages;
 	for (const o of pl.objects.slice()) {
-		if ((o.l || 0) !== l || !KIND.test(o.type) || !o.template || !o.template.mask) continue;
+		if ((o.l || 0) !== l || !KIND.test(o.type) || !o.template || !o.template.mask || bare(o)) continue;
 		if (/^creatureGenerator/.test(o.type) && !dwellingsOn) continue;
 		const app = approachAll(o);
 		const open = () => app.filter(c => isFree(c) && !ring.has(c));
@@ -352,7 +359,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		if (!todo.length) { besideFix(o); continue; }
 		out.objects++;
 		// no monster within reach of the approach: one goes on the approach tile whose ring covers the most of the rest
-		if (!app.some(c => ring.has(c))) {
+		if (!o.__pileGuard && !app.some(c => ring.has(c))) {
 			// a guard that stands against this object's back and is no other object's goes to the approach tile instead of another being posted
 			// (and is no crowding there: it leaves where it stood)
 			const footTiles = [...new Set(blockingCells(o.template, o.x, o.y).map(([a, b]) => at(a, b)))];
@@ -398,7 +405,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 			// one guard and more blockers (K, 2026-10-31 22:20: "generally we cluster creatures/guards where we should instead have one creature and more
 			// blockers"): an object a stack already guards (a way in inside a ring) takes no second guard; the tile stays open when no blocker fits.
 			// VMAPGEN_STOCK_GUARDS=0 posts as before.
-			const guarded = STOCK_GUARDS && process.env.VMAPGEN_STOCK_NOSECOND !== '0' && app.some(u => ring.has(u));
+			const guarded = !!o.__pileGuard || STOCK_GUARDS && process.env.VMAPGEN_STOCK_NOSECOND !== '0' && app.some(u => ring.has(u));
 			if (!guarded && guardOk(c, o) && !crowdAt(c)) { post(c, o); continue; }
 			if (!guarded && !crowdAt(c) && wayGuardOk(c, o)) { post(c, o); out.onWay = (out.onWay || 0) + 1; continue; }
 			if (guarded) out.noSecond = (out.noSecond || 0) + 1;
@@ -420,7 +427,10 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		if ((o.l || 0) !== l || !BESIDE.test(o.type) || !o.template || !o.template.mask) continue;
 		const app = appOf.get(o);
 		if (!app || !app.some(c => ring.has(c))) continue;
-		for (const c of app.filter(c => isFree(c) && !ring.has(c))) if (block(c, o)) out.closedBeside++;
+		// S110 (K 2026-11-10: "not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)"): a gold mine whose front a stack rings keeps its other open sides, its guard
+		// moves to cover them below; 85ae9a2 gated the walls of the later stages and this one, which laid 21 blockers in front of gold mines on 22 maps, was left. VMAPGEN_GOLD_BLOCKERS=1 walls them.
+		if (goldBlk || !(o.type === 'mine' && o.subtype === 'goldMine'))
+			for (const c of app.filter(c => isFree(c) && !ring.has(c))) if (block(c, o)) out.closedBeside++;
 		// a bank or a mine still open: its own guard (one that serves nothing else) moves to cover every open way, beside a road if it must
 		if (/^(creatureBank|dragonUtopia|crypt|mine|abandonedMine)$/.test(o.type) && app.some(c => isFree(c) && !ring.has(c)) && resite(o, app, true)) out.resitedBeside = (out.resitedBeside || 0) + 1;
 	}
@@ -493,24 +503,30 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	// 2 tiles goes when every pile it guards (a pickup that is not already walled in a pocket) can stand in the other stack's ring instead: the pile moves to a
 	// free tile within 2 of that stack, the open sides of its approach are closed with blockers, and nothing but piles depended on the stack. Rolled back otherwise.
 	const moveCells = (q, nx, ny) => blockingCells(q.template, nx, ny).map(([a, b]) => at(a, b));
+	// a piece a hero enters from some sides only (a lost wagon) is a wall from the others: the moves into a guard's ring below leave it where it was laid. One moved onto the only way to a dwelling shut it (Classic
+	// 144x144, four players, 2026-12-25; the starts' levelling had the same fault, plan.js anySide)
+	const stays = q => allowedDirs(q.template).length < 8;
+	const sidesAt = q => { if (process.env.VMAPGEN_PICK_VISIT_ONLY !== '0' && q.template.visitableFrom) for (const [fx, fy] of visitableCells(q.template, q.x, q.y)) { const c = at(fx, fy); if (c >= 0) pickFrom.set(c, q.template.visitableFrom); } };
 	const relocate = (q, tx, ty) => {
 		const old = { x: q.x, y: q.y, name: q.instanceName, app: appOf.get(q), cells: moveCells(q, q.x, q.y) };
-		for (const c of old.cells) { blocked[base + c] &= ~OCCUPIED; pickAt.delete(c); }
+		for (const c of old.cells) { blocked[base + c] &= ~OCCUPIED; pickAt.delete(c); pickFrom.delete(c); }
 		for (const c of old.app || []) { const ow = owners.get(c); if (ow) { const i = ow.indexOf(q); if (i >= 0) ow.splice(i, 1); } }
 		q.x = tx; q.y = ty; q.instanceName = `${q.type}_${tx}_${ty}_${l}`;
 		footprintBlock(q.template, tx, ty, l, W, H, blocked);
 		if (d.markApproach) d.markApproach(q.template, tx, ty, l, W, H, blocked);
 		for (const c of moveCells(q, tx, ty)) pickAt.add(c);
+		sidesAt(q);
 		const na = approachAll(q);
 		appOf.set(q, na);
 		for (const c of na) { if (!owners.has(c)) owners.set(c, []); owners.get(c).push(q); }
 		return old;
 	};
 	const unrelocate = (q, old) => {
-		for (const c of moveCells(q, q.x, q.y)) { blocked[base + c] &= ~OCCUPIED; pickAt.delete(c); }
+		for (const c of moveCells(q, q.x, q.y)) { blocked[base + c] &= ~OCCUPIED; pickAt.delete(c); pickFrom.delete(c); }
 		for (const c of appOf.get(q) || []) { const ow = owners.get(c); if (ow) { const i = ow.indexOf(q); if (i >= 0) ow.splice(i, 1); } }
 		q.x = old.x; q.y = old.y; q.instanceName = old.name;
 		for (const c of old.cells) { blocked[base + c] |= OCCUPIED; pickAt.add(c); }
+		sidesAt(q);
 		appOf.set(q, old.app);
 		for (const c of old.app || []) { if (!owners.has(c)) owners.set(c, []); owners.get(c).push(q); }
 	};
@@ -523,7 +539,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	out.intoRing = 0;
 	for (const q of pl.objects.slice()) {
 		if ((q.l || 0) !== l || !KIND.test(q.type) || !PICKUP.test(q.type) || !q.template || !q.template.mask || q.__walled) continue;
-		if (blockingCells(q.template, q.x, q.y).length !== 1) continue;
+		if (blockingCells(q.template, q.x, q.y).length !== 1 || stays(q)) continue;
 		const a0 = appOf.get(q);
 		if (!a0 || !a0.some(c => isFree(c) && !ring.has(c))) continue;
 		const qz = zone[q.y * W + q.x];
@@ -550,7 +566,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	}
 	out.cheapIntoRing = 0;
 	for (const q of cheapOpen) {
-		if (!pl.objects.includes(q) || blockingCells(q.template, q.x, q.y).length !== 1) continue;
+		if (!pl.objects.includes(q) || blockingCells(q.template, q.x, q.y).length !== 1 || stays(q)) continue;
 		const a0 = appOf.get(q);
 		if (!a0 || !a0.some(c => isFree(c) && !ring.has(c))) continue;
 		const qz = zone[q.y * W + q.x];
@@ -585,6 +601,11 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	if (process.env.VMAPGEN_PILE_AWAY !== '0') {
 		const CHEAP = /^(resource|randomResource|treasureChest|campfire|randomArtifactTreasure|randomArtifactMinor)$/;
 		const cheb = (a, b, c2, d2) => Math.max(Math.abs(a - c2), Math.abs(b - d2));
+		// it goes where a hero comes to it (heroways.js): a pocket walled in on every side passed every test here (the Checker, 2026-12-24: a pile of gold on Jebus Cross 72, a crystal on 144). Loot is no wall, so one
+		// look at the level does for all of them
+		let hero = null; const ways = () => hero || (hero = require('./heroways').heroWays({ W, H, objects: pl.objects.filter(o => (o.l || 0) === l), C: require('./content'), ground: land, water: l === 0 && water ? w => !!water[w] : null }));
+		// one entered from some sides only (a lost wagon: the sides and below) is reached by one of those, and shuts no way through its new tile from the others (a bank and the wagon itself shut in, Classic 108 three players, 2026-12-24)
+		const comes = (q, tx, ty) => { const dirs = allowedDirs(q.template); return ways().reached(ty * W + tx) && (dirs.length >= 8 || (dirs.some(([dx, dy]) => { const c = at(tx + dx, ty + dy); return c >= 0 && ways().reached(c); }) && !ways().loses([ty * W + tx]))); };
 		for (const q of pl.objects.slice()) {
 			if ((q.l || 0) !== l || !CHEAP.test(q.type) || !q.template || !q.template.mask || q.__walled || blockingCells(q.template, q.x, q.y).length !== 1) continue;
 			const a0 = appOf.get(q);
@@ -599,8 +620,9 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 				const tx = q.x + dx, ty = q.y + dy;
 				if (tx < 1 || ty < 1 || tx >= W - 1 || ty >= H - 1 || mons.some(s => cheb(s.x, s.y, tx, ty) <= 3)) continue;
 				const cells = moveCells(q, tx, ty);
-				if (cells.some(c => c < 0 || !isFree(c) || (blocked[base + c] & (RESERVED | APPROACH)) || roads.has(c) || zone[c] !== qz || (owners.get(c) || []).some(o2 => o2 !== q))) continue;
+				if (cells.some(c => c < 0 || !isFree(c) || (blocked[base + c] & (RESERVED | APPROACH)) || roads.has(c) || zone[c] !== qz || (owners.get(c) || []).some(o2 => o2 !== q)) || !comes(q, tx, ty)) continue;
 				relocate(q, tx, ty);
+				if (stays(q)) hero = null;   // its sides count at its new place now
 				done = true; out.pileAway++;
 				break;
 			}
@@ -643,6 +665,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 					for (const c of appOf.get(q).filter(c => isFree(c) && !ring.has(c))) if (!block(c, q)) { fine = false; break; }
 					if (fine) continue;
 				}
+				if (stays(q)) { good = false; bump('entered from some sides only'); break; }
 				// a free tile within 2 of S for the pile, the nearest to where it stood
 				const cs = [];
 				for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) cs.push([S.x + dx, S.y + dy]);
@@ -816,7 +839,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 					const cs = [];
 					for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if (ex || ey) cs.push([gx + ex, gy + ey]);
 					cs.sort(() => rng() - 0.5);
-					for (const [tx, ty] of cs) {
+					for (const [tx, ty] of stays(q) ? [] : cs) {
 						const cells = moveCells(q, tx, ty);
 						if (cells.some(c => c < 0 || !isFree(c) || (blocked[base + c] & (RESERVED | APPROACH)) || roads.has(c) || zone[c] !== mz || (owners.get(c) || []).some(o2 => o2 !== q))) continue;
 						const mark = trial.length;
@@ -855,74 +878,43 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	}
 	}
 	// every dear object has a monster on or beside it, prisons of 90000 and more among them (they are no kind of this pass)
-	if (!goldOnly) for (const o of pl.objects.slice()) if ((o.l || 0) === l && o.template && o.template.mask && DEAR.test(o.type, o)) besideFix(o);
+	for (const o of pl.objects.slice()) if ((o.l || 0) === l && o.template && o.template.mask && DEAR.test(o.type, o)) besideFix(o);
 	// Last: no entrance tile of high loot stays open to a flyer (Opus Reviewer, 2026-10-09: tiles on open ground outside every ring, 7.6% of high
 	// loot on 0cf6cf0's four seeds, most of them pockets a walker reaches only through a guard's ring, where a wall could shut the loot off): a
 	// monster goes on a free tile within 1 of the open tile, so its ring takes it; off the roads first, a tile clear of other stacks first
 	out.flyerShut = 0;
 	{
 		const HIGH = /^(randomArtifact|artifact|spellScroll|pandoraBox)/;
-		// gold mines only while their guards are on (Guards at mines, Mine guard weight above 0), as guardDearLoot's gold pass
-		const goldOn = Number(p.guardMines) !== 0 && !(Number.isFinite(Number(p.mineGuardWeight)) && Number(p.mineGuardWeight) <= 0);
 		const pickC = new Set();
 		for (const q of pl.objects) if ((q.l || 0) === l && q.template && q.template.mask && PICKUP.test(q.type))
 			for (const [fx, fy] of blockingCells(q.template, q.x, q.y)) { const c = at(fx, fy); if (c >= 0) pickC.add(c); }
 		const openT = () => {
 			const list = [];
 			for (const [o, a] of appOf) {
-				// and a gold mine's: a corner entrance beside a door whose front tile holds a pile stayed outside every ring (7 of K's 18 maps, MapGen Dev 12:58)
-				if ((o.l || 0) !== l || !((!goldOnly && HIGH.test(o.type)) || (goldOn && o.type === 'mine' && o.subtype === 'goldMine'))) continue;
-				// a pile before a gold mine is a way in too (a hero takes it and walks in)
-				const gm = goldOn && o.type === 'mine' && o.subtype === 'goldMine';
-				for (const t of a) if ((isFree(t) || (gm && pickC.has(t))) && (gm || !pickC.has(t)) && !ring.has(t)) list.push([o, t]);
+				if ((o.l || 0) !== l || !HIGH.test(o.type) || bare(o)) continue;
+				for (const t of a) if (isFree(t) && !pickC.has(t) && !ring.has(t)) list.push([o, t]);
 			}
 			return list;
 		};
 		// walls where a wall may stand
 		out.flyerWalled = 0;
 		trial.length = 0;
-		// in the last 'gold' run too: a gold mine whose front tile the late passes opened again (the corner pass cleared its blocker, p4_108L2_s1 (80,40)) is walled by the same tests
-		// (no road, no cut, not a last way); openT() lists only gold mines then. VMAPGEN_GOLD_LATE_WALL=0 off.
-		if (!goldFront && (!goldOnly || process.env.VMAPGEN_GOLD_LATE_WALL !== '0')) for (const [o, t] of openT()) if (isFree(t) && !ring.has(t) && block(t, o)) out.flyerWalled++;
+		for (const [o, t] of openT()) if (isFree(t) && !ring.has(t) && block(t, o)) out.flyerWalled++;
 		trial.length = 0;
 		// a guard where none may: the tile whose ring takes the most open tiles, clear of other stacks
-		for (let round = 0; round < 400 && !goldFront; round++) {
+		for (let round = 0; round < 400; round++) {
 			const open = openT();
 			if (!open.length) break;
 			const [o, t] = open[0], tx = t % W, ty = (t / W) | 0;
+			if (o.__pileGuard) { out.noSecond = (out.noSecond || 0) + 1; appOf.set(o, appOf.get(o).filter(u => u !== t)); continue; }
 			let best = -1, bs = -Infinity;
 			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
 				const c = at(tx + dx, ty + dy), x = tx + dx, y = ty + dy;
-				// a gold mine's rim tile may take its guard (the mine's door on the outermost row or column has no other tile for it)
-				if (c < 0 || ((x < 1 || y < 1 || x >= W - 1 || y >= H - 1) && !(o.subtype === 'goldMine' && o.type === 'mine')) || !isFree(c) || pickC.has(c)) continue;
-				if (zone[c] !== zone[o.y * W + o.x] || crowdAt(c) || roadBlock(c, o)) continue;
+				if (c < 0 || x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || !isFree(c) || pickC.has(c)) continue;
+				if (zone[c] !== zone[o.y * W + o.x] || crowdAt(c) || roadBlock(c, o) || GOLD.claimed(blocked, base + c)) continue;
 				const takes = open.filter(([, u]) => Math.max(Math.abs(u % W - x), Math.abs(((u / W) | 0) - y)) <= 1).length;
 				const sc = takes * 2 - (roads.has(c) ? 3 : (blocked[base + c] & RESERVED) ? 1 : 0);
 				if (sc > bs) { bs = sc; best = c; }
-			}
-			// a gold mine is guarded whatever (the engine guards all of them): a tile within 2 of another stack when no clear one is left
-			if (best < 0 && goldOn && o.type === 'mine' && o.subtype === 'goldMine')
-				for (let dy = -1; dy <= 1 && best < 0; dy++) for (let dx = -1; dx <= 1; dx++) {
-					const c = at(tx + dx, ty + dy), x = tx + dx, y = ty + dy;
-					if (c < 0 || !isFree(c) || pickC.has(c) || roadBlock(c, o) || zone[c] !== zone[o.y * W + o.x]) continue;
-					// the stock rule: never beside another stack (36x36 eight players two levels seed 43: this fallback's guard beside a pile guard)
-					if (STOCK_GUARDS && [...monsterAt].some(m => Math.max(Math.abs(m % W - x), Math.abs(((m / W) | 0) - y)) <= 1)) continue;
-					best = c; break;
-				}
-			if (best < 0 && process.env.VMAPGEN_GOLD_TRACE && ((o.type === 'mine' && o.subtype === 'goldMine') || DEAR_TYPE.test(o.type))) { const why = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c = at(tx + dx, ty + dy), x = tx + dx, y = ty + dy; const r = c < 0 || x < 1 || y < 1 || x >= W - 1 || y >= H - 1 ? 'edge' : !isFree(c) ? (land(c) ? 'occupied' : 'water/rock') : pickC.has(c) ? 'pile' : byStartRoad(c) ? 'startroad' : zone[c] !== zone[o.y * W + o.x] ? 'zone' : crowdAt(c) ? 'crowd' : 'ok'; why.push(`(${x},${y}) ${r}`); } console.error(`[goldtrace] mine (${o.x},${o.y}) open tile (${tx},${ty}) pile ${pickC.has(t)}: ` + why.join('; ')); }
-			// a pile on the mine's only way in, no tile beside it for a guard: the pile goes and the guard stands on its tile (the way in is a fight
-			// then; a start's own gold mine beside its town, 72x72 four players seed 1: a pile on the door, the road and the walls round it)
-			if (best < 0 && process.env.VMAPGEN_GOLD_TRACE && o.type === 'mine' && o.subtype === 'goldMine') console.error(`[goldpile] mine (${o.x},${o.y}) tile ${tx},${ty}: pick ${pickC.has(t)} free ${isFree(t)} crowd ${crowdAt(t)} startroad ${byStartRoad(t)} zone ${zone[t] === zone[o.y * W + o.x]}`);
-			if (best < 0 && goldOn && o.type === 'mine' && o.subtype === 'goldMine' && pickC.has(t) && !crowdAt(t) && !roadBlock(t, o) && zone[t] === zone[o.y * W + o.x]) {
-				const pile = pl.objects.find(q => (q.l || 0) === l && q.template && q.template.mask && PICKUP.test(q.type)
-					&& blockingCells(q.template, q.x, q.y).length === 1 && blockingCells(q.template, q.x, q.y).some(([fx, fy]) => at(fx, fy) === t));
-				if (pile) {
-					pl.objects.splice(pl.objects.indexOf(pile), 1);
-					pickC.delete(t);
-					blocked[base + t] &= ~OCCUPIED;
-					best = t;
-					out.goldPileTaken = (out.goldPileTaken || 0) + 1;
-				}
 			}
 			// no tile clear of other stacks: the open tile stays (counted), the next one is tried
 			if (best < 0) { out.flyerLeft = (out.flyerLeft || 0) + 1; appOf.set(o, appOf.get(o).filter(u => u !== t)); continue; }
@@ -930,284 +922,6 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 			if (STOCK_GUARDS && appOf.get(o).some(u => ring.has(u))) { out.noSecond = (out.noSecond || 0) + 1; continue; }
 			post(best, o);
 			out.flyerShut++;
-		}
-	}
-	// Gold mines still open after the walls and the guard pass (Opus Reviewer, 2026-11-07: "re-site the guard, no second stack, targets 0 and 0"; 80-map grid on the
-	// release 0.3.31 tip: 20 of 468 gold mines open). The stack that rings part of the mine's front moves, 2 tiles at most, to the free tile whose ring takes every open
-	// front tile as well as every tile the stack guarded alone, with no other stack within 1 of the new tile and no more within 2 than before, off the roads and a
-	// start's ways, and where its ring cuts no way. Nothing is posted: one guard, as the stock mines have. VMAPGEN_GOLD_RESITE=0 off.
-	if (process.env.VMAPGEN_GOLD_RESITE !== '0' && Number(p.guardMines) !== 0 && !(Number.isFinite(Number(p.mineGuardWeight)) && Number(p.mineGuardWeight) <= 0)) {
-		const within = (a, b, n) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0))) <= n;
-		for (const o of [...appOf.keys()]) {
-			if ((o.l || 0) !== l || o.type !== 'mine' || o.subtype !== 'goldMine') continue;
-			// the mine's whole front, not appOf's list: the closing above drops an approach tile it could neither close nor guard from it
-			const app = approachAll(o);
-			const openNow = () => app.filter(c => (isFree(c) || pickAt.has(c)) && !ring.has(c));
-			if (!openNow().length) continue;
-			const stacks = pl.objects.filter(m => MON.test(m.type) && (m.l || 0) === l && !(blocked[base + m.y * W + m.x] & RESERVED) && app.some(c => within(c, m.y * W + m.x, 1) || openNow().some(u => within(u, m.y * W + m.x, 3))));
-			let done = false;
-			for (const m of stacks) {
-				const mc = m.y * W + m.x;
-				const others = new Set();
-				for (const k of monsterAt) if (k !== mc) { const kx = k % W, ky = (k / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = at(kx + dx, ky + dy); if (n >= 0) others.add(n); } }
-				// what this stack guards alone: the mine's open and ringed front tiles, and every dear pile, bank, dwelling or mine with a visit tile beside it that no other stack is beside (a cheap pile is no duty: the stock maps leave them unguarded)
-				const need = [...new Set([...openNow(), ...app.filter(c => within(c, mc, 1) && !others.has(c))])];
-				const serves = pl.objects.filter(q => q !== o && !MON.test(q.type) && (q.l || 0) === l && q.template && q.template.mask && (DEAR.test(q.type, q) || /^(creatureBank|dragonUtopia|crypt|mine|abandonedMine|creatureGenerator)/.test(q.type))
-					&& visitableCells(q.template, q.x, q.y).some(([a, b]) => within(at(a, b), mc, 1))
-					&& !visitableCells(q.template, q.x, q.y).some(([a, b]) => [...monsterAt].some(k => k !== mc && within(at(a, b), k, 1))));
-				const crowdHere = [...monsterAt].filter(k => k !== mc && within(k, mc, 2)).length;
-				// the stacks beside the mine's front tiles (its own footprint's too, as the scan counts them): the move may not make a second one (Reviewer 2026-11-10: stacks side by side must not rise)
-				const frontRaw = new Set();
-				for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [ddx, ddy] of allowedDirs(o.template)) { const c0 = at(vx + ddx, vy + ddy); if (c0 >= 0) frontRaw.add(c0); }
-				const overFront = k => [...frontRaw].some(f => within(f, k, 1));
-				const otherOver = [...monsterAt].filter(k => k !== mc && overFront(k)).length;
-				const wasOver = overFront(mc);
-				let pick = -1, ps = Infinity, pickWall = null, pickReloc = [];
-				const whyNot = [];
-				// a 1x1 pile on a tile beside the stack changes places with it (the pile ends in the new ring, the stack on the tile that rings the whole front): a front tile that is a
-				// corridor cannot be closed ("would cut") and no free tile rings it all (S253, K's Headquarters lines, grid p2_108L2_s1 mine (91,20): front tiles (89,21) open,
-				// (90,21) an artifact, (91,21) the stack). VMAPGEN_GOLD_SWAP_PILE=0 off.
-				let pickSwap = null;
-				const pileAtTile = c => pl.objects.find(q => PICKUP.test(q.type) && (q.l || 0) === l && q.y * W + q.x === c && q.template && q.template.mask && blockingCells(q.template, q.x, q.y).length === 1);
-				const swapPile = (c, from) => process.env.VMAPGEN_GOLD_SWAP_PILE !== '0' && within(c, from, 1) && !!pileAtTile(c);
-				for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-					const c = at((mc % W) + dx, ((mc / W) | 0) + dy);
-					if (c < 0 || c === mc) continue;
-					const wall = !isFree(c) && land(c) ? pl.objects.find(q => q.__wall && (q.l || 0) === l && q.x === c % W && q.y === ((c / W) | 0)) : null;
-					const swappable = pickAt.has(c) && swapPile(c, mc);
-					if ((!isFree(c) && !wall && !swappable) || (pickAt.has(c) && !swappable) || (blocked[base + c] & RESERVED) || roads.has(c) || water && water[c] || (zone[c] !== zone[o.y * W + o.x] && !app.includes(c))) { if (c >= 0) whyNot.push(`(${c % W},${(c / W) | 0}) ${!isFree(c) && !wall ? 'occupied' : pickAt.has(c) ? 'pile' : (blocked[base + c] & RESERVED) ? 'reserved' : roads.has(c) ? 'road' : 'zone'}`); continue; }
-					const cx = c % W, cy = (c / W) | 0;
-					if (cx < 1 || cy < 1 || cx >= W - 1 || cy >= H - 1 || byStartRoad(c)) { whyNot.push(`(${cx},${cy}) edge/startway`); continue; }
-					// beside a road is allowed (the stock mines' guards stand on the access tile, road or not), never on one or on a start's way; it ranks last
-					let byRoad = 0;
-					for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if (roads.has((cy + ey) * W + cx + ex)) byRoad = 1;
-					const near = [...monsterAt].filter(k => k !== mc && within(k, c, 2));
-					if (near.some(k => within(k, c, 1)) || near.length > crowdHere + (app.includes(c) ? 1 : 0)) { whyNot.push(`(${cx},${cy}) crowd ${near.length} vs ${crowdHere}`); continue; }
-					if (!wasOver && otherOver >= 1) { whyNot.push(`(${cx},${cy}) would be a second stack beside the front`); continue; }
-					if (!need.every(a => within(a, c, 1))) { whyNot.push(`(${cx},${cy}) misses front ${need.filter(a => !within(a, c, 1)).map(a => (a % W) + ',' + ((a / W) | 0)).join(' ')}`); continue; }
-					// a dear pile the stack guarded alone and the new tile does not ring moves into the new tile's ring (one tile, never deleted, still guarded by the same stack)
-					const unserved = serves.filter(q => !visitableCells(q.template, q.x, q.y).some(([a, b]) => within(at(a, b), c, 1)));
-					const reloc = [];
-					if (unserved.length) {
-						const isBank = q => /^(creatureBank|dragonUtopia|crypt)$/.test(q.type) && !!q.template && !!q.template.mask && !!footprintFits;
-						let okAll = process.env.VMAPGEN_GOLD_RELOC_DEAR !== '0' && unserved.every(q => (PICKUP.test(q.type) && q.template && q.template.mask && blockingCells(q.template, q.x, q.y).length === 1) || (isBank(q) && process.env.VMAPGEN_GOLD_MOVE_BANK !== '0'));
-						const taken = new Set();
-						if (okAll) for (const q of unserved) {
-							// a bank moves inside its zone to a spot whose visiting tile the new tile's ring takes (the Reviewer 2026-11-10: the bank at (44,60) may move); its footprint must fit with the old one lifted
-							if (isBank(q)) {
-								const oldCells = blockingCells(q.template, q.x, q.y).map(([a, b]) => b * W + a);
-								for (const oc of oldCells) blocked[base + oc] &= ~OCCUPIED;
-								let bestB = null, bdB = Infinity;
-								for (let by = -4; by <= 4; by++) for (let bx = -4; bx <= 4; bx++) {
-									const nx = cx + bx, ny = cy + by;
-									if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
-									const cellsN = blockingCells(q.template, nx, ny).map(([a, b]) => b * W + a);
-									if (cellsN.some(cc => cc === c || cc === mc || zone[cc] !== zone[o.y * W + o.x] || frontRaw.has(cc) || roads.has(cc) || (water && water[cc]))) continue;
-									const vis = visitableCells(q.template, nx, ny).map(([a, b]) => at(a, b));
-									if (!vis.length || !vis.every(vc => vc >= 0 && within(vc, c, 1))) continue;
-									if (!footprintFits(q.template, nx, ny, l, W, H, blocked, false)) continue;
-									const dd = Math.max(Math.abs(nx - q.x), Math.abs(ny - q.y));
-									if (dd < bdB) { bdB = dd; bestB = [nx, ny]; }
-								}
-								for (const oc of oldCells) blocked[base + oc] |= OCCUPIED;
-								if (!bestB) { okAll = false; break; }
-								reloc.push([q, bestB]);
-								continue;
-							}
-							let to = -1;
-							for (let ey = -1; ey <= 1 && to < 0; ey++) for (let ex = -1; ex <= 1; ex++) {
-								const u = at(cx + ex, cy + ey);
-								if (u < 0 || u === c || u === mc || taken.has(u) || !isFree(u) || (blocked[base + u] & RESERVED) || roads.has(u) || owners.has(u) || byStartRoad(u) || zone[u] !== zone[o.y * W + o.x] || frontRaw.has(u) || (water && water[u]) || pickAt.has(u)) continue;
-								to = u; break;
-							}
-							if (to < 0) { okAll = false; break; }
-							taken.add(to); reloc.push([q, to]);
-						}
-						if (!okAll) { whyNot.push(`(${cx},${cy}) leaves ${unserved.map(q => q.type + '@' + q.x + ',' + q.y).join(' ')}`); continue; }
-					}
-					// a stack on one of the mine's own front tiles is the stock mine's guard (on the access tile, the way in goes through it); elsewhere its ring must cut no way
-					if (!app.includes(c) && (!simple(c) || cutsWay(c))) { whyNot.push(`(${cx},${cy}) cuts`); continue; }
-					const sc = Math.max(Math.abs(dx), Math.abs(dy)) * 2 + near.length + byRoad * 3 + (wall ? 1 : 0) + reloc.length * 4;
-					if (sc < ps) { ps = sc; pick = c; pickWall = wall; pickReloc = reloc; pickSwap = swappable ? pileAtTile(c) : null; }
-				}
-				if (pick < 0) { if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldresite] mine (${o.x},${o.y}) stack (${mc % W},${(mc / W) | 0}) cannot move: need ${need.map(a => (a % W) + ',' + ((a / W) | 0)).join(' ')}; ` + whyNot.join('; ')); continue; }
-				if (pickWall) { pl.objects.splice(pl.objects.indexOf(pickWall), 1); blocked[base + pick] &= ~OCCUPIED; out.goldWallGave = (out.goldWallGave || 0) + 1; }
-				if (pickSwap) { blocked[base + pick] &= ~OCCUPIED; pickAt.delete(pick); }
-				blocked[base + mc] &= ~OCCUPIED; monsterAt.delete(mc);
-				m.x = pick % W; m.y = (pick / W) | 0; m.instanceName = `${m.type}_${m.x}_${m.y}_${l}`;
-				footprintBlock(d.monsterTpl, m.x, m.y, l, W, H, blocked);
-				monsterAt.add(pick);
-				if (pickSwap) {
-					pickSwap.x = mc % W; pickSwap.y = (mc / W) | 0;
-					if (pickSwap.instanceName) pickSwap.instanceName = `${pickSwap.type}_${pickSwap.x}_${pickSwap.y}_${l}`;
-					footprintBlock(pickSwap.template, pickSwap.x, pickSwap.y, l, W, H, blocked);
-					pickAt.add(mc);
-					out.goldPileSwapped = (out.goldPileSwapped || 0) + 1;
-					if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldswap] mine (${o.x},${o.y}): the stack to (${pick % W},${(pick / W) | 0}), the ${pickSwap.type} to (${pickSwap.x},${pickSwap.y})`);
-				}
-				ring.clear(); for (const k of monsterAt) addRing(k);
-				out.goldResited = (out.goldResited || 0) + 1;
-				for (const [q, to] of pickReloc.filter(([q2]) => !PICKUP.test(q2.type))) {
-					for (const [fx, fy] of blockingCells(q.template, q.x, q.y)) blocked[base + fy * W + fx] &= ~OCCUPIED;
-					for (const a2 of appOf.get(q) || []) { const ow = owners.get(a2); if (ow) { const ix = ow.indexOf(q); if (ix >= 0) ow.splice(ix, 1); } }
-					q.x = to[0]; q.y = to[1]; if (q.instanceName) q.instanceName = `${q.type}_${q.x}_${q.y}_${l}`;
-					footprintBlock(q.template, q.x, q.y, l, W, H, blocked);
-					if (d.markApproach) d.markApproach(q.template, q.x, q.y, l, W, H, blocked);
-					const na = approachAll(q); appOf.set(q, na); for (const a2 of na) { if (!owners.has(a2)) owners.set(a2, []); owners.get(a2).push(q); }
-					out.goldBankMoved = (out.goldBankMoved || 0) + 1;
-				}
-				for (const [q, to] of pickReloc.filter(([q2]) => PICKUP.test(q2.type))) { const oc = q.y * W + q.x; blocked[base + oc] &= ~OCCUPIED; pickAt.delete(oc); q.x = to % W; q.y = (to / W) | 0; if (q.instanceName) q.instanceName = `${q.type}_${q.x}_${q.y}_${l}`; footprintBlock(q.template, q.x, q.y, l, W, H, blocked); pickAt.add(to); out.goldPileMoved = (out.goldPileMoved || 0) + 1; }
-				if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldresite] mine (${o.x},${o.y}) stack (${mc % W},${(mc / W) | 0}) to (${m.x},${m.y}); open now ${openNow().length}`);
-				done = true;
-				break;
-			}
-			if (!done && process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldresite] mine (${o.x},${o.y}) open ${openNow().length}: no stack could move (${stacks.length} near)`);
-		}
-	}
-	// Two stacks over the walkable ways into one gold mine (K, 2026-11-01: "areas like these where two guards guard one open space are undesired"; Opus Reviewer 2026-11-10,
-	// MULTIW target 0): the stack that rings the most of the front stays, and every walkable front tile only the others ring is closed with a blocker, when each is free and
-	// the closing leaves a way in. Tried with each stack as the one that stays. VMAPGEN_GOLD_ONE_GUARD=0 off.
-	if (!goldFront && process.env.VMAPGEN_GOLD_ONE_GUARD !== '0' && Number(p.guardMines) !== 0 && !(Number.isFinite(Number(p.mineGuardWeight)) && Number(p.mineGuardWeight) <= 0)) {
-		const within2 = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0))) <= 1;
-		// a 1x1 pickup on a front tile moves into the ring of the stack that guards it (a worthless one else 3 to 8 tiles off), onto free ground of the zone that is no other object's way
-		// in, no road, no reserved tile, no start's way and none of the mine's front tiles, so the tile can be closed; put back if the closing fails
-		const CHEAP1 = /^(resource|randomResource|campfire|treasureChest)/;
-		const one1 = x => x.template && x.template.mask && blockingCells(x.template, x.x, x.y).length === 1;
-		const rename = x => { if (x.instanceName) x.instanceName = `${x.type}_${x.x}_${x.y}_${l}`; };
-		// the front of the mine, its own footprint's tiles too: a pickup does not land there
-		const frontOf = o => { const f = new Set(); for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [ddx, ddy] of allowedDirs(o.template)) { const c0 = at(vx + ddx, vy + ddy); if (c0 >= 0) f.add(c0); } return f; };
-		const lift = (c, o) => {
-			const q = pl.objects.find(x => (x.l || 0) === l && PICKUP.test(x.type) && one1(x) && x.y * W + x.x === c);
-			if (!q) return null;
-			const frontR = frontOf(o);
-			const okTile = u => isFree(u) && !(blocked[base + u] & RESERVED) && !roads.has(u) && !owners.has(u) && !byStartRoad(u) && zone[u] === zone[o.y * W + o.x] && !frontR.has(u) && u % W >= 1 && ((u / W) | 0) >= 1 && u % W < W - 1 && ((u / W) | 0) < H - 1 && !(water && water[u]);
-			let to = -1, td = Infinity;
-			// first a tile in the ring of a stack that guards it now (a dear pile stays guarded), nearest to where it stood
-			const guards = [...monsterAt].filter(k => k !== c && within2(c, k));
-			for (const k of guards) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-				const u = at((k % W) + dx, ((k / W) | 0) + dy);
-				if (u < 0 || !okTile(u)) continue;
-				const dd = Math.max(Math.abs(u % W - q.x), Math.abs(((u / W) | 0) - q.y));
-				if (dd < td) { td = dd; to = u; }
-			}
-			// a worthless pickup with no such tile moves 3 to 8 tiles off
-			if (to < 0 && CHEAP1.test(q.type)) for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
-				const x = q.x + dx, y = q.y + dy, dd = Math.max(Math.abs(dx), Math.abs(dy));
-				if (dd < 3 || x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
-				const u = y * W + x;
-				if (!okTile(u) || ring.has(u)) continue;
-				if (dd < td) { td = dd; to = u; }
-			}
-			if (to < 0) return null;
-			blocked[base + c] &= ~OCCUPIED;
-			q.x = to % W; q.y = (to / W) | 0; rename(q);
-			footprintBlock(q.template, q.x, q.y, l, W, H, blocked);
-			pickAt.delete(c); pickAt.add(to);
-			return { q, from: c, to };
-		};
-		// a dear pile that cannot move trades places with a worthless pickup of the zone that a stack already guards (Opus Reviewer 2026-11-10: the dear pile is moved, never
-		// deleted, and stays guarded); the pickup that lands on the front tile is lifted off it after
-		const swapOut = (c, o) => {
-			const P = pl.objects.find(x => (x.l || 0) === l && PICKUP.test(x.type) && !CHEAP1.test(x.type) && one1(x) && x.y * W + x.x === c);
-			if (!P) return null;
-			const frontR = frontOf(o);
-			let best = null, bd = Infinity;
-			for (const x of pl.objects) {
-				if ((x.l || 0) !== l || x === P || !(CHEAP1.test(x.type) || /^(randomArtifactTreasure|randomArtifactMinor)$/.test(x.type)) || !one1(x)) continue;
-				const u = x.y * W + x.x;
-				if (frontR.has(u) || zone[u] !== zone[o.y * W + o.x] || ![...monsterAt].some(k => within2(u, k))) continue;
-				const dd = Math.max(Math.abs(x.x - P.x), Math.abs(x.y - P.y));
-				if (dd <= 40 && dd < bd) { bd = dd; best = x; }
-			}
-			if (!best) return null;
-			const px = P.x, py = P.y;
-			P.x = best.x; P.y = best.y; best.x = px; best.y = py; rename(P); rename(best);
-			return { swap: [P, best] };
-		};
-		const putBack = r => {
-			if (r.swap) { const [P, B] = r.swap, px = P.x, py = P.y; P.x = B.x; P.y = B.y; B.x = px; B.y = py; rename(P); rename(B); return; }
-			blocked[base + r.to] &= ~OCCUPIED; r.q.x = r.from % W; r.q.y = (r.from / W) | 0; rename(r.q); footprintBlock(r.q.template, r.q.x, r.q.y, l, W, H, blocked); pickAt.delete(r.to); pickAt.add(r.from);
-		};
-		for (const o of [...appOf.keys()]) {
-			if ((o.l || 0) !== l || o.type !== 'mine' || o.subtype !== 'goldMine') continue;
-			const app = approachAll(o);
-			const walk = app.filter(c => isFree(c) || pickAt.has(c));
-			// a mine still open (the re-site found no tile for the stack that rings the rest): a guard stands on the open front tile, on the corridor tile in front of the mine if that is where
-			// it lies (the stock mines' guards stand on connections; the Opus Reviewer 2026-11-10, p2_108L1_s4 (87,24)), and the ways the other stack rings are closed below; taken back
-			// when that cannot be done. VMAPGEN_GOLD_POST_OPEN=0 off.
-			let postedNow = null;
-			if (process.env.VMAPGEN_GOLD_POST_OPEN !== '0') {
-				const openW0 = walk.filter(c => !ring.has(c));
-				const t0 = openW0.find(c => isFree(c) && !roads.has(c) && !byStartRoad(c) && c % W >= 1 && ((c / W) | 0) >= 1 && c % W < W - 1 && ((c / W) | 0) < H - 1 && ![...monsterAt].some(k => within2(c, k)));
-				if (t0 !== undefined) { const n0 = pl.objects.length; post(t0, o); if (pl.objects.length > n0) postedNow = pl.objects[pl.objects.length - 1]; }
-			}
-			const unPost = () => { if (!postedNow) return; pl.objects.splice(pl.objects.indexOf(postedNow), 1); const pc = postedNow.y * W + postedNow.x; blocked[base + pc] &= ~OCCUPIED; monsterAt.delete(pc); ring.clear(); for (const k2 of monsterAt) addRing(k2); out.posted--; postedNow = null; };
-			const cover = new Map();
-			for (const c of walk) for (const k of monsterAt) if (within2(c, k)) { if (!cover.has(k)) cover.set(k, []); cover.get(k).push(c); }
-			if (cover.size < 2) { if (postedNow) { out.goldPostedOpen = (out.goldPostedOpen || 0) + 1; if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldpost] mine (${o.x},${o.y}): guard posted on the open front tile (${postedNow.x},${postedNow.y})`); } continue; }
-			const order = [...cover].sort((x, y) => y[1].length - x[1].length);
-			let done = false;
-			for (const [keeper, kept0] of order) {
-				const kept = new Set(kept0), mark = trial.length, lifted = [];
-				let why1 = '';
-				let ok = true;
-				for (const [k, tiles] of order) {
-					if (k === keeper) continue;
-					// a tile the keeper rings too closes as well (the other stack then rings nothing walkable), when the keeper keeps another way in
-					if (!kept0.some(c => !order.some(([k2, ts2]) => k2 !== keeper && ts2.includes(c)))) { ok = false; why1 = 'the keeper would keep no way in'; break; }
-					for (const c of tiles) {
-						if (!isFree(c)) {
-							if (!pickAt.has(c)) { ok = false; why1 = `(${c % W},${(c / W) | 0}) taken`; break; }
-							let r = lift(c, o);
-							if (!r) { const sw = swapOut(c, o); if (sw) { lifted.push(sw); r = lift(c, o); } }
-							if (!r) { ok = false; why1 = `(${c % W},${(c / W) | 0}) pickup cannot move`; break; }
-							lifted.push(r);
-						}
-						if (!block(c, o)) { ok = false; why1 = `(${c % W},${(c / W) | 0}) not closed: ${lastNo}`; break; }
-					}
-					if (!ok) break;
-				}
-				if (ok) { out.goldOneGuard = (out.goldOneGuard || 0) + 1; if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldone] mine (${o.x},${o.y}): one guard kept at (${keeper % W},${(keeper / W) | 0}), ${order.length - 1} other stack(s) shut out with blockers, ${lifted.length} pickup(s) moved off a front tile`); done = true; break; }
-				for (const { e, c } of trial.splice(mark).reverse()) { pl.objects.splice(pl.objects.indexOf(e), 1); blocked[base + c] &= ~OCCUPIED; out.closed--; }
-				for (const r of lifted.reverse()) putBack(r);
-				if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldone] mine (${o.x},${o.y}) keeper (${keeper % W},${(keeper / W) | 0}) failed: ${why1 || 'a shared tile'}`);
-			}
-			if (!done) unPost(); else if (postedNow) { out.goldPostedOpen = (out.goldPostedOpen || 0) + 1; if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldpost] mine (${o.x},${o.y}): guard posted on the open front tile (${postedNow.x},${postedNow.y}), the other stack's ways closed`); }
-			if (!done && process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldone] mine (${o.x},${o.y}): ${cover.size} stacks over the walkable front ${order.map(([k, ts]) => `(${k % W},${(k / W) | 0}) over ${ts.map(c => (c % W) + ',' + ((c / W) | 0) + (pickAt.has(c) ? 'p' : '')).join(' ')}`).join('; ')}: cannot shut out`);
-		}
-	}
-	// A second stack beside a gold mine's front that guards nothing dear (Opus Reviewer 2026-11-10: stacks side by side must not rise; K 2026-10-31: "one creature and more blockers"):
-	// when one stack rings the mine's walkable ways in and another stands beside a tile of its front (a shut one too) with no dear pile, bank, dwelling or other mine depending on
-	// it, the other goes. VMAPGEN_GOLD_EXTRA_STACKS=0 off.
-	if (!goldFront && process.env.VMAPGEN_GOLD_EXTRA_STACKS !== '0' && Number(p.guardMines) !== 0 && !(Number.isFinite(Number(p.mineGuardWeight)) && Number(p.mineGuardWeight) <= 0)) {
-		const w1 = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0))) <= 1;
-		const dearish = q => DEAR.test(q.type, q) || /^(creatureBank|dragonUtopia|crypt|mine|abandonedMine|creatureGenerator)/.test(q.type);
-		for (const o of [...appOf.keys()]) {
-			if ((o.l || 0) !== l || o.type !== 'mine' || o.subtype !== 'goldMine') continue;
-			const front = new Set();
-			for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [ddx, ddy] of allowedDirs(o.template)) { const c0 = at(vx + ddx, vy + ddy); if (c0 >= 0) front.add(c0); }
-			const walkable = approachAll(o).filter(c => isFree(c) || pickAt.has(c));
-			const over = [...monsterAt].filter(k => [...front].some(f => w1(f, k)));
-			if (over.length < 2) continue;
-			const guards = over.filter(k => walkable.some(c => w1(c, k)));
-			if (guards.length !== 1) continue;
-			for (const k of over) {
-				if (k === guards[0]) continue;
-				const m = pl.objects.find(x => MON.test(x.type) && (x.l || 0) === l && x.y * W + x.x === k);
-				if (!m) continue;
-				const alone = (cells) => !cells.some(c => [...monsterAt].some(k2 => k2 !== k && w1(c, k2)));
-				const duty = pl.objects.some(q => q !== o && !MON.test(q.type) && (q.l || 0) === l && q.template && q.template.mask && dearish(q)
-					&& (() => { const vc = visitableCells(q.template, q.x, q.y).map(([a, b]) => at(a, b)); return vc.some(c => w1(c, k)) && alone(vc.filter(c => w1(c, k))); })());
-				if (duty) continue;
-				// another gold mine's walkable front that only this stack rings is a duty too
-				const dutyMine = [...appOf].some(([q, a2]) => q !== o && (q.l || 0) === l && q.type === 'mine' && q.subtype === 'goldMine' && (() => { const wk = a2.filter(c => isFree(c) || pickAt.has(c)).filter(c => w1(c, k)); return wk.length && alone(wk); })());
-				if (dutyMine) continue;
-				pl.objects.splice(pl.objects.indexOf(m), 1);
-				blocked[base + k] &= ~OCCUPIED; monsterAt.delete(k);
-				ring.clear(); for (const k2 of monsterAt) addRing(k2);
-				out.goldStackGone = (out.goldStackGone || 0) + 1;
-				if (process.env.VMAPGEN_GOLD_TRACE) console.error(`[goldextra] mine (${o.x},${o.y}): stack (${k % W},${(k / W) | 0}) beside the front, guarding nothing dear, removed; the guard stays at (${guards[0] % W},${(guards[0] / W) | 0})`);
-			}
 		}
 	}
 	if (process.env.VMAPGEN_GOLD_TRACE) for (const [o, a] of appOf) {

@@ -26,7 +26,7 @@ const NODE_MODULES = 'C:/AI Projects/Heroes 3/VCMIMapGen/node_modules';
 // what K said about each map (roster\PLAYTEST-NOTES-2026-10-06.md) and the checks that carry it
 const CASES = [
 	{ id: 'small-ug', dir: '1006-small-ug', k: ['towns-per-start', 'town-road', 'guard-clusters'], said: '14:57 "did you see how many towns each side starts with?" (red 2, blue 1); 15:03 guard clusters' },
-	{ id: 'large-p2', dir: '1006-large-p2-surface', k: ['guard-clusters'], said: '15:01 "looks pretty damn good" except 15:03 guard clusters; its checks must stay as they are' },
+	{ id: 'large-p2', dir: '1006-large-p2-surface', k: ['guard-clusters'], said: '15:01 looks good, except 15:03 guard clusters; its checks must stay as they are' },
 	{ id: 'xl-p4-underground', dir: '1006-xl-p4-underground', k: ['biome-density', 'town-road', 'dwelling-reach', 'guard-clusters'], said: '15:21 empty snow biome; 15:26 pavilion town with no road, dwellings that look impassable' },
 	{ id: 'xl-p4-islands', dir: '1006-xl-p4-islands', k: ['town-road', 'coast-slots', 'dragons-middle', 'guard-clusters'], said: '15:29 start with no road connection; 15:31 blocky inlets; 15:31 dragon dwellings only in the middle' },
 	{ id: 'isl1008-a', dir: '1008-islands', pick: '1448536486', k: ['start-road', 'town-spacing'], said: '10-08 15:5x islands: four equal corner blobs' },

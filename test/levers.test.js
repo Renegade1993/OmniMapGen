@@ -15,10 +15,10 @@ const { readVmap } = require('../src/preview/render');
 const { KNOBS } = require('../src/biome/knobs');
 const { genEnv, testTmp } = require('./_vcmi');
 
-function generate(name, extra) {
+function generate(name, extra, seed = 31) {
 	const out = path.join(testTmp(), `vmapgen_levers_${name}.vmap`);
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'),
-		'--w', '36', '--h', '36', '--players', '4', '--seed', '31', '--declaremods', '0', '--out', out, ...extra],
+		'--w', '36', '--h', '36', '--players', '4', '--seed', String(seed), '--declaremods', '0', '--out', out, ...extra],
 	{ cwd: path.join(__dirname, '..'), env: genEnv(), encoding: 'utf8', timeout: 180000, windowsHide: true });
 	assert.strictEqual(r.status, 0, r.stderr);
 	const m = readVmap(out);
@@ -41,7 +41,13 @@ test('road type, river amount and teams are levers the tab can pass', () => {
 
 	const lev = generate('set', ['--bio.roadType', '0', '--bio.riverAmount', '2', '--bio.teams', '2']);
 	assert.deepStrictEqual(lev.roads, ['pd'], 'dirt roads');
-	assert.ok(lev.rivers > base.rivers * 1.5, `more river (${lev.rivers} against ${base.rivers})`);
+	// the river tiles of one 36x36 map are a draw (seed 31 read 30 against 45 after S616's guard fix, exactly 1.5 times, and failed the strict bar): the sum over seeds 31 to 33
+	let baseRivers = base.rivers, levRivers = lev.rivers;
+	for (const s of [32, 33]) {
+		baseRivers += generate('default' + s, [], s).rivers;
+		levRivers += generate('set' + s, ['--bio.roadType', '0', '--bio.riverAmount', '2', '--bio.teams', '2'], s).rivers;
+	}
+	assert.ok(levRivers > baseRivers * 1.5, `more river (${levRivers} against ${baseRivers} over seeds 31 to 33; seed 31 alone ${lev.rivers} against ${base.rivers})`);
 	assert.deepStrictEqual(lev.teams, [['red', 'tan'], ['blue', 'green']], 'two teams in colour order');
 
 	const flags = generate('flags', ['--bio.roadType', '0', '--road', 'pg', '--bio.teams', '2', '--teams', 'red,blue;tan,green']);

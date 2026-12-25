@@ -19,8 +19,62 @@
 const DATA = require('./economy.templates.json');
 const { BIOME_CLASS } = require('./biomes');
 
+// S059 (K 2026-11-02: "incorrect resource generation in my biome ... needs a systemic fix"): a mine on a mod's ground takes a template
+// that names that ground, read from the loaded game data, as the engine does: lib/rmg/RmgObject.cpp:127-139 (Object::Instance::setTemplate)
+// asks getMostSpecificTemplates (lib/mapObjectConstructors/AObjectTypeHandler.cpp:235-254: the templates that fit the ground, those with
+// the fewest allowed terrains) and draws one at random. No mod and no mine is named here. Mod grounds only, and only on a map that declares
+// its mods; core grounds keep the art below. A ground whose data names no art for a mine keeps the kin art (terrainArt.js).
+// VMAPGEN_MINE_GROUND_ART=0 off.
+const OWN = new Map();       // "subtype|ground code" -> [{ animation, mask, visitableFrom }]
+const OWN_MOD = new Map();   // art (lower case) -> the mod whose template it is, for the map header
+let ownRng = () => 0;
+const tail = s => String(s).slice(String(s).lastIndexOf(':') + 1).toLowerCase();
+const artName = a => String(a || '').toLowerCase().replace(/\.def$/, '');
+
+/** Read the mine art of every mod ground from the asset index; null clears it (a map with no mods). Returns a line for the log. */
+function setModMineArt(assetIndex, seed = 1) {
+	OWN.clear();
+	OWN_MOD.clear();
+	let h = ((Number(seed) || 1) ^ 0x5059a) >>> 0 || 1;   // a stream of its own, so no other draw moves
+	ownRng = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+	if (!assetIndex || !assetIndex.objects || !assetIndex.terrains || process.env.VMAPGEN_MINE_GROUND_ART === '0') return '';
+	const { CORE } = require('./terrainArt');
+	const grounds = new Set();
+	for (const [short, terrain] of assetIndex.terrains) {
+		if (CORE[short] || !(Number(terrain.moveCost) > 0)) continue;
+		const ground = tail(terrain.name || short);
+		for (const [id, o] of assetIndex.objects) {
+			if (!String(id).startsWith('core:mine.')) continue;   // the game's mines, every mod's templates for them included
+			const named = (o.templates || []).filter(x => x.raw && x.raw.animation && x.raw.mask && x.raw.visitableFrom
+				&& (x.allowedTerrains || []).some(a => tail(a) === ground));
+			if (!named.length) continue;
+			const least = Math.min(...named.map(x => x.allowedTerrains.length));
+			const picks = [];
+			for (const x of named) {
+				if (x.allowedTerrains.length !== least || picks.some(p => artName(p.animation) === artName(x.raw.animation))) continue;
+				picks.push({ animation: x.raw.animation, mask: x.raw.mask, visitableFrom: x.raw.visitableFrom });
+				if (x.scope && x.scope !== 'core') OWN_MOD.set(artName(x.raw.animation), x.scope);
+			}
+			OWN.set(`${o.subtype}|${short}`, picks);
+			grounds.add(short);
+		}
+	}
+	return OWN.size ? `${OWN.size} mine-and-ground pairs on ${grounds.size} mod ground(s)` : '';
+}
+/** How many arts the draw has for this mine on this ground (0: not a mod ground, or the data names none). */
+const ownMineChoices = (subtype, terrain) => (OWN.get(`${subtype}|${terrain}`) || []).length;
+/** True when `animation` is one of the arts the data names for this mine on this ground. */
+const mineFitsGround = (subtype, terrain, animation) => (OWN.get(`${subtype}|${terrain}`) || []).some(p => artName(p.animation) === artName(animation));
+/** The mod a mine's art comes from, or undefined. */
+const mineArtMod = animation => OWN_MOD.get(artName(animation));
+
 /** Build a vmap template record for a mine of `subtype` standing on `terrain`. */
-function mineTemplate(subtype, terrain, kinAsked = false) {
+function mineTemplate(subtype, terrain, kinAsked = false, plain = false) {
+	const own = !plain && OWN.get(`${subtype}|${terrain}`);   // mod grounds only; plain: the art below, for a place the own art finds no room in
+	if (own) {
+		const p = own.length > 1 ? own[(ownRng() * own.length) | 0] : own[0];
+		return { animation: p.animation, mask: p.mask, visitableFrom: p.visitableFrom };
+	}
 	const byTerrain = DATA.mineTerrainAnim[subtype] || {};
 	// a mod's ground takes its kin's mine (terrainArt.js setKin; K 2026-11-02 item 22: the grass ore pit on plateau)
 	// a mod ground's kin is applied after placement (terrainArt.kinSwap), so placement stays as it was
@@ -698,7 +752,7 @@ function makePrisonHeroPool(playerCount, rng, exclude = null) {
 const STARTER_MINES = ['sawmill', 'orePit'];
 
 module.exports = {
-	mineTemplate, pileTemplate, chestTemplate, campfireTemplate,
+	mineTemplate, setModMineArt, ownMineChoices, mineFitsGround, mineArtMod, pileTemplate, chestTemplate, campfireTemplate,
 	CLASS_MINES, STARTER_MINES, MINES_PER_PLAYER, CORE_BANKS, bankRate, bandEligibility, bankBandWeight, bankEligAt,
 	BONUS_POOL, pickBonus,
 	STRUCTURES, STRUCTURE_SUBTYPE, barrierTemplate, registerTerrainBarriers, clearTerrainBarriers, SPELL_SCROLL,

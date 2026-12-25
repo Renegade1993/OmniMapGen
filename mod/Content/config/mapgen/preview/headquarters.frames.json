@@ -12,7 +12,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Large 108x108: 7 players, 1 level",
-   "drawHash": "45a382dad5760fae75b3568774670b553236aa5de4ebf5e6548b4e1704f82db3",
+   "drawHash": "0789eb9292c110bf18569474d1eb8707826e040e92524ea8f67adf3346997161",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -30,13 +30,13 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "f8701f6d27548509019e2674f408f3eac7b882d6b37cc897cc55a80562ae781b"
+     "contentSha256": "a8498b89cdcc76a711cf71d16d8c34704837794c946fb8cb242ce5062061d653"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/headquarters/01",
    "seconds": 3.0,
-   "contentSha256": "e2c5b12cf928466f99e20425baa8c38255fc43c470e2a463c548b04f96059d69",
+   "contentSha256": "538b5c8e1df8b1018bbc8ce3d7c2335b1269b5cc7c7b1515cad1233155509298",
    "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
   },
   {
@@ -49,7 +49,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Extra Large 144x144: 7 players, 1 level",
-   "drawHash": "257ac41fca4c2a27bbe071a636a887eb8de3ae437d391889860fc66473b8b2e6",
+   "drawHash": "ef20a072c0ca0de554734e472bab0a2821c67913bd4e77b1f69cbd7b04dadaf6",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -67,13 +67,13 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "37889aa54ea882b597af6da7cf46461112042fca089176a9e27b61656f87bd82"
+     "contentSha256": "32031f25841045675ff0cde76a06f8d3a09788259203a67de801d6359e7c5fc9"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/headquarters/02",
    "seconds": 3.0,
-   "contentSha256": "49ab6985fc4d096c83426412a733284a3b0afefc7ce10c9990e87b5cc994bd68",
+   "contentSha256": "857b18c20f32ecf72cece150fb3e4ddc4cebe5f5f44464f248a15efe0463c0d7",
    "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
   },
   {
@@ -86,7 +86,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Huge 180x180: 7 players, 1 level",
-   "drawHash": "1f5749a8e34dee25362974fdb42e6e866ca8a604e3379aed92c94484ea4f1f9d",
+   "drawHash": "4835a37333c8673ea997bb7377005f8a9756eeb9f44128e415e231cf3ef253c0",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -104,13 +104,13 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "a6292342f480ae0ce28a023e04cf5e6fc83edcbd9bebf1931d4b2707124f9853"
+     "contentSha256": "fd03d85262acea6ed4f9954d8d309b19cebd7d6e3b14efce4e750f8035df1b43"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/headquarters/03",
    "seconds": 3.0,
-   "contentSha256": "cf149d916ec025121463ad1a50ef099d71ff951b74188d7a543fca656836694d",
+   "contentSha256": "7bfbed8a0a8abe0999f9271ceeb66cb99de29cacb3204a0eeed43272ce77ef52",
    "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
   },
   {
@@ -123,7 +123,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Extra Huge 216x216: 7 players, 1 level",
-   "drawHash": "521046b05ceaee504e092af371fda405c1fb010153deb5c0ee9542f9ee5e2240",
+   "drawHash": "af723c19cd5a041ba24195e4da113c875c6d524426ecfed1c0cab8f5ff5890e6",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -141,13 +141,13 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "a5fbc5cf8bd043534b708f1c5143b98bb90e5754b2c1f672690064bac32d3613"
+     "contentSha256": "d91f9c68a134cac2a01801ee6659060fe582ca953c56c0451ae200315cf6a9cb"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/headquarters/04",
    "seconds": 3.0,
-   "contentSha256": "b88d81b9329704acca31b24fefa388cc5a15bb2601bad413ed7d4e4787f1db36",
+   "contentSha256": "e9f624e96a955bf13e24c1702d759061ff9e8f3512ea10e69287556b1774e516",
    "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
   },
   {
@@ -160,7 +160,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Giant 252x252: 7 players, 1 level",
-   "drawHash": "07ff4ba59768730de453140ff0bc28a77729cde57322e867abfeea17e6e781cb",
+   "drawHash": "df28d715f3dafd0a82aeb8de2721a56817c72b122ff168a02073acede916fba9",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -178,13 +178,13 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "f68146d643c415e728c3bf9bd3646e979139b1306a9111644f13c06a9d181526"
+     "contentSha256": "201073e9a73deef9ec7533ee1d7f59eb6595c11f800644656cb8a50463d83e35"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/headquarters/05",
    "seconds": 3.0,
-   "contentSha256": "4fe740b3dbae6646a44a2004f348f692ad71fb00dcc8998ecaddcda9415c3e2f",
+   "contentSha256": "2a11fe54736f65d1a5ae852e9456502d4017d462d3816c2018e559be61b9b325",
    "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
   },
   {
@@ -197,7 +197,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Small 36x36: 7 players, 1 level",
-   "drawHash": "7bbd0cdc14a40fc886d2936fe99257eaa118721ba464786eaeef64e45ef01ec6",
+   "drawHash": "fb780014d4fc2e10bf6e82a2359c93a5a5bd33dd25bbf41943a5d1902da6d158",
    "zones": 8,
    "lanes": 7,
    "portals": 0,
@@ -213,13 +213,13 @@
     {
      "file": "06-surface.png",
      "label": "Surface",
-     "contentSha256": "5ad13289e12eeceb70707201fbbf992fa48501402e6cd1761b7859ec75070454"
+     "contentSha256": "4b9e8858b4e6b61cf2fc519223c8d2c8ba02288d25733a1a12fbb7f2485930bb"
     }
    ],
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/headquarters/06",
    "seconds": 3.0,
-   "contentSha256": "aa22887360c65de3d409127773cfdb42e3bd4ba911141cee2748eafcce6f3c65",
+   "contentSha256": "2ceeb6cac1b21bfa6cfdacf73c61b0b833a2d93835e9db8babf2af6c7e7b5644",
    "legendSha256": "272b1deb4ced4e4eb99d7e666422f4508062622bfe276e14bd6b2e8279b69831"
   },
   {
@@ -232,7 +232,7 @@
    "water": null,
    "preferred": true,
    "caption": "Headquarters, Medium 72x72: 7 players, 1 level",
-   "drawHash": "fe07cddf4043ca449a6fffb7bef9df3a5fa110093e7e35e151a57baaef61382e",
+   "drawHash": "ed1826f32b2d1930a3fffe93f4d56b6472e4dd71f099fb27931734e7877c1ba8",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -250,13 +250,13 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "51722998546ff0b00c425b724e09358eefd7fbbca0e53b41ff8a20ddc39003a0"
+     "contentSha256": "fc84bd143b6986b032640e024204e921670e854dc2fedf47da401cd5e81ecc14"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/headquarters/07",
    "seconds": 3.0,
-   "contentSha256": "9c850e9e971a23193977fa7769b6c98fc9e4887e31e79c5fc02c3eb3a4b208a0",
+   "contentSha256": "636a7c33ad1e7aa28e24b8c3a5ad1510eeb9a9c6ed795f5d34f5c3ee8ee489c4",
    "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
   },
   {
@@ -269,12 +269,12 @@
    "water": null,
    "preferred": false,
    "caption": "Headquarters, Small 36x36: 2 players, 1 level",
-   "drawHash": "648a5400228e7c90918efe96c8711f41eabb5d424a701130ea514645f9cf9877",
+   "drawHash": "55db213446029ac48452244a5da5589d8441d43c2174c44079c9016b8a9d5cd5",
    "zones": 6,
    "lanes": 9,
    "portals": 1,
    "starts": 2,
-   "towns": 4,
+   "towns": 5,
    "legend": [
     "Player start",
     "Empty start",
@@ -288,13 +288,13 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "1bbc66be462e8a8aad79add6ffe06a3d9c73bcf94610edac03edc016735360a0"
+     "contentSha256": "3cf563bfcd8376960478f65598a7e5f5ad4b3b85eb1ff1816ce406463e468963"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/headquarters/08",
    "seconds": 3.0,
-   "contentSha256": "403e827be8d043dfbca2b5dd7dd61aa268143c0a45c4625bc7904406760782a9",
+   "contentSha256": "bff490561827a8a2f8a6f546be8f0b987615a5456a989a20f8cbee0b299ce30d",
    "legendSha256": "99d1f9852d9d051c533f7e5d9ad15bcb7b24eeba7740844e84614406da9cf5a9"
   },
   {
@@ -307,7 +307,7 @@
    "water": null,
    "preferred": false,
    "caption": "Headquarters, Medium 72x72: 4 players, 2 levels",
-   "drawHash": "3829fb5ac0f9ee4cba56081f8ec85ec34e75ca9ce4bdc87a9b5028f9b7b98999",
+   "drawHash": "1b172a24d7c3f23103b661925d206a908ddc92a23196707d6521c7304dd2d440",
    "zones": 9,
    "lanes": 15,
    "portals": 6,
@@ -327,18 +327,18 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "820c40b8b01671a61208ab0e585fded15a415d64ab502b30e1f42868924bd67c"
+     "contentSha256": "0b47ede0f3fababb02814d32866eee3cf410240d155c0f244530eecaed9128e5"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "09b1a7a248dd8f3fb935c0e87251dc822b8ceb5c48b51cdd0c66bbe337a90e33"
+     "contentSha256": "c1f1383586e4b71e3f8234a8836453b55414d60c1c867ae87d810f79e8f32fc5"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/headquarters/09",
    "seconds": 3.0,
-   "contentSha256": "c2dfda0bedb0a1b691690c570b8c35052d0360a38289c5757b0298b12d6e9497",
+   "contentSha256": "5ed9443cead375740e5e302f1889d41157f4e21282d79ce2f0367f20a75f4114",
    "legendSha256": "91baae352ab0174c17fe04d5f1fd7d12095db47877eb15c3dbc6ce96f8ca435b"
   },
   {
@@ -351,7 +351,7 @@
    "water": null,
    "preferred": false,
    "caption": "Headquarters, Large 108x108: 3 players, 1 level",
-   "drawHash": "ddb19a964fcf9775ba014f5ad585378b3dbd890d1393eaa4f9fe004da1fbaeec",
+   "drawHash": "949cb3319cadcc47783c0c857ab8450a81e767b3442f7f3dc195d44287bc3eaa",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -370,13 +370,13 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "773658cff34d07ceffcc28189e0ae55149da2e79ad5b3e486c03f6281f490f7d"
+     "contentSha256": "4595273b5bdfafd84b443877973f2fe7d8ed168f634324024ce2ec8052d045b1"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/headquarters/10",
    "seconds": 3.0,
-   "contentSha256": "9a14ef26f31f92561efff61f024303d4d06d52f99d4459bf7edd630c34748ef5",
+   "contentSha256": "1609b33cdd757bcd29f274af4caf3434fe4d4143c1ed72d3cd8a8acc42d67c84",
    "legendSha256": "99d1f9852d9d051c533f7e5d9ad15bcb7b24eeba7740844e84614406da9cf5a9"
   },
   {
@@ -389,7 +389,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Headquarters, Extra Large 144x144: 5 players, 2 levels, Coastal water",
-   "drawHash": "25a9b9ae42a07528b03a047aebfb65cefdad6e17010c821390d3616e2646c31a",
+   "drawHash": "a8e9f4e74d05ce73cdedc1a8406aab94becdb36e5e1146e4f98b37904bebe6a5",
    "zones": 9,
    "lanes": 15,
    "portals": 3,
@@ -410,18 +410,18 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "9b1a1f760eab0101a81d9599017f1bdf78c772c25f3ff3a1ebbde50037c91f49"
+     "contentSha256": "3f6f29d223846e8689acdeb42384be7b2207c6942a009da9819daf82063da0b9"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "516948459cd1b6de35f591195784972a2a5e665a9fc8b06b55aec66cf7c5636c"
+     "contentSha256": "ff02bf84bb449b5d195f74c5826dd301210aabd94412241fa2242449a3d095c5"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/headquarters/11",
    "seconds": 3.0,
-   "contentSha256": "8ddbaab58f82ec15121260f9eeb1b012410cb8896f937472f93d09712347fd59",
+   "contentSha256": "95df57da54de0042c82fda0900417fbbf1da6cf8fa6d91ba33833e5e16348ee7",
    "legendSha256": "cb73f6f44cad200c866e8f2c070c4edae063542414040ec22cb002d9fd90818b"
   },
   {
@@ -434,7 +434,7 @@
    "water": null,
    "preferred": false,
    "caption": "Headquarters, Huge 180x180: 6 players, 1 level",
-   "drawHash": "9bc25feacb9d91073b21aca62b5c43e4ede9502bdfe5b5620d39e4bcb53c374a",
+   "drawHash": "d98ab285b27ff1e8a5e2ec1c1516e11549373224ccdf4591f810a8420b2162a2",
    "zones": 9,
    "lanes": 15,
    "portals": 5,
@@ -453,13 +453,13 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "abe8db44268362bef38ff1dc74c27e9cf217ae87ddf5e028ff81832f735281e3"
+     "contentSha256": "c88fe8c70e0b5dd8e2aece63f82585ff3c42fab0405bcd76f94e63145c5857fa"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/headquarters/12",
    "seconds": 3.0,
-   "contentSha256": "781dc0692c6abba6944b0ba60d04052d43c30bd25a6ec8b63216f5a173698915",
+   "contentSha256": "4a2cf316f731f63ecd3a0b2e2dc3f5110122c323c19f223f1d634bdb5590b4f4",
    "legendSha256": "99d1f9852d9d051c533f7e5d9ad15bcb7b24eeba7740844e84614406da9cf5a9"
   },
   {
@@ -472,7 +472,7 @@
    "water": null,
    "preferred": false,
    "caption": "Headquarters, Giant 252x252: 2 players, 2 levels",
-   "drawHash": "1532289cc632243781766fb954ec7f0aad292f44428380b9d59c5a01db6d6d13",
+   "drawHash": "7e917618a0394da8fa0d86ba7b07e4079f7dbf66a3690e74168ebd00886e9801",
    "zones": 9,
    "lanes": 15,
    "portals": 3,
@@ -492,18 +492,18 @@
     {
      "file": "13-surface.png",
      "label": "Surface",
-     "contentSha256": "2bd0e0960dee5c79a5362f5b80a8a005e7de1ec34420df5903350f95713837fd"
+     "contentSha256": "6c5c79d44c127963003c7f63dbdf7506bdecf0773ba0aa859056152f2e34f82e"
     },
     {
      "file": "13-underground.png",
      "label": "Underground",
-     "contentSha256": "8aa765b421a71e24d9fccfecde6fbdbf626a478a657e6955542ede13c8cfdacb"
+     "contentSha256": "4a6d1fd2f65f2f2ed9113ee032a3a983c8879042c65e2f14194ab924e30a7c76"
     }
    ],
    "legendFile": "13-legend.png",
    "path": "mapgen/preview/headquarters/13",
    "seconds": 3.0,
-   "contentSha256": "4f84133be0f14ba0e7afee2861a44ee168169886314e754266b02ff5a2e2e8e5",
+   "contentSha256": "e3893ec5ca05775a42431b2dec1a9c88b89c2479307e4fcad28ed3622272ab84",
    "legendSha256": "91baae352ab0174c17fe04d5f1fd7d12095db47877eb15c3dbc6ce96f8ca435b"
   },
   {
@@ -516,7 +516,7 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Headquarters, Large 108x108: 7 players, 1 level, Lakes water",
-   "drawHash": "3c00a2caba4a7f38fe475ee02d68e3f0d09cd46a8497ace5eff4d0aa3ff74fdc",
+   "drawHash": "12e3bbe0a73e0baa2de64ee6fea641577e8aebd8b180b90a9c706501295b928e",
    "zones": 9,
    "lanes": 15,
    "portals": 6,
@@ -535,13 +535,13 @@
     {
      "file": "14-surface.png",
      "label": "Surface",
-     "contentSha256": "68414249eba6a87209dba9b26c7a103331d2082b09a2e9432536cca62e5df432"
+     "contentSha256": "02c13a679f1f08b62e55897c9d4696c9aa283b3f798eeaedad440901219936e8"
     }
    ],
    "legendFile": "14-legend.png",
    "path": "mapgen/preview/headquarters/14",
    "seconds": 3.0,
-   "contentSha256": "e8df5d76890cd6e63100e991b34439942f76415fa9976f0e4d5815705bc88f5c",
+   "contentSha256": "1a5ae931ddd564b0cf82843510c0213b323f1fdc9f3acc63f0ea21ea9bfe861f",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -554,7 +554,7 @@
    "water": null,
    "preferred": false,
    "caption": "Headquarters, Large 108x108: 7 players, 2 levels",
-   "drawHash": "231cfe359e77370ca90e30c888e356437b1ac98d81faf77b61adca7bbeafad51",
+   "drawHash": "f25099800484eb9f7aa6984d8c72cf6818ab73c898a0b5d12d8de2e748b29fab",
    "zones": 9,
    "lanes": 15,
    "portals": 4,
@@ -573,18 +573,18 @@
     {
      "file": "15-surface.png",
      "label": "Surface",
-     "contentSha256": "e63ecdd810e5302a76877b69ff71f4e98859d8583387a712a57867642f9a2915"
+     "contentSha256": "db839d91092b271074fa1be66358f13ffe698eace1b244231ed2f27a2aa5912b"
     },
     {
      "file": "15-underground.png",
      "label": "Underground",
-     "contentSha256": "cf17f3e531a67a572e082721cd93e9c0abd622d62f4736f64409a7cdc4df7cbd"
+     "contentSha256": "00625c7dadf292466d046b0907a182cae2e9c38b71e35df4bc3e048f9b68ee6c"
     }
    ],
    "legendFile": "15-legend.png",
    "path": "mapgen/preview/headquarters/15",
    "seconds": 3.0,
-   "contentSha256": "d8d959142ccfbe340438b3d47c9b36a358a3470dd7d439821495964df5861bf1",
+   "contentSha256": "ce67e8881950b3553a29b2f1c3a4a5602c515a8dca82731b1ccc2e4b1e8aca2c",
    "legendSha256": "82323e78359a5d10dab0d04ff6449ed5045c3d1b616eca26520984b85436476c"
   }
  ],

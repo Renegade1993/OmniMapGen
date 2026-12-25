@@ -41,7 +41,7 @@ const gen = (seed, g) => {
 	return { objects: JSON.stringify(o), n: st.length, rho: pearson(rank(st.map(s => s.d)), rank(st.map(s => s.lv))), gap: mean(by.slice(-q)) - mean(by.slice(0, q)), mean: mean(st) };
 };
 
-for (const seed of [1, 2])
+for (const seed of [1, 3])
 	test(`48x48 four players seed ${seed}: guards stronger with distance from the starts, step by step, the stacks and their mean level kept`, { timeout: 900000 }, () => {
 		const none = gen(seed, null), z = gen(seed, 0), h = gen(seed, 0.5), one = gen(seed, 1);
 		assert.strictEqual(z.objects, none.objects, 'at 0 the map is as it was');

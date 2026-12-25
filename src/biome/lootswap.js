@@ -117,7 +117,8 @@ function swapLoot(plan, W, H, l, blocked, OCCUPIED, REMOVABLE, blockingCells, vi
 	// either, and the trades and the pocket move put relics, majors and Pandora's boxes there (pw_040, 180x180 two levels seed 1040: a relic
 	// traded into a three-tile hole at (48,20), 72 pickups out of every hero's reach).
 	const fought = fightMap(plan.objects, W, H, l, blocked, OCCUPIED, o => REMOVABLE.has(o.type), blockingCells);
-	const oneTile = o => { const b = blockingCells(o.template, o.x, o.y); const v = visitableCells(o.template, o.x, o.y); return b.length <= 1 && v.length === 1; };
+	// a pile laid whole with its guard is no partner in a trade, neither its dear part nor a cheap one (wholepiles.js, S654)
+	const oneTile = o => { if (o.__pileGuard) return false; const b = blockingCells(o.template, o.x, o.y); const v = visitableCells(o.template, o.x, o.y); return b.length <= 1 && v.length === 1; };
 	const approach = o => { const out = []; for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [dx, dy] of N8) if (inb(vx + dx, vy + dy)) out.push((vy + dy) * W + vx + dx); return out; };
 	// a piece holding a town's doorstep is open whatever its size: a hero leaves the town into it (the Opus Reviewer's R28: a Pandora's box in a
 	// 29-tile piece in front of the preserve at (45,48), seed 670084743, counted as a guarded pocket)

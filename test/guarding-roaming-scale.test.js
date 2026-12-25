@@ -14,10 +14,10 @@ const fs = require('fs');
 const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 
-function make(tag, extra) {
+function make(tag, extra, seed = '1') {
 	const out = path.join(testTmp(), `vmapgen_roamscale_${tag}.vmap`);
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out, '--declaremods', '0',
-		'--w', '72', '--h', '72', '--players', '4', '--seed', '1', '--factions', 'random,random,random,random',
+		'--w', '72', '--h', '72', '--players', '4', '--seed', seed, '--factions', 'random,random,random,random',
 		'--accommodate', 'size,players,humans,underground', ...extra],
 	{ encoding: 'utf8', timeout: 120000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
@@ -35,15 +35,23 @@ test('Guarding vs roaming: every step from 1 down to 0 puts more roaming monster
 		assert.ok(s[i].placed > s[i - 1].placed, `no more roamers from ${s[i - 1].v} to ${s[i].v}: ${s[i - 1].placed} then ${s[i].placed}`);
 });
 
-test('Guarding vs roaming on a template: the roamers asked for rise from 1 down to 0 and the placed ones hold up', { timeout: 280000 }, () => {
+test('Guarding vs roaming on a template: the roamers asked for rise from 1 down to 0 and the placed ones hold up', { timeout: 900000 }, () => {
 	const tpl = ['--template', "Coldshadow's Fantasy"];
-	const s = [1, 0.5, 0.25, 0].map(v => ({ v, ...make('tpl_' + v, [...tpl, '--bio.guardShare', String(v)]) }));
-	console.log('template', JSON.stringify(s));
-	assert.strictEqual(s[0].placed, 0, `none roam at 1: ${s[0].placed}`);
-	// each guard brings 2 x (1 - lever) roamers on average: the number asked for rises at every step. How many find a tile that fits (not on a road,
-	// not clipping, two from other stacks) depends on the room the template leaves: 27, 25 and 28 of 45, 69 and 86 asked on this 72x72 map in the test
-	// install, more on K's with his mods; so the placed count is only held up, not rising
-	assert.ok(s[1].asked > 0 && s[2].asked > s[1].asked && s[3].asked > s[2].asked, `asked ${s.map(x => x.asked).join(', ')}`);
-	assert.ok(s[1].placed > 0, `0.5 places ${s[1].placed}`);
-	assert.ok(s[2].placed >= s[1].placed - 4 && s[3].placed >= s[1].placed - 4, `placed ${s.map(x => x.placed).join(', ')}`);
+	const one = make('tpl_1', [...tpl, '--bio.guardShare', '1']);
+	assert.strictEqual(one.placed, 0, `none roam at 1: ${one.placed}`);
+	// each guard brings 2 x (1 - lever) roamers on average: the number asked for rises at every step, on every seed. How many find a tile that fits (not on a road,
+	// not clipping, two from other stacks) depends on the room the template leaves, and that moves with the map: one pinned seed went from 25 placed to 10 when the
+	// neutral towns of the empty starts came back (S037, 2026-11-26), with the lever working the same (the base 83a99b6 and that commit, seeds 1 to 8: the 4-tile
+	// hold-up failed on 1 and 2 seeds). So the placed count is read over eight seeds: the mean at 0.25 and at 0 is within 4 of the mean at 0.5 (base 20.3, 22.4, 27.3;
+	// with the towns 15.0, 13.9, 16.9), and every seed places some at 0.5.
+	const sums = [0, 0, 0];
+	for (let seed = 1; seed <= 8; seed++) {
+		const s = [0.5, 0.25, 0].map(v => ({ v, ...make(`tpl_${seed}_${v}`, [...tpl, '--bio.guardShare', String(v)], String(seed)) }));
+		console.log(`template seed ${seed}`, JSON.stringify(s));
+		assert.ok(s[0].asked > 0 && s[1].asked > s[0].asked && s[2].asked > s[1].asked, `seed ${seed} asked ${s.map(x => x.asked).join(', ')}`);
+		assert.ok(s[0].placed > 0, `seed ${seed}: 0.5 places ${s[0].placed}`);
+		s.forEach((x, i) => { sums[i] += x.placed; });
+	}
+	const mean = sums.map(x => x / 8);
+	assert.ok(mean[1] >= mean[0] - 4 && mean[2] >= mean[0] - 4, `mean placed at 0.5, 0.25 and 0: ${mean.join(', ')}`);
 });

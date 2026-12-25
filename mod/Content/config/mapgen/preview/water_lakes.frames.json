@@ -12,9 +12,9 @@
    "water": "lakes",
    "preferred": true,
    "caption": "Lakes, Medium 72x72: 4 players, 1 level",
-   "drawHash": "283a7b5fd22d64bbf8ca011ee3d00aa94bbd0d32d75b6f854cebc59d08fd15fc",
+   "drawHash": "754aa055537b1d5cef86f9d6032953622b5e0e012181a4cf57a73da49bcc9fa7",
    "zones": 7,
-   "lanes": 2,
+   "lanes": 6,
    "portals": 0,
    "starts": 4,
    "towns": 4,
@@ -29,13 +29,13 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "99aa77bbac6f29a807b0c56ea7ac4db2cc353dfe0e9a1fb8c3816a521a40ce75"
+     "contentSha256": "56f04dd83b29929fd056b878c02e1bee216b4f4d10e99f0921793de57556d291"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/water_lakes/01",
    "seconds": 3.0,
-   "contentSha256": "c0e5d2edd48673cb72a838ab2627e1d44e472c322209321e79772a7163712103",
+   "contentSha256": "bcfb8624ae537da7446a6b9f42ab2f9587d28f7564054525fbeb1194ed572f04",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -48,123 +48,12 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Large 108x108: 4 players, 1 level",
-   "drawHash": "626670217a098de3b970f395f92ae526abd22c6c0aeec8116e3981985cf8337d",
+   "drawHash": "fd103d10d1aff0b52e1cbc261c1e949bcf7763495b70249169797f1468e01ff5",
    "zones": 10,
-   "lanes": 3,
-   "portals": 0,
+   "lanes": 16,
+   "portals": 1,
    "starts": 4,
    "towns": 9,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "02-surface.png",
-     "label": "Surface",
-     "contentSha256": "842b0e93722b8882e4de4152f8c4c467c1953865b7c60ece3983bc83ba2bcd84"
-    }
-   ],
-   "legendFile": "02-legend.png",
-   "path": "mapgen/preview/water_lakes/02",
-   "seconds": 3.0,
-   "contentSha256": "da0a77420c9933cc8e30696e98bb999c5f64dcad382460246e1594e2d90a7b48",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 3,
-   "file": "03.png",
-   "size": 144,
-   "players": 6,
-   "levels": 1,
-   "seed": 11,
-   "water": "lakes",
-   "preferred": false,
-   "caption": "Lakes, Extra Large 144x144: 6 players, 1 level",
-   "drawHash": "3a90f107a8953d06cb86622c9e16ffd5e2430db5615c67e75104027769e31410",
-   "zones": 13,
-   "lanes": 6,
-   "portals": 0,
-   "starts": 6,
-   "towns": 10,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "03-surface.png",
-     "label": "Surface",
-     "contentSha256": "016914824d173c513905a030f051909765076931245e0706cbc799797806cb82"
-    }
-   ],
-   "legendFile": "03-legend.png",
-   "path": "mapgen/preview/water_lakes/03",
-   "seconds": 3.0,
-   "contentSha256": "6ea13aeddbe2c3c4dd1c61463f824eb3782d4b8288f5aa4e186e50db9b9a4760",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 4,
-   "file": "04.png",
-   "size": 180,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "lakes",
-   "preferred": false,
-   "caption": "Lakes, Huge 180x180: 8 players, 1 level",
-   "drawHash": "c7f31d1187b6cb5e5f73d0aaeedd61c1508ba05cc240e1604c691a81a95e342e",
-   "zones": 20,
-   "lanes": 7,
-   "portals": 0,
-   "starts": 8,
-   "towns": 11,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "04-surface.png",
-     "label": "Surface",
-     "contentSha256": "ce7fc69ee009a87ab1f08f752984eda30c1d148be37dac68f333977225b07367"
-    }
-   ],
-   "legendFile": "04-legend.png",
-   "path": "mapgen/preview/water_lakes/04",
-   "seconds": 3.0,
-   "contentSha256": "98c505ca1650dd6838c72c5c2e15d2b395b19328459f7a4293a13b1ab696fcb2",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 5,
-   "file": "05.png",
-   "size": 216,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "lakes",
-   "preferred": false,
-   "caption": "Lakes, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "f201fc35f0c660728f685700e1ac3bec0929715268e2b698d7118db95bffeb12",
-   "zones": 24,
-   "lanes": 12,
-   "portals": 1,
-   "starts": 8,
-   "towns": 16,
    "legend": [
     "Player start",
     "Neutral town",
@@ -176,16 +65,129 @@
    ],
    "layers": [
     {
+     "file": "02-surface.png",
+     "label": "Surface",
+     "contentSha256": "ba63fb7662be605935348306bb42c73f65fc450557c552b0c9ce7f1470034805"
+    }
+   ],
+   "legendFile": "02-legend.png",
+   "path": "mapgen/preview/water_lakes/02",
+   "seconds": 3.0,
+   "contentSha256": "e8c42a0d0ba26cd486d805577696a60317d7e9a49311de80d989e4c768b5a5bf",
+   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+  },
+  {
+   "order": 3,
+   "file": "03.png",
+   "size": 144,
+   "players": 6,
+   "levels": 1,
+   "seed": 11,
+   "water": "lakes",
+   "preferred": false,
+   "caption": "Lakes, Extra Large 144x144: 6 players, 1 level",
+   "drawHash": "9b0c4230914dccce077bf5db3f8a9998a80b4fb6692d9aa25e3dc23f584471c2",
+   "zones": 11,
+   "lanes": 15,
+   "portals": 1,
+   "starts": 6,
+   "towns": 10,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Passage",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone",
+    "Water"
+   ],
+   "layers": [
+    {
+     "file": "03-surface.png",
+     "label": "Surface",
+     "contentSha256": "cb3444906e47074238e7aefc4c2d56bb0da2e38fa33555c7fcfcd948f279a2fb"
+    }
+   ],
+   "legendFile": "03-legend.png",
+   "path": "mapgen/preview/water_lakes/03",
+   "seconds": 3.0,
+   "contentSha256": "0cd2989c7f6b2977c94cab29800111110a36ef6872a2d26a44c586236c7dd61b",
+   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+  },
+  {
+   "order": 4,
+   "file": "04.png",
+   "size": 180,
+   "players": 8,
+   "levels": 1,
+   "seed": 11,
+   "water": "lakes",
+   "preferred": false,
+   "caption": "Lakes, Huge 180x180: 8 players, 1 level",
+   "drawHash": "6e483d8dc4aac703c1b003753bc3b161311400149cdf17975eaca8d3d26f6e70",
+   "zones": 14,
+   "lanes": 19,
+   "portals": 1,
+   "starts": 8,
+   "towns": 11,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Passage",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone",
+    "Water"
+   ],
+   "layers": [
+    {
+     "file": "04-surface.png",
+     "label": "Surface",
+     "contentSha256": "d8270baee2fa2885e9b0883d73bbb8bc2ac9ec22fce4232650d86deca7b0d8e4"
+    }
+   ],
+   "legendFile": "04-legend.png",
+   "path": "mapgen/preview/water_lakes/04",
+   "seconds": 3.0,
+   "contentSha256": "30a6275a1936a3392427c02157ead3cd3c496f299d3480c29a8563848078eef1",
+   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+  },
+  {
+   "order": 5,
+   "file": "05.png",
+   "size": 216,
+   "players": 8,
+   "levels": 1,
+   "seed": 11,
+   "water": "lakes",
+   "preferred": false,
+   "caption": "Lakes, Extra Huge 216x216: 8 players, 1 level",
+   "drawHash": "a9655ed3d22c7feeabde696360d3dd4512ff70c376e23bac873ee90c015c7596",
+   "zones": 16,
+   "lanes": 19,
+   "portals": 0,
+   "starts": 8,
+   "towns": 16,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Passage",
+    "Start zone",
+    "Treasure zone",
+    "Water"
+   ],
+   "layers": [
+    {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "262a100a83acb0fd516b50a21473e130f8ea6d5e0cabf58cc67bb481816c3563"
+     "contentSha256": "755b48e96c3516930061ec86f59a78d786bd7233ffa2ba8de98c74cf0f31b72a"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/water_lakes/05",
    "seconds": 3.0,
-   "contentSha256": "99e6f8ffb42d3b3fd0512506ef0dd6310f0819c72a7f6d16f4e4928a0d977690",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "6c62a1d67e7616530a44dd13d77563288ebbd1653309ef094788cb1a6da0b9f7",
+   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   },
   {
    "order": 6,
@@ -197,10 +199,10 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Giant 252x252: 8 players, 1 level",
-   "drawHash": "9a6ef108d69da8c64f9d499e1ac2cc5dbf373f4ec5bb9a0b2b17b60424198c1a",
-   "zones": 26,
-   "lanes": 13,
-   "portals": 5,
+   "drawHash": "bf6c8c0c039e1a4024e00f3dd06eb87ae5ccf37634b67eda161b0a4cd084ef67",
+   "zones": 21,
+   "lanes": 30,
+   "portals": 1,
    "starts": 8,
    "towns": 21,
    "legend": [
@@ -216,13 +218,13 @@
     {
      "file": "06-surface.png",
      "label": "Surface",
-     "contentSha256": "f5fe04b546611eb103480b3ef49d0a8a9843175626b4c495f74687e5e17519aa"
+     "contentSha256": "9a4e280ba99956214b859873368720b34dc266f1ed5b66cf288f7cd932529670"
     }
    ],
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/water_lakes/06",
    "seconds": 3.0,
-   "contentSha256": "502c9dc1b0cd823f17019e7dda91fbfab3d03c961742ece6f471926ffcfec2b5",
+   "contentSha256": "e4e0e717af6ef08acb97cddb8c6b946c6b37e301ddb0824b02747b5ea292d8db",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -235,9 +237,9 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Small 36x36: 2 players, 1 level",
-   "drawHash": "0e57d12fbe1dcbacb14a549344c66bc0bffc954720e270c5fb59e8293ca78b47",
+   "drawHash": "4977b3803ccde302cbae7b9c1bb019df5d03c9c4b44eddcb663222ff148bf33e",
    "zones": 4,
-   "lanes": 1,
+   "lanes": 2,
    "portals": 0,
    "starts": 2,
    "towns": 2,
@@ -252,13 +254,13 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "d3f53eb343a8d4195bc48385b5c367923c87766883c1e987b956630cc00ce380"
+     "contentSha256": "7c0b5fea77481794b5620af886077d26ccdfe3966cf1f3ab67e9346ed8a09dc3"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/water_lakes/07",
    "seconds": 3.0,
-   "contentSha256": "82a605f33d689db3b38611922b8982425fff86578502e58b2444322032b51d36",
+   "contentSha256": "bd994d9c116f965d2a60264b25d6bbb51a85193cafcfb104f27c1f6b4473ff1c",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -271,9 +273,9 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Small 36x36: 4 players, 1 level",
-   "drawHash": "02cdbadd900f00ecee018d3fbd6a0b9dbdc3fb71dcd4a31f359285a6b4c374cf",
+   "drawHash": "853ea7b9976afe4a15cd743ab277a6e7ed6da583655872be614152f0a10e931d",
    "zones": 6,
-   "lanes": 5,
+   "lanes": 7,
    "portals": 0,
    "starts": 4,
    "towns": 4,
@@ -288,13 +290,13 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "9cc03e14b4241779b66606f5a921d037e91559c7281b5d6b256696fcd38c7c05"
+     "contentSha256": "e49edb84ede77de43de4d358a680fc7e67c089f7ae8f9d0782baec46a7a3e37e"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/water_lakes/08",
    "seconds": 3.0,
-   "contentSha256": "802ecd5c4f72d5268713aeba6c5c44d121e8732d3573e0a965998b9935eb0caa",
+   "contentSha256": "778e70bb5bf8e71f90be50a1bc4e070dd72c57d01a1ebc9df0cddf0f696f9136",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -307,16 +309,17 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "8a17ee8fb4ff9643b709f49d6aa98e0b54d867e9d6828a2593528b6f6c46192b",
-   "zones": 11,
-   "lanes": 6,
-   "portals": 0,
+   "drawHash": "024d3a26652c93a44c8d9c0b94a7b737318fbb50a94784b09ca2e8e6ecf803cd",
+   "zones": 7,
+   "lanes": 7,
+   "portals": 1,
    "starts": 2,
-   "towns": 7,
+   "towns": 6,
    "legend": [
     "Player start",
     "Neutral town",
     "Passage",
+    "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -325,19 +328,19 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "34fc342e1be8fcc5c290b8bdda0c051285d75643911abb65482b841ac8f62437"
+     "contentSha256": "62d309570a6efe80d5e25e8c946efbd75c9a69449e0ce8f23dff3f132680c6e7"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "5713ad25e8e395782c141cba88cfebb12a8039609df2ac50ef40f5b91f351a92"
+     "contentSha256": "7262f9acf669da29f5b4070ddb19a3fa447289cb0f4a2d67617f3b0984b9e8eb"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/water_lakes/09",
    "seconds": 3.0,
-   "contentSha256": "c3c564d82ef72c9e5db1ddefe913c8b45cbc7bf574da52280490fbe07e671881",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "dabde9deb21aaa05e91462589431aededcc42c39babf6438d4f46037b5c81d53",
+   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
    "order": 10,
@@ -349,9 +352,9 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Large 108x108: 6 players, 1 level",
-   "drawHash": "bbaf3da5be185899e1498b0850c014ee096f53f68bda86bd0a1d56881cb3b978",
+   "drawHash": "dc0bc56ed1bee5b618c1ca05e5dae37ea3de479dd15059030c489978f32f3c73",
    "zones": 11,
-   "lanes": 3,
+   "lanes": 13,
    "portals": 0,
    "starts": 6,
    "towns": 9,
@@ -367,13 +370,13 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "4105e2261ce49fda3cedfec2a0fb39b94492899b694dec0bc62fb09936045372"
+     "contentSha256": "9867f366f45bc1c8d1e1eb0755f40bdbab65295548aefb21f882052b5eb97f69"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/water_lakes/10",
    "seconds": 3.0,
-   "contentSha256": "7dea1880d333ca3f42df2e7d8208619eba9b4c9bc8c991a6831e0c8fad5e00f2",
+   "contentSha256": "4d175373d8d54ac5dc0b96f3d15f5df8a222443b914b10bd716b1cbe529fdd55",
    "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   },
   {
@@ -386,12 +389,12 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Extra Large 144x144: 3 players, 2 levels, starts on both levels",
-   "drawHash": "686b70d3a88cfbdafaa4b1b00fa0d44f21eba1dccec6c59c1d022ebee3655269",
-   "zones": 29,
-   "lanes": 34,
+   "drawHash": "4bb3fd2559fe763aab8382f6a54c7ce311537c552f9e4b91db2235c825ff9228",
+   "zones": 21,
+   "lanes": 33,
    "portals": 8,
    "starts": 3,
-   "towns": 16,
+   "towns": 17,
    "legend": [
     "Player start",
     "Neutral town",
@@ -405,18 +408,18 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "4550f0db0bca637eca8598c1b0e76a788209a9d28ef43b5eec6c88cb70ca15e1"
+     "contentSha256": "1f24a7c4c267f3f4fe5aab6ccc19292fde283f7a4f402057f716d0c602cee2ce"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "a0c45898a1d9a38be461cc837832b88dfdba2f621c5e34aa36fc3f0cfb3cd214"
+     "contentSha256": "ffffc4a5b8352f27916c4cbd3117eb5d4895484110fdd825c6e27e1814d21805"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/water_lakes/11",
    "seconds": 3.0,
-   "contentSha256": "339ebd2039e0ed30e35225b5e55e171df0cf7a181a3a93474f8147696bb3f1a2",
+   "contentSha256": "b77b7337cee5fcb3001957f9d64e21ccd08f98b4070e84c67cde01e1a9928739",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -429,9 +432,9 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Lakes, Huge 180x180: 4 players, 1 level",
-   "drawHash": "593653516ffe3ee90d6f572657597be5160c8d7b9d0386a588b549c3d2786a9d",
-   "zones": 31,
-   "lanes": 18,
+   "drawHash": "1dcd71d3357ce165c0a1936348edaaf64ab5eb9437afb326314abf4dca4a5cac",
+   "zones": 16,
+   "lanes": 20,
    "portals": 1,
    "starts": 4,
    "towns": 11,
@@ -448,13 +451,13 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "037f20ebf3583ada8751730dd72501efb57da6e08a8320801f901e9fc76388ec"
+     "contentSha256": "97f76ac0eda30eca1faffe05af880f54595de04fbacd4f673427f8cbe480736c"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/water_lakes/12",
    "seconds": 3.0,
-   "contentSha256": "c9e62887981469ead8adecac15b7c2f3ebf1bdefd7b25c6d0dd34827d515fada",
+   "contentSha256": "fa1d92c119be9d5910a81c30afc849155141c647c53548f6fc01c6df8d30881b",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   }
  ],

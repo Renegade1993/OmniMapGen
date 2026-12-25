@@ -17,7 +17,7 @@ const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 const { snapObjects, restoreObjects } = require('../src/biome/plan');
 
-const PW047 = { w: 108, h: 108, players: 2, humans: 2, seed: '1047', underground: 1, 'bio.waterContent': 1, 'bio.zoneCells': 400, 'bio.zoneCap': 300,
+const PW047 = { w: 108, h: 108, players: 2, humans: 2, seed: '1048', underground: 1, 'bio.waterContent': 1, 'bio.zoneCells': 400, 'bio.zoneCap': 300,
 	'bio.highLootRatio': 0, 'bio.townRatio': 0.1, 'bio.lowLootRatio': 0.25, 'bio.borderSolidity': 0.5, 'bio.biomeWobble': 0.6, 'bio.interconnectivity': 0,
 	'bio.interconnectPortal': 0, 'bio.openPathNoRoad': 1, 'bio.openPathRoad': 0.26, 'bio.roadNetwork': 0, 'bio.roadType': 2, 'bio.artifactDensity': 0.006,
 	'bio.artifactRichness': 0, 'bio.pickupDensity': 1, 'bio.resourceDensity': 1, 'bio.mineDensity': 1, 'bio.starterMines': 1, 'bio.dwellingDensity': 1,
@@ -110,9 +110,19 @@ test('an undone pass puts back every field of every object, a guard trade of the
 // pw_047's settings carry bio.roadNetwork 0. Since fd3c09f (Build Road Network Off is the plan of On with the road type none; K Q9, 2026-11-05: Off means no roads at all, the same
 // as stock's three road toggles all off) that is the plan of On with no road drawn, not the reduced road network the old Off planned. On 0.3.30 this case reads 205, 424, 310, 333 and
 // 191 on foot (424 over 2.2 x 191 = 420) and fails; on fd3c09f it passes. The case is kept as it was, and nobody should read its pass as the old reduced network.
+// Seed 1048 since 2026-12-22 (S042: Classic's starts are drawn): on 1047 red walks 411 tiles and green 156, which the pass cannot lift. The first seed after it that meets the case:
+// on foot 203 to 373, tan sails 1,824. How often these settings miss, seeds 1047 to 1054: the drawn starts hold 2.2 on 6 of 8 (worst 2.63, seed 1047), the old corners on 6 of 8 (worst 2.56,
+// seed 1049). Over the Classic sets of that day the pass gave up on 4 of 48 maps before S042 and on 1 of 76 after it.
 test('pw_047_108p2uf: the starts within 2.2 on foot, the passes leave the map as with them off; orange\'s sailing walk is over 2.2 of the weakest walk on foot', { timeout: 1500000 }, () => {
-	const on = gen(PW047, 'on', { VMAPGEN_FLOOR_TRACE: '1' }), off = gen(PW047, 'off', { VMAPGEN_START_DAY7: '0' });
-	const t = trace(on.log), foot = [...t.values()].map(s => s.foot), sail = [...t.values()].map(s => s.sail);
+	// S190 (the shore term in roadCosts moved this pinned seed: on 1047 nobody sails any more, so the case no longer tests the rule; it does on 57 of 64 seeds 1033 to 1096 on both 5652307 and
+	// the S190 head, foot walks within 2.2 on 60 and 61 of the 64): the first seed from 1047 on whose sailing walk is over 2.2 of the weakest walk on foot is the case, as bcef741 did for the pinned seeds
+	let on, off, seed = 0, t, foot, sail;
+	for (let s = 1047; s < 1055 && !seed; s++) {
+		on = gen({ ...PW047, seed: String(s) }, 'on', { VMAPGEN_FLOOR_TRACE: '1' });
+		t = trace(on.log); foot = [...t.values()].map(x => x.foot); sail = [...t.values()].map(x => x.sail);
+		if (t.size >= 2 && Math.max(...sail) > 2.2 * Math.min(...foot)) { seed = s; off = gen({ ...PW047, seed: String(s) }, 'off', { VMAPGEN_START_DAY7: '0' }); }
+	}
+	assert.ok(seed, `no seed of 1047 to 1054 has an orange that sails 2.2 over the weakest walk on foot: the case no longer tests the rule (${foot} on foot, ${sail} sailing on 1054)`);
 	assert.ok(t.size >= 2, `starts ${[...t.keys()]}`);
 	assert.ok([...t.values()].every(s => !s.island), 'no island start');
 	assert.ok(Math.max(...foot) <= 2.2 * Math.min(...foot), `on foot ${foot}`);

@@ -49,8 +49,11 @@ function checkMap(file) {
 	if (reachedSplit.length) notes.push(`zones in pieces every one of which a start reaches ${reachedSplit.length} (${reachedSplit.slice(0, 5).map(e => `${e.zone}${e.l ? ',L' + e.l : ''}: ${e.pieces.join('+')}`).join(' ')}), a note only`);
 	const own = ownTownsBehindGuards(A);
 	if (own.length) fails.push(`own town behind a guard ${own.length} (${own.slice(0, 4).map(o => `${o.who} to (${o.at.join(',')}${o.l ? ',L' + o.l : ''})`).join(' ')})`);
-	const off = teleportsOffRoad(A.M);
-	if (off.length) fails.push(`teleport off road ${off.length} (${off.slice(0, 4).map(o => `${o.type} (${o.at.join(',')}${o.l ? ',L' + o.l : ''})`).join(' ')}${off.length > 4 ? ' ...' : ''})`);
+	// S477: the originals' rule (a door has a road about one time in ten, its pair's door then has one too; never a road over the picture), not "every portal on a road"
+	const half = portalRoadHalves(A.M);
+	if (half.length) fails.push(`portal door with no road while its pair's door has one ${half.length} (${half.slice(0, 4).map(o => `${o.type} (${o.at.join(',')}${o.l ? ',L' + o.l : ''})`).join(' ')}${half.length > 4 ? ' ...' : ''})`);
+	const pic = portalPictureRoads(A.M);
+	if (pic.length) fails.push(`road over a portal's picture ${pic.length} (${pic.slice(0, 4).map(o => `${o.type} (${o.at.join(',')}${o.l ? ',L' + o.l : ''})`).join(' ')}${pic.length > 4 ? ' ...' : ''})`);
 	const art = (A.terrain && A.terrain.bad ? A.terrain.bad : []).filter(b => b.o.type !== 'subterraneanGate');
 	if (art.length) notes.push(`terrain art ${art.length}, a note only`);
 	const clip = creaturesOver(A.M);
@@ -205,6 +208,48 @@ function teleportsOffRoad(M) {
 	return out;
 }
 
+/**
+ * The pair rule for roads at portals (S477; K, S046: "its not necessary to put a road to every portal, but every portal to a road should go to a portal
+ * with a road"). A portal whose door has no road while its partner's door has one: gates pair by their coordinates on the two levels, two-way monoliths
+ * and one-way ends by type and colour. The originals' share of doors with a road is about 10 percent (two-way 9.8, gates 9.3, one-way 3.4; the Checker,
+ * 2026-11-22), so a door with no road is the rule and the half of a pair is the defect. Replaces teleportsOffRoad as a fail.
+ */
+function portalPairKey(o) {
+	if (o.cls === 'gate') return `g${o.x},${o.y}`;
+	return /OneWay/i.test(o.type) ? `ow|${o.subtype}` : `${o.type}|${o.subtype}`;
+}
+function portalDoorRoad(M, o) { return M.road && o.entr.some(([x, y]) => M.inb(x, y) && M.road[M.idx(o.l, x, y)]); }
+function portalRoadHalves(M) {
+	if (!M.road) return [];
+	const groups = new Map();
+	for (const o of M.objs) if (o.cls === 'gate' || o.cls === 'monolith') { const k = portalPairKey(o); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); }
+	const out = [];
+	for (const list of groups.values()) {
+		// a colour used by two pairs (more than two ends) cannot be told apart in the file: left out rather than guessed
+		if (list.length !== 2) continue;
+		const withRoad = list.filter(o => portalDoorRoad(M, o));
+		if (withRoad.length && withRoad.length < list.length) for (const o of list) if (!withRoad.includes(o)) out.push(o);
+	}
+	return out;
+}
+/** Portals with road on a cell of their picture that is not the door (a monolith's mask VV/VA draws four cells and has one door): "the road connects to the monolith's front by running underneath it" (K, S053). */
+function portalPictureRoads(M) {
+	if (!M.road) return [];
+	const out = [];
+	for (const o of M.objs) {
+		if ((o.cls !== 'gate' && o.cls !== 'monolith') || !o.template || !o.template.mask) continue;
+		const mask = o.template.mask, mh = mask.length, door = new Set(o.entr.map(([x, y]) => x + ',' + y));
+		let hit = false;
+		for (let i = 0; i < mh && !hit; i++) for (let j = 0; j < mask[i].length; j++) {
+			if (mask[i][j] === ' ' || mask[i][j] === '0') continue;
+			const x = o.x - (mask[i].length - 1 - j), y = o.y - (mh - 1 - i);
+			if (!door.has(x + ',' + y) && M.inb(x, y) && M.road[M.idx(o.l, x, y)]) { hit = true; break; }
+		}
+		if (hit) out.push(o);
+	}
+	return out;
+}
+
 function emptyZones(M, opts = null) {
 	if (!M.zoneAt) return [];
 	const tiles = new Map(), n = new Map();
@@ -338,4 +383,4 @@ function main(args) {
 	if (failed) process.exitCode = 1;
 }
 
-module.exports = { main, checkMap, sealedObjects, ownTownsBehindGuards, emptyZones, splitZones, teleportsOffRoad, openGround, creaturesOver };
+module.exports = { main, checkMap, sealedObjects, ownTownsBehindGuards, emptyZones, splitZones, teleportsOffRoad, portalRoadHalves, portalPictureRoads, openGround, creaturesOver };

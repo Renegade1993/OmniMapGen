@@ -12,7 +12,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Medium 72x72: 4 players, 1 level",
-   "drawHash": "ee561fe6feba2b1cca8e3a4bf92833d042a243b2429b118314841743838f8fec",
+   "drawHash": "cb05f0525248138a175a052756cd75ae79728a7e6c64db74a47b2f02078cf16b",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -29,13 +29,13 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "cdc542c5e1d72a35ad8f384cf1ce527477fb2fdcce280650c0f7d4c0a146f404"
+     "contentSha256": "39e674157a5e32bb035d99ef625d99ce8dccb351fe23e67735fc32da2290ca23"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/golems_aplenty/01",
    "seconds": 3.0,
-   "contentSha256": "229fbe78a47ead3d89f26197db6e6629b14f9353271258bcdd36b0d596d7081b",
+   "contentSha256": "d1c1c340e4e10d2cbe8baec08a0f2fb8573d12d798e6b545dbb843fdcebc1975",
    "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
   },
   {
@@ -48,7 +48,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Large 108x108: 4 players, 2 levels",
-   "drawHash": "26f79c8192fd6d2cce5e01b99f4e7e4f4b2a5eb1ca0dc92349fc7c56345cdf06",
+   "drawHash": "fd66b55086cb20f107fff9adc74e96e3778c3753a139be522a3c08b4d0e68d87",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -66,18 +66,18 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "ac3e1b985a93e90fe6b3e29be605dec2cdbd2c4792dc28aa41cfe2c267d7e014"
+     "contentSha256": "c3ad308c8b82fa615d5c7c8d53339681439d4eaea803d30cc87c37466aa19015"
     },
     {
      "file": "02-underground.png",
      "label": "Underground",
-     "contentSha256": "39709fea5919051628e0091cbaf47359873d1215f20609a031bd8df6e50b5790"
+     "contentSha256": "1b211b3b0ac4b944a86afe48be04f7f8cb921c98c7139659083237a2354a2e3b"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/golems_aplenty/02",
    "seconds": 3.0,
-   "contentSha256": "ff35c4bccc5642bb8a45acdf954cfe01e45eb2c600031d1bb37cffaffd927bb4",
+   "contentSha256": "bd0c8a2b91f41e33669846ffd84237b06fd8de4ce26dc15e856b08154cf4c1c5",
    "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
   },
   {
@@ -90,7 +90,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Extra Large 144x144: 4 players, 2 levels",
-   "drawHash": "201d621e4db821ade4f8cc117bdb7b6c4fd3a750bd7f79504ceadc09a9243b94",
+   "drawHash": "848ccd54169d1e4cfa4db2140e48914b99ca13b9a5a601ccb39277dcf686e670",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -108,18 +108,18 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "f7dbafc4adae1f6753d537a8248c3b972a0525b0cd45060ec8dae7678fefece9"
+     "contentSha256": "94c48435d1569545b2e158fe45a16526a12525bb00abd2dde1c0777c72a1f70d"
     },
     {
      "file": "03-underground.png",
      "label": "Underground",
-     "contentSha256": "b936e41a35084648aaf8ed49f7351c6cc3c932e6d7af85bd8c048d604e54341c"
+     "contentSha256": "da7daab1d31c85ee21ccb3fdc2dd94ea10d3f947164c06450d3815d3cf981f0e"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/golems_aplenty/03",
    "seconds": 3.0,
-   "contentSha256": "9b770053e8085b9df4e71d38469791d88a72be87a958ec030b6e63c63952defc",
+   "contentSha256": "b89518fc52f3aa9008297d95b24afa43c2874fce8924ef7338e761a7c4ee143d",
    "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
   },
   {
@@ -132,7 +132,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Huge 180x180: 4 players, 2 levels",
-   "drawHash": "795b6de061fc3f591d3e387c9fa195cc114f24c3b748345ecdf16bd08b75ee65",
+   "drawHash": "114b4852d37f92af38cd6d727db81d41f0efefc5c1c5a64133f88a9135302060",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -150,18 +150,18 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "4b5647e0faa34b5fde38aa92201a01592576ed074f4264c92abe47d73ae010e9"
+     "contentSha256": "c8a8ffc25b295fdc6336b0f08b3403d2402e9bbbecdaeb442b49ec4ca9d9f0fe"
     },
     {
      "file": "04-underground.png",
      "label": "Underground",
-     "contentSha256": "ac892342c270a722b7e90c9c7fe7d6dfcc9669d151829073b923c99ec10e3ed2"
+     "contentSha256": "a1f022ab164e4bb3a4d57b79f0717b814c44e98665e76cfb4e1d4edd538be9d5"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/golems_aplenty/04",
    "seconds": 3.0,
-   "contentSha256": "3767b67e87f70ffc4639b236de21799370eccfb87927da5c78a12ab2b9719791",
+   "contentSha256": "677988451059bbd6fc441fb86b4c8506e266a1e7fef4c18d8a08427f96180747",
    "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
   },
   {
@@ -174,7 +174,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Extra Huge 216x216: 4 players, 2 levels",
-   "drawHash": "b8c9f0eca32f9a34bece1bb3d1c5194b99e5a13f2ad0dea66ebad80773b124dd",
+   "drawHash": "0968fccdc77f7fab42e35bd4530b2a72ebb6a31ec0df912b40d68079eb6122fc",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -192,18 +192,18 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "b1780c1fb97769274b246f350646b8296f74bc60a2820cc46ca9434c9c712f1a"
+     "contentSha256": "8fb66ba4359d6ad6205aa480f5826c3419b46a641ac26eb1f256c457e08e931c"
     },
     {
      "file": "05-underground.png",
      "label": "Underground",
-     "contentSha256": "c916828fc163e91debd13080bef934dfb0a6b89d58ed0d22b3f277f844eadc4b"
+     "contentSha256": "2c28ce88ef33ee48cea4e59d0f0cfe587d7eab3bffce85aca000c6042476df1b"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/golems_aplenty/05",
    "seconds": 3.0,
-   "contentSha256": "17476566d5b3df24f777d9942dab14ad61617ed784fdfa7b3e1bcc4b4e3ba529",
+   "contentSha256": "6ea0e7deb5c7432b8a8757f5a585aa2d6d38d4667c51ca3f4fda4194bb069fb1",
    "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
   },
   {
@@ -216,7 +216,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Giant 252x252: 4 players, 2 levels",
-   "drawHash": "ef2ec17e9b64a9d7af6d0c1c53a91bfa3db06543d4a3d5b630fe58062f901373",
+   "drawHash": "3168be68235f3049dfbf697ee32315215640155c525ca7ce1ec6d2b849231256",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -245,7 +245,7 @@
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/golems_aplenty/06",
    "seconds": 3.0,
-   "contentSha256": "e9174f1456712aab325a12dbd6ea69abc04aeaec179fa1ec5df356494cc83f81",
+   "contentSha256": "e401d2449e7ed0f837e03a306ebdc7fca5d04ee0bccae6ebaf7489d55b3dd7eb",
    "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
   },
   {
@@ -258,7 +258,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Small 36x36: 4 players, 1 level",
-   "drawHash": "e2de837df91cf03eb521ccdfb14e2b1938720a283193507214ab4fd61a93dfcd",
+   "drawHash": "369cf9d943afd7167d81ac9581de092fa79613663e215a9dba5cc51c939ce302",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -275,13 +275,13 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "185e3a278aecb0ad00b9e44c422d6b7709703b204e886c854c7cbc389c4bf80b"
+     "contentSha256": "1b17a407d70f088dd1210f3771e0ce2650738afab4208c67b1dbfd16fa9ab125"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/golems_aplenty/07",
    "seconds": 3.0,
-   "contentSha256": "8e49671ca831ed001c5c999d5e7a990f816c9269eec5540318f691c6eb0c5dd0",
+   "contentSha256": "9ba0e8e10591759a22bbc45a501666779921fea500bdd76cd3214e94ebb1b6bc",
    "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
   },
   {
@@ -294,7 +294,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Small 36x36: 2 players, 2 levels",
-   "drawHash": "aec9a7b79b50ef2fa8adcecabc8c0d402fbaf392149149321df7b4391d61e2a4",
+   "drawHash": "fbed461fb40383ae1f6e5538f2b9738a7c980276afa44b389e90efd4db658105",
    "zones": 7,
    "lanes": 8,
    "portals": 1,
@@ -314,18 +314,18 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "f23177c265e9df1fe5484cf0174dd6ec396fe4aa92bb2f9ab92334468d5470c5"
+     "contentSha256": "daea77441c2ae16977f2e805398ecf8b99694dfbbe23dbc136f16e83d889ef6f"
     },
     {
      "file": "08-underground.png",
      "label": "Underground",
-     "contentSha256": "dab6ec2b410749758c83733a78ae575cd84fcd568c9829c2000a095d08f10752"
+     "contentSha256": "5edbe6d46e02a328c951e2d89fc571adb6b908a96551ec1674a9a54742c01f72"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/golems_aplenty/08",
    "seconds": 3.0,
-   "contentSha256": "387bc46b1e431245edc29d3c8deb09499b3f9649137fcdc308b7529c5d44cd41",
+   "contentSha256": "73bd9282a1b8bead97f8c80c693fd4cea082f839f7e2e190ae20539345731167",
    "legendSha256": "91baae352ab0174c17fe04d5f1fd7d12095db47877eb15c3dbc6ce96f8ca435b"
   },
   {
@@ -338,7 +338,7 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Golems Aplenty, Medium 72x72: 3 players, 1 level, Lakes water",
-   "drawHash": "d045610dd865e5820bc8733a0a6435b4ca3d5e60925c34f6f3d3607d6a2984b7",
+   "drawHash": "50db22e0007045414080ec3e73b8f24d915303a6953a4a900e7cd887843fb45f",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -357,13 +357,13 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "116b26ba0074c1d1a5b2243af9ea58e91d76c6224b52a0ccf832153bbea62da9"
+     "contentSha256": "1fb1ae0aa9bc987bd2cc8bdb39fbe1a8e0587de45c59c2bab3b4ddb2bc02705e"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/golems_aplenty/09",
    "seconds": 3.0,
-   "contentSha256": "7607767f6e3e001c1d5a3815bbc6962a52bea4b87563ba659453861e73722753",
+   "contentSha256": "65831d419f51c50154230f7c311d29854b792edae67fffdd5cd88ed73af8b805",
    "legendSha256": "4453330b9cde4cee6fa7f62e9e7d877690470450459baf2e7066987e223ab87b"
   },
   {
@@ -376,7 +376,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Large 108x108: 2 players, 1 level",
-   "drawHash": "8f09f8ac75d193f87ba8033d5a4da7d16df076b9adbfad666d1941e7ad225d75",
+   "drawHash": "fe943758ff03a4f8d9d356ae291dbcb22f997d7b3078c297ae8f3155b8ff6610",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -394,13 +394,13 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "b1fa6f469ea80520930099f317e0d187ec9d7e6ee49f852b9d2ef1d02edbe7b8"
+     "contentSha256": "5b4906346cca05c49cae5d4ada46ee4e8e742c1e785a9e58cf3c399b79f2c1d7"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/golems_aplenty/10",
    "seconds": 3.0,
-   "contentSha256": "458ebcf52e674d9422773cf95a1ee2e89925179012f24b92c2006bfa1cb5b7b4",
+   "contentSha256": "9a8bdd1910066e27af7464ae1d3ecf5f9c9120446870872041f87ca11cf18288",
    "legendSha256": "d2763627b735c7b0ff040c1e1938ee613b22b376398038a0937d432fc95ecdee"
   },
   {
@@ -413,7 +413,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Extra Large 144x144: 3 players, 2 levels",
-   "drawHash": "329e8646e5666141d17aaf8e37bf631ce368ce44e30f30dc7ac554a9ca41edf9",
+   "drawHash": "f27c6c9b89cd428767339923c6edf77411f76c9f17863dcf5e2f4d86f64ec342",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -443,7 +443,7 @@
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/golems_aplenty/11",
    "seconds": 3.0,
-   "contentSha256": "e07a6c0142eee38ec232a7421153126646c7d5264480c210f65a9cc28fb92dbd",
+   "contentSha256": "ca6efb1d9b66ffa36227818a58b0d5a9d25c2bacc31af78e7bb41aa8c6ca32c2",
    "legendSha256": "1824517037271ce040874b707818f092bf8428ba77728013b7e5f716da6a4839"
   },
   {
@@ -456,7 +456,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Golems Aplenty, Huge 180x180: 4 players, 1 level, Coastal water",
-   "drawHash": "00175f31e116948832841884a8614df38de92e5b23348ca668035bd7786a0957",
+   "drawHash": "f854b62f6e5115c3acac58d182c340677912396fd94b97f15487f9ded203e57e",
    "zones": 7,
    "lanes": 8,
    "portals": 2,
@@ -475,13 +475,13 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "694a8dd6c93ac69a489cc3495ae1ba0a69047af8940f637e23824a5d0c75c9f4"
+     "contentSha256": "0ab527a2800b3d0f0324b1a6f42383d43baa6939350f2737cda663c341fd7f4c"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/golems_aplenty/12",
    "seconds": 3.0,
-   "contentSha256": "77f7ee5e531c89b5385f329ffae5478df0aa8ddd8bcef7488515c09582c7ec03",
+   "contentSha256": "a61799f7a59cec8742940db77212a657df651999391c38ec5fb8cf043f782d4d",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -494,7 +494,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Giant 252x252: 2 players, 2 levels",
-   "drawHash": "af83b305c88dde4822b9fd139037dccc5222a818ebb06d8c067842408b2e9843",
+   "drawHash": "65c9ad06cd90b32089484266b91bb12386cc02207d0789632721ee1434f53c15",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -513,18 +513,18 @@
     {
      "file": "13-surface.png",
      "label": "Surface",
-     "contentSha256": "898d16a3aa37eaea2661c8948264081a00d4a244de0cd0880b5b50f29afc7952"
+     "contentSha256": "8a578374c6f52214a973f6818b45aafffbab9198558cb2c999bc37929026c3f3"
     },
     {
      "file": "13-underground.png",
      "label": "Underground",
-     "contentSha256": "cac4fc48e7cfd54939f9d6d5be68afbfc52535adba8860c9755c46caea1cf4cd"
+     "contentSha256": "751542518feb65a7948f1da800a496d7631b7726bbd5e78b631172a6a224978b"
     }
    ],
    "legendFile": "13-legend.png",
    "path": "mapgen/preview/golems_aplenty/13",
    "seconds": 3.0,
-   "contentSha256": "027b2a82d0368cc7ebdd842856bb75a32e8178f5ef07f7e9f8bb0f8d080f4050",
+   "contentSha256": "bea7289394e5a9b45ac632d4bd70fb1b521fae3c8b1e144f9e33fc35645f8753",
    "legendSha256": "1824517037271ce040874b707818f092bf8428ba77728013b7e5f716da6a4839"
   },
   {
@@ -537,7 +537,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Medium 72x72: 4 players, 2 levels",
-   "drawHash": "d9695fbdf7d7734cad16861cbc5b274bbf7ae5ddc573215c440234e4d388af65",
+   "drawHash": "44a26506dbc4f6e1269e539d8665da3ff5436371fa7db98179132b9f5adc8f9f",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -555,18 +555,18 @@
     {
      "file": "14-surface.png",
      "label": "Surface",
-     "contentSha256": "5fd9795af4a8547e25812efa481e62ae20ac3fe9365671b9d8ccacb088fc8a7b"
+     "contentSha256": "2fd63a058bbcc48805adfeef62f2f34b757df50c5609415927b9080f7951654f"
     },
     {
      "file": "14-underground.png",
      "label": "Underground",
-     "contentSha256": "a78a58f3dd3e909ee085a7c937b19ee498563b22d95090495b0aca642a1e1eff"
+     "contentSha256": "6451e2939d0f2bf7f6565a221e21d0ccafb875e3d7f9fd30263bc697853b5b09"
     }
    ],
    "legendFile": "14-legend.png",
    "path": "mapgen/preview/golems_aplenty/14",
    "seconds": 3.0,
-   "contentSha256": "033e0664eba66dad15cafabe06aac2602d0869756279cb2f52186a94114224f9",
+   "contentSha256": "cdd758de2f49df66bba386e256cdcb5ec2844352dd02eba3043ef6fcd462feec",
    "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
   }
  ],

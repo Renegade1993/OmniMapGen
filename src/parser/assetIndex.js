@@ -242,6 +242,7 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 	const index = {
 		terrains: new Map(),   // shortId -> {name, moveCost, types[]}
 		rivers: new Map(),     // identifier -> shortIdentifier
+		riverDelta: new Map(), // shortIdentifier -> the stem of its delta's pictures
 		objects: new Map(),    // scopedId -> {type, subtype, handler, aiValue, templates[]}
 		creatures: new Map(),
 		artifacts: new Map(),
@@ -319,8 +320,11 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 			// rivers: shortIdentifier + tilesFilename, and no `tiles` field,
 			// which is what separates them from terrain
 			if (val.shortIdentifier && val.tilesFilename !== undefined
-				&& val.tiles === undefined && val.moveCost === undefined)
+				&& val.tiles === undefined && val.moveCost === undefined) {
 				index.rivers.set(key, val.shortIdentifier);
+				// the picture of its mouth at the sea (rivers.json "delta": clrdelt, icedelt ...; biome/riverdelta.js, S060); a kind without one never ends at the sea
+				if (val.delta) index.riverDelta.set(val.shortIdentifier, String(val.delta).toLowerCase());
+			}
 			// Object groups. A group with its own handler defines a type
 			// ("creatureBank": { "handler": "bank", "types": {...} }); a mod
 			// extends an existing type with types alone and inherits its
@@ -472,6 +476,8 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 					advMin: pick(amt.min, prev && prev.advMin),
 					advMax: pick(amt.max, prev && prev.advMax),
 					special: pick(val.special, prev && prev.special),
+					// two hexes wide in battle ("doubleWide"): a guard of one keeps off a one-tile doorway (guardCreatures.js, S586)
+					doubleWide: pick(typeof val.doubleWide === 'boolean' ? val.doubleWide : undefined, prev && prev.doubleWide),
 					// left out of the engine's random rolls (GameRandomizer.cpp)
 					noRandom: pick(val.excludeFromRandomization, prev && prev.noRandom),
 					scope: (prev && prev.scope) || scope,
@@ -574,7 +580,13 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 					// OBJECTS.TXT (object 5); a mod's own art, when it names one
 					...(category === 'artifacts' && typeof val.index === 'number' ? { h3Index: val.index } : {}),
 					...(category === 'artifacts' && val.graphics && typeof val.graphics.map === 'string'
-						? { mapArt: val.graphics.map } : {}) });
+						? { mapArt: val.graphics.map } : {}),
+					// its class, whether a hero can wear it and what it is put together from (CArtHandler.cpp loadClass, loadSlots,
+					// loadComponents), for the artifacts a seer's hut may ask for (questArtifacts.js)
+					...(category === 'artifacts' && typeof val.class === 'string' ? { cls: val.class.toLowerCase() } : {}),
+					...(category === 'artifacts' && val.slot && val.slot.length ? { worn: ![].concat(val.type || []).some(t => t !== 'HERO') } : {}),
+					...(category === 'artifacts' && Array.isArray(val.components)
+						? { components: val.components.flatMap(c => (String(c).includes(':') ? [String(c)] : [`${scope}:${c}`, `core:${c}`])) } : {}) });
 			}
 		}
 	};

@@ -1,0 +1,211 @@
+{
+	"_about": "The plain default of every lever in the published versions, oldest first. Made by tools/stored_defaults.js from the version tags; read by the generator (src/main/leverStates.js) and by the lobby.",
+	"settingsVersion": 2,
+	"versions": [
+		"0.1.0",
+		"0.2.0",
+		"0.2.1",
+		"0.2.2",
+		"0.2.3",
+		"0.3.0-beta.1",
+		"0.3.0-beta.2",
+		"0.3.9",
+		"0.3.10",
+		"0.3.11",
+		"0.3.12",
+		"0.3.13",
+		"0.3.20",
+		"0.3.21",
+		"0.3.22",
+		"0.3.23",
+		"0.3.24",
+		"0.3.25",
+		"0.3.26",
+		"0.3.27",
+		"0.3.28",
+		"0.3.29",
+		"0.3.30",
+		"0.3.31",
+		"0.3.32",
+		"0.3.33",
+		"0.3.34",
+		"0.3.35",
+		"0.3.36",
+		"0.3.37",
+		"0.3.38"
+	],
+	"params": {
+		"artifactDensity": [
+			0.006
+		],
+		"artifactRichness": [
+			0.5
+		],
+		"biomeWobble": [
+			0.6
+		],
+		"bonusDensity": [
+			1
+		],
+		"borderSolidity": [
+			1
+		],
+		"chokeGuardRatio": [
+			0.7
+		],
+		"decorDensity": [
+			1
+		],
+		"dragonIslandLayout": [
+			0
+		],
+		"dwellingDensity": [
+			1
+		],
+		"guardBottlenecks": [
+			1
+		],
+		"guardDensity": [
+			1
+		],
+		"guardDistance": [
+			0
+		],
+		"guardDwellings": [
+			1
+		],
+		"guardGradient": [
+			0
+		],
+		"guardMines": [
+			1
+		],
+		"guardPortals": [
+			2
+		],
+		"guardShare": [
+			1
+		],
+		"guardTreasure": [
+			1
+		],
+		"highLootRatio": [
+			0.15,
+			0.25
+		],
+		"interconnectPortal": [
+			0.2
+		],
+		"interconnectivity": [
+			0.6
+		],
+		"islandShape": [
+			1
+		],
+		"layoutFamily": [
+			0
+		],
+		"lootGuardWeight": [
+			1
+		],
+		"lowLootRatio": [
+			0.25
+		],
+		"mineDensity": [
+			1
+		],
+		"mineGuardWeight": [
+			1
+		],
+		"mirrorLevels": [
+			0
+		],
+		"monsterStrength": [
+			0
+		],
+		"objectGuardShare": [
+			0.75
+		],
+		"openPathNoRoad": [
+			0.55
+		],
+		"openPathRoad": [
+			0.26
+		],
+		"pickupDensity": [
+			1
+		],
+		"resourceDensity": [
+			1
+		],
+		"richPlacement": [
+			0
+		],
+		"riverAmount": [
+			1
+		],
+		"roadNetwork": [
+			1
+		],
+		"roadType": [
+			2
+		],
+		"specialDensity": [
+			1
+		],
+		"specialMode": [
+			0
+		],
+		"stackScale": [
+			1
+		],
+		"startZoneShare": [
+			0.5
+		],
+		"starterMines": [
+			1
+		],
+		"subterraneanGateRatio": [
+			1
+		],
+		"subterraneanNarrow": [
+			0.6
+		],
+		"subterraneanOpen": [
+			0.57
+		],
+		"teams": [
+			1
+		],
+		"townRatio": [
+			0.1
+		],
+		"undergroundStarts": [
+			4
+		],
+		"waterAccess": [
+			2
+		],
+		"waterBuildings": [
+			1
+		],
+		"waterCoverage": [
+			0
+		],
+		"waterShape": [
+			8
+		],
+		"waterTreasure": [
+			1
+		],
+		"zoneCap": [
+			300
+		],
+		"zoneCells": [
+			400
+		],
+		"zoneSizeVariety": [
+			0
+		]
+	}
+}

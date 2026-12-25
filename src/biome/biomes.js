@@ -104,6 +104,8 @@ const BIOME_DEFAULTS = {
 	resourceDensity: 1.0,
 	pickupDensity: 1.0,
 	starterMines: true,
+	// Obelisks and Grail (K, 2026-11-03): 0 as the template places them, 1 on any map, 2 none (and no Grail); applied after placement (generate.js)
+	obelisks: 0,
 	dwellingDensity: 1.0,
 	guardDensity: 1.0,
 	bonusDensity: 1.0,
@@ -205,6 +207,19 @@ function rimModeOf(p) {
 function rimLobeScale(p) {
 	const s = p && Number.isFinite(p.borderSolidity) ? p.borderSolidity : 1;
 	return Math.max(0, Math.min(1, (s - 0.5) / 0.5));
+}
+/**
+ * S442 (K: Classic modelled on the originals; the lead: the lever's three ends map to the originals' blocked share of land, None 0.53 (10th percentile), Band 0.66 (median), Solid 0.72 (90th)): how much
+ * blocking mass a free-layout map carries, from Border solidity. decor multiplies the Scenery slider's reach inside a zone (plan.js rimBlockD), rim multiplies the corpus shares of the rim lobes
+ * (rimfill.js). A template map is unchanged. VMAPGEN_MASS_DECOR and VMAPGEN_MASS_RIM set the factors by hand (calibration), VMAPGEN_MASS=0 gives the earlier maps.
+ */
+function massOf(p) {
+	if (p && p.zonePlan) return { decor: 1, rim: 1, interior: 0 };
+	if (process.env.VMAPGEN_MASS_DECOR || process.env.VMAPGEN_MASS_RIM || process.env.VMAPGEN_MASS_INT) return { decor: Number(process.env.VMAPGEN_MASS_DECOR) || 1, rim: Number(process.env.VMAPGEN_MASS_RIM) || 1, interior: Number(process.env.VMAPGEN_MASS_INT) || 0 };
+	// Border solidity from 0.5 (Band) to 1 (Solid) grows the interior row from none to 0.95 of the ground six or more tiles from a zone line (rimfill.js), after every object is placed, so no object loses its room
+	const s = p && Number.isFinite(p.borderSolidity) ? p.borderSolidity : 1;
+	const interior = process.env.VMAPGEN_MASS === '0' ? 0 : 0.95 * Math.max(0, Math.min(1, (s - 0.5) / 0.5));
+	return { decor: 1, rim: 1, interior };
 }
 /** No border scenery at all: zone lines are terrain changes only. */
 function bordersOff(p) {
@@ -428,8 +443,23 @@ function partitionBiomes(W, H, playerStarts, targetCount, rng, params, water = n
 	// above 0, so a map at 0 is as before. VMAPGEN_ZONE_VARIETY=0 off.
 	const variety = process.env.VMAPGEN_ZONE_VARIETY === '0' ? 0 : Math.min(1, Math.max(0, Number(p.zoneSizeVariety) || 0));
 	const weight = seeds.map(s => (variety > 0 && !s.player ? Math.exp(1.5 * variety * (2 * rng() - 1)) : 1));
+	// A start's zone is grown round its town (S042, the lead 2026-12-21): the ground within `room` tiles of the town's middle is its own, whatever the weights and
+	// the warp make of it, and the balancing below sizes the zone round that. A start inland had its zone's line at the town's wall on one town in four
+	// (Classic 72x72 eight players, two tiles or fewer from the town's middle; the originals' towns stand a median 9 tiles from the next terrain). The room is
+	// 0.6 of the half width of the area a start is owed, 3 to 8 tiles; between two starts the nearer town has the tile. The town's anchor is the right end of its
+	// mask, so its middle is two tiles left and one up. VMAPGEN_START_ROOM=0 off.
+	const core = new Int16Array(W * H).fill(-1);
+	if (startCells > 0 && process.env.VMAPGEN_START_ROOM !== '0') {
+		const room = Math.max(3, Math.min(8, Math.round(0.6 * Math.sqrt(startCells) / 2))) + 0.5;
+		for (let c = 0; c < W * H; c++) {
+			if (water && water[c]) continue;
+			let bd = room;
+			for (let i = 0; i < playerStarts.length; i++) { const d = Math.hypot(c % W - (seeds[i].x - 2), ((c / W) | 0) - (seeds[i].y - 1)); if (d < bd) { bd = d; core[c] = i; } }
+		}
+	}
 	const assign = () => {
 		for (let c = 0; c < W * H; c++) {
+			if (core[c] >= 0) { zone[c] = core[c]; continue; }
 			let best = -1, bd = Infinity;
 			for (let i = 0; i < seeds.length; i++) {
 				const d = field[i][c] / weight[i];
@@ -654,8 +684,8 @@ function partitionSeeded(W, H, seeds, weights, rng, params) {
 	const zone = new Int16Array(W * H).fill(-1);
 	const wfl = wobbleFloor();
 	// Domain warp: each tile's position is pushed by a two-scale noise field before the distances are compared, so the
-	// borders wander and zones take uneven outlines. Without it every zone was a straight-sided polygon (K, 2026-10-01:
-	// "every single overworld biome is a fucking pentagon"; mapsight shape: zone ragged 1.00 against the engine's
+	// borders wander and zones take uneven outlines. Without it every zone was a straight-sided polygon (K, 2026-10-01,
+	// on overworld biomes that were all pentagons; mapsight shape: zone ragged 1.00 against the engine's
 	// 1.07 to 1.17). VMAPGEN_ZONE_WARP=0 turns it off; the number scales its strength (default 1).
 	// The Border wobble slider scales it too (it read the same at 0, 0.6 and 1.5 on templates: the warp is most of what bends a
 	// border, and "0 gives straight lines"): 1x at the default 0.6, none at 0, up to 2x at 1.2 and over.
@@ -1170,42 +1200,126 @@ function assignConnections(edges, params, rng, zoneCount) {
 }
 
 /**
- * A start's zone that borders only other starts' zones (the cut enclosed it: a 5-player seed 13 at 108, green's zone met only blue's)
- * is given a neighbour that is no start: a corridor of a bordering start zone's cells, five wide, from the enclosed zone to the
- * nearest zone that is no start, goes to that zone. A corridor that would split the zone it comes from, or take its seed, is not
- * used. Mutates zone. Free layouts only (plan.js). VMAPGEN_ENCLOSED_START=0 off.
+ * The middle of a level, as startExits and openEnclosedStarts both mean it: the zone of the land cell nearest the map's centre that is no
+ * start's and touches another zone (`bordered`), or -1 (the seed nearest the centre picked a zone whose land lay off to one side on 5 of 12
+ * seeds at K's 108 settings).
+ */
+function middleBiome(zone, W, H, water, bordered, isStart) {
+	let mid = -1, bd = Infinity;
+	for (let c = 0; c < W * H; c++) {
+		const z = zone[c];
+		if (z < 0 || (water && water[c]) || isStart(z) || !bordered.has(z)) continue;
+		const d = ((c % W) + 0.5 - W / 2) ** 2 + (((c / W) | 0) + 0.5 - H / 2) ** 2;
+		if (d < bd) { bd = d; mid = z; }
+	}
+	return mid;
+}
+
+/**
+ * No start is shut in by the other starts' zones (K, S638: "I swore the only path through to the rest of the map was through another player's
+ * area"). A start is shut in when it cannot get from its zone to the middle (middleBiome) over the borders that exist without entering another
+ * start's zone. Its pocket is its zone and the zones it does reach, dead ends all. A corridor of a neighbouring start's cells, five wide, from
+ * anywhere along the pocket to a zone that itself reaches the middle, then goes to that zone, so a border is there for startExits to open.
+ *   - Every neighbouring start's zone is tried, by its shortest corridor and by one along its edge; the one with the most ground left gives it.
+ *   - A corridor keeps clear of that start's town (7 tiles, 4 where there is no room), never takes its seed, and never leaves
+ *     its zone in two: ground it cuts off from the town goes with it.
+ *   - The starts are gone through again while one was let out: a corridor may be what the next start needs.
+ *   - A start no single zone's corridor can let out is returned in `left`; the caller logs it with the seed.
+ * Until 2026-12-21 a start counted as enclosed only when all its neighbours were starts, so one small dead-end zone beside it hid it (13 of 96
+ * starts at 72x72 with eight players, S042). Mutates zone; a level with no start shut in is untouched. Free layouts only (plan.js).
+ * VMAPGEN_ENCLOSED_START=0 off.
  */
 function openEnclosedStarts(zone, W, H, seeds, water) {
 	const isStart = i => !!(seeds[i] && seeds[i].player);
 	const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N = W * H;
 	const land = c => !(water && water[c]);
 	const around = (c, f) => { const x = c % W, y = (c / W) | 0; for (const [dx, dy] of N4) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) f(v * W + u); } };
-	const res = { moved: 0, left: 0, cells: 0 };
-	for (let a = 0; a < seeds.length; a++) {
-		if (!isStart(a)) continue;
-		const nb = new Set();
-		for (let c = 0; c < N; c++) if (zone[c] === a && land(c)) around(c, n => { if (land(n) && zone[n] >= 0 && zone[n] !== a) nb.add(zone[n]); });
-		if (!nb.size || [...nb].some(z => !isStart(z))) continue;
-		let done = false;
-		for (const b of nb) {
-			const prev = new Int32Array(N).fill(-2), q = [];
-			for (let c = 0; c < N; c++) if (zone[c] === b && land(c)) { let t = false; around(c, n => { if (zone[n] === a) t = true; }); if (t) { prev[c] = -1; q.push(c); } }
-			let end = -1, target = -1;
-			for (let h = 0; h < q.length && end < 0; h++) { const c = q[h]; around(c, n => { if (end < 0 && land(n) && zone[n] >= 0 && !isStart(zone[n])) { end = c; target = zone[n]; } }); if (end >= 0) break; around(c, n => { if (prev[n] === -2 && zone[n] === b && land(n)) { prev[n] = c; q.push(n); } }); }
-			if (end < 0) continue;
-			const path = []; for (let c = end; c >= 0; c = prev[c]) path.push(c);
-			const take = new Set();
-			for (const c of path) { take.add(c); const x = c % W, y = (c / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H && zone[v * W + u] === b && land(v * W + u)) take.add(v * W + u); } }
-			const seedCell = seeds[b] ? Math.round(seeds[b].y) * W + Math.round(seeds[b].x) : -1;
-			if (take.has(seedCell)) continue;
-			for (const c of take) zone[c] = target;
-			// the zone it came from must stay in one piece
-			let first = -1, total = 0; for (let c = 0; c < N; c++) if (zone[c] === b && land(c)) { total++; if (first < 0) first = c; }
-			let seen = 0; if (first >= 0) { const vis = new Uint8Array(N), st = [first]; vis[first] = 1; while (st.length) { const c = st.pop(); seen++; around(c, n => { if (!vis[n] && zone[n] === b && land(n)) { vis[n] = 1; st.push(n); } }); } }
-			if (!total || seen !== total) { for (const c of take) zone[c] = b; continue; }
-			res.moved++; res.cells += take.size; done = true; break;
+	const res = { cut: 0, moved: 0, cells: 0, moves: [], left: [] };
+	const starts = seeds.map((_, i) => i).filter(isStart);
+	// the borders as they stand now, and what is reached from a zone without entering a start's
+	const survey = () => {
+		const adj = new Map();
+		for (const e of biomeEdges(zone, W, H, seeds.length, water)) {
+			if (e.a < 0 || e.b < 0) continue;
+			if (!adj.has(e.a)) adj.set(e.a, []);
+			if (!adj.has(e.b)) adj.set(e.b, []);
+			adj.get(e.a).push(e.b); adj.get(e.b).push(e.a);
 		}
-		if (!done) res.left++;
+		const reach = from => { const seen = new Set([from]), q = [from]; for (let h = 0; h < q.length; h++) for (const n of adj.get(q[h]) || []) if (!seen.has(n) && !isStart(n)) { seen.add(n); q.push(n); } return seen; };
+		const mid = middleBiome(zone, W, H, water, new Set(adj.keys()), isStart);
+		return { adj, reach, mid, open: mid < 0 ? new Set() : reach(mid) };
+	};
+	/** The land of b joined to its seed (its nearest cell of the zone where the seed itself is not the zone's). */
+	const body = b => {
+		const sx = seeds[b].x, sy = seeds[b].y; let from = -1, bd = Infinity;
+		for (let c = 0; c < N; c++) if (zone[c] === b && land(c)) { const d = (c % W - sx) ** 2 + (((c / W) | 0) - sy) ** 2; if (d < bd) { bd = d; from = c; } }
+		const seen = new Set();
+		if (from >= 0) { seen.add(from); for (const st = [from]; st.length;) around(st.pop(), m => { if (!seen.has(m) && zone[m] === b && land(m)) { seen.add(m); st.push(m); } }); }
+		return seen;
+	};
+	/**
+	 * A corridor through start zone b from the pocket to an open zone, its middle line `clear` tiles from b's seed; null when none may be cut. `hug`: a step
+	 * away from the zone's own edge costs four, so the corridor runs along the edge and leaves the rest whole. Ground it cuts off from the town goes with it.
+	 */
+	const corridor = (b, pocket, open, clear, hug) => {
+		const sx = Math.round(seeds[b].x), sy = Math.round(seeds[b].y), seedCell = sy * W + sx;
+		const free = c => zone[c] === b && land(c) && Math.hypot(c % W - sx, ((c / W) | 0) - sy) >= clear;
+		// the edge: the map's, or a zone's that is neither the pocket's nor open, within the corridor's half width
+		const step = c => {
+			if (!hug) return 1;
+			const x = c % W, y = (c / W) | 0;
+			for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= W || v >= H) return 1; const z = zone[v * W + u]; if (z !== b && !pocket.has(z) && !open.has(z)) return 1; }
+			return 4;
+		};
+		const prev = new Int32Array(N).fill(-2), cost = new Int32Array(N).fill(1e9), lanes = [[]];
+		const push = (c, d, from) => { if (d >= cost[c]) return; cost[c] = d; prev[c] = from; while (lanes.length <= d) lanes.push([]); lanes[d].push(c); };
+		for (let c = 0; c < N; c++) if (free(c)) { let t = false; around(c, n => { if (land(n) && pocket.has(zone[n])) t = true; }); if (t) push(c, step(c), -1); }
+		let end = -1, target = -1;
+		for (let d = 0; d < lanes.length && end < 0; d++)
+			for (let h = 0; h < lanes[d].length && end < 0; h++) {
+				const c = lanes[d][h];
+				if (cost[c] !== d) continue;
+				around(c, n => { if (end < 0 && land(n) && open.has(zone[n])) { end = c; target = zone[n]; } });
+				if (end < 0) around(c, n => { if (free(n)) push(n, d + step(n), c); });
+			}
+		if (end < 0) return null;
+		const take = new Set();
+		for (let c = end; c >= 0; c = prev[c]) {
+			const x = c % W, y = (c / W) | 0;
+			for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H && zone[v * W + u] === b && land(v * W + u)) take.add(v * W + u); }
+		}
+		if (take.has(seedCell)) return null;
+		const before = body(b);
+		for (const c of take) zone[c] = target;
+		const after = body(b);
+		for (const c of take) zone[c] = b;
+		for (const c of before) if (!after.has(c)) take.add(c);
+		return !after.size || !take.size ? null : { b, target, take, had: before.size, left: after.size };
+	};
+	for (let again = true, first = true; again; first = false) {
+		again = false;
+		res.left = [];
+		for (const s of starts) {
+			const { adj, reach, mid, open } = survey();
+			if (mid < 0 || !adj.has(s)) continue;
+			const pocket = reach(s);
+			if (pocket.has(mid)) continue;
+			if (first) res.cut++;
+			const by = new Set([...pocket].flatMap(z => adj.get(z) || []).filter(z => isStart(z) && z !== s));
+			let best = null;
+			for (const b of by) {
+				const options = clear => [false, true].map(hug => corridor(b, pocket, open, clear, hug)).filter(Boolean);
+				for (const clear of [7, 4]) {
+					const list = options(clear);
+					for (const c of list) if (!best || c.left > best.left) best = c;
+					if (list.length) break;
+				}
+			}
+			if (!best) { res.left.push(s); continue; }
+			for (const c of best.take) zone[c] = best.target;
+			res.moved++; res.cells += best.take.size; again = true;
+			res.moves.push({ start: s, from: best.b, to: best.target, cells: best.take.size, had: best.had });
+		}
 	}
 	return res;
 }
@@ -1235,18 +1349,8 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 	const starts = [...bordered].filter(isStart);
 	const others = [...bordered].filter(i => !isStart(i));
 	if (!starts.length || !others.length || !W) return;
-	// the middle: the biome of the land cell nearest the map's centre that is no start's (the seed nearest the centre picked a biome
-	// whose land lay off to one side on 5 of 12 seeds at K's 108 settings); the seed nearest the centre when there is no zone grid
-	let mid = -1;
-	if (ctx.zone) {
-		let bd = Infinity;
-		for (let c = 0; c < W * H; c++) {
-			const z = ctx.zone[c];
-			if (z < 0 || (ctx.water && ctx.water[c]) || isStart(z) || !bordered.has(z)) continue;
-			const d = ((c % W) + 0.5 - W / 2) ** 2 + (((c / W) | 0) + 0.5 - H / 2) ** 2;
-			if (d < bd) { bd = d; mid = z; }
-		}
-	}
+	// the middle (middleBiome); the seed nearest the centre when there is no zone grid
+	let mid = ctx.zone ? middleBiome(ctx.zone, W, H, ctx.water, bordered, isStart) : -1;
 	if (mid < 0) {
 		const d2 = i => (seeds[i].x - W / 2) ** 2 + (seeds[i].y - H / 2) ** 2;
 		mid = others.reduce((b, i) => (d2(i) < d2(b) ? i : b), others[0]);
@@ -1372,6 +1476,27 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 			}
 		}
 	}
+	// 3c. every start reaches half of the ground that is no start's without another start's biome (K, S638: "I swore the only path through to the rest of the
+	// map was through another player's area"; the lead, 2026-12-21). A way to the middle alone left the large biomes behind the other starts: Classic 72x72
+	// six players seed 4, three of nine neutral biomes opened to other starts only. For a start under half, the widest shut border between the neutral
+	// ground it reaches and the neutral ground it does not is opened as a road, and the next, until it holds; then a border of its own biome. Never a border
+	// of another start's. VMAPGEN_START_HALF=0 off
+	if (ctx.zone && process.env.VMAPGEN_START_HALF !== '0') {
+		const ground = new Map(others.map(i => [i, 0]));
+		for (let c = 0; c < W * H; c++) if (ground.has(ctx.zone[c]) && !(ctx.water && ctx.water[c])) ground.set(ctx.zone[c], ground.get(ctx.zone[c]) + 1);
+		const all = [...ground.values()].reduce((a, b) => a + b, 0);
+		for (const s of starts) {
+			for (let round = 0; round < others.length; round++) {
+				const got = [...reach(s, links(false), n => isStart(n) && n !== s)].filter(n => ground.has(n)), mine = new Set(got);
+				const share = got.reduce((a, n) => a + ground.get(n), 0) / Math.max(1, all);
+				if (share >= 0.5) break;
+				const beyond = new Set(others.filter(n => !mine.has(n)));
+				const e = widest(mine, beyond) || widest(new Set([s]), beyond);
+				if (!e) { opened.push(`start ${s} LEFT at ${Math.round(100 * share)} percent of the neutral ground`); break; }
+				open(e.a, e.b, `start ${s} reached ${Math.round(100 * share)} percent of the neutral ground`);
+			}
+		}
+	}
 	// 4. portals that are no shortcut, or loop inside one start's pocket
 	const pocketOf = new Map();
 	for (const s of starts) {
@@ -1442,11 +1567,14 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
  * zone is an end of a pair. The pair goes to `pairs` as the family's own pairs do (plan.js bridges it, ensureConnected counts it as joined).
  * VMAPGEN_FAR_PORTALS=0 off. Returns a log line.
  */
+// a portal end is far when it stands a quarter of the map's side or more from the other, in a straight line (S189)
+const PORTAL_FAR = 0.25;
+const portalShare = (a, b, W, H) => Math.hypot(a.x - b.x, a.y - b.y) / ((W + H) / 2);
+
 function farPortals(out, edges, seeds, pairs, ctx, isStart, rng, params) {
 	const W = ctx.W || 0, H = ctx.H || 0;
 	if (!W || !H || !seeds.length) return '';
 	const key = (a, b) => Math.min(a, b) * 100000 + Math.max(a, b);
-	const side = (W + H) / 2, FAR = 0.25;
 	const p = { ...BIOME_DEFAULTS, ...params };
 	const noRoad = p.openPathNoRoad / ((p.openPathNoRoad + p.openPathRoad) || 1);
 	const touch = new Map();
@@ -1479,8 +1607,8 @@ function farPortals(out, edges, seeds, pairs, ctx, isStart, rng, params) {
 		const far = [], near = [];
 		for (let z = 0; z < seeds.length; z++) {
 			if (z === A || !usable(z) || (touch.get(A) && touch.get(A).has(z)) || paired(A, z)) continue;
-			const f = Math.hypot(seeds[z].x - seeds[A].x, seeds[z].y - seeds[A].y) / side;
-			(f >= FAR ? far : near).push([z, f]);
+			const f = portalShare(seeds[z], seeds[A], W, H);
+			(f >= PORTAL_FAR ? far : near).push([z, f]);
 		}
 		let pool = far;
 		if (!pool.length) pool = near.sort((u, v) => v[1] - u[1]).slice(0, 3);
@@ -1615,7 +1743,9 @@ function familyConnections(family, edges, seedCount, params, rng, ctx = {}) {
 	if (family === 2) {
 		const loops = Math.max(1, Math.round(seedCount / 5));
 		for (let k = 0; k < loops; k++) {
-			let best = null, bd = 2;
+			// the farthest pair first; on a small cut with one large biome in the middle every border left joins two biomes of one step
+			// apart round it, and one of those is taken rather than none, else Sparse mesh is Tree (S484, 48x48 four players seed 1)
+			let best = null, bd = 1;
 			for (const e of edges) {
 				if (chosen.has(key(e))) continue;
 				const d = hops(e.a, e.b);
@@ -1713,8 +1843,8 @@ function ensureConnected(edges, connections, seedCount, params, rng, joined = []
 	return opened;
 }
 
-module.exports = { startExits, farPortals, openEnclosedStarts, BIOME_CLASS, BIOME_DEFAULTS, partitionBiomes, partitionSeeded, wobbleWaves,
+module.exports = { startExits, farPortals, portalShare, PORTAL_FAR, openEnclosedStarts, middleBiome, BIOME_CLASS, BIOME_DEFAULTS, partitionBiomes, partitionSeeded, wobbleWaves,
 	layoutZoneSeeds, symmetricEigen, spectralCoords, fitSimilarity, assignClasses, zoneDistances, physZoneDistances,
 	biomeEdges, assignConnections, familyConnections, ensureConnected, valueNoise, zonesWhole,
-	rimModeOf, rimLobeScale, bordersOff, nearestLand,
+	rimModeOf, rimLobeScale, bordersOff, nearestLand, massOf,
 	REF_ZONES, portalGateScale, portalScale, MAX_START_SHARE, startOfOwner };

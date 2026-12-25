@@ -37,6 +37,7 @@
 
 const THEMES = require('./guardThemes.json');
 const CORE_VALUES = require('./creature_values.json');
+const CORE_WIDE = new Set(require('./creature_wide.json').names);
 const { OBJECT_TEMPLATES } = require('../stitch/zones');
 const { blockingCells, visitableCells } = require('./content');
 
@@ -90,7 +91,7 @@ function creatureRegistry(creatures, useMods) {
 		for (const [name, c] of Object.entries(CORE_VALUES))
 			reg.set(name, { id: name, name, scope: 'core', level: c.level, aiValue: c.aiValue,
 				advMin: c.advMin, advMax: c.advMax, faction: c.faction, special: !!c.special,
-				index: c.index });
+				index: c.index, doubleWide: CORE_WIDE.has(name) });
 		return reg;
 	}
 	const either = (v, old) => (v !== undefined ? v : old);
@@ -106,6 +107,7 @@ function creatureRegistry(creatures, useMods) {
 			faction: either(c.faction, core.faction),
 			special: !!either(c.special, core.special), noRandom: !!c.noRandom,
 			index: either(c.index, core.index),
+				doubleWide: c.doubleWide !== undefined ? !!c.doubleWide : (scope === 'core' && CORE_WIDE.has(name)),
 			map: c.map, mapMask: c.mapMask, mapScope: c.mapScope });
 	}
 	return reg;
@@ -286,7 +288,7 @@ function concretizeGuards(objects, picked, { registry, h3, useMods, W = Infinity
 	const covered = coverTest(objects);
 	const fig = figureTest(figure), figOk = fig.ok;
 	const mods = new Set();
-	let placed = 0, kept = 0, swapped = 0, coveredLeft = 0, figSwapped = 0, figLeft = 0;
+	let placed = 0, kept = 0, swapped = 0, coveredLeft = 0, figSwapped = 0, figLeft = 0, wideSwapped = 0, wideLeft = 0;
 	for (const o of objects) {
 		const id = picked.get(o);
 		if (!id || !PLACEHOLDER.test(o.type)) continue;
@@ -297,10 +299,13 @@ function concretizeGuards(objects, picked, { registry, h3, useMods, W = Infinity
 		// another creature of its level whose picture is clear, of its faction where one is (HotA restyles a whole faction three wide, so mostly
 		// another's), nearest in value, at the same strength
 		const underCrater = covered(o, look), badFigure = !figOk(o, look);
-		if (underCrater || badFigure) {
+		// S586 (K, 2026-11-28: "no wide creature on a narrow one"): a doorway's guard on a way one tile wide is never a creature two hexes wide in battle:
+		// another creature of its level, own faction first, nearest in value, at the same strength (its amount scaled by the values)
+		const needNarrow = !!(o.doorway && figure && typeof figure.narrow === 'function' && figure.narrow(o)), wideBad = needNarrow && !!rec.doubleWide;
+		if (underCrater || badFigure || wideBad) {
 			// from the creatures the guard's zone allows when the caller says (poolAt: the zone's guard pool), else every creature
 			const allowed = poolAt ? new Set(poolAt(o).map(c => c.id)) : null;
-			const pool = [...registry.values()].filter(c => c !== rec && !c.special && !c.noRandom && c.level === rec.level && c.aiValue > 0 && (!allowed || allowed.has(c.id)))
+			const pool = [...registry.values()].filter(c => c !== rec && !c.special && !c.noRandom && c.level === rec.level && c.aiValue > 0 && (!allowed || allowed.has(c.id)) && !(needNarrow && c.doubleWide))
 				.map(c => ({ c, look: lookOf(c.id) })).filter(a => a.look && anchorFits(o, a.look.shift, W, H));
 			let alt = pool.filter(a => !covered(o, a.look) && figOk(o, a.look));
 			// no look clear of both: a figure out of the water outranks a picture under a crater
@@ -312,15 +317,16 @@ function concretizeGuards(objects, picked, { registry, h3, useMods, W = Infinity
 				const a = (own.length ? own : alt).reduce((x, y) => (Math.abs(y.c.aiValue - rec.aiValue) < Math.abs(x.c.aiValue - rec.aiValue) ? y : x));
 				if (amount && rec.aiValue > 0) amount = Math.max(1, Math.round(amount * rec.aiValue / a.c.aiValue));
 				rec = a.c; look = a.look;
-				if (badFigure) figSwapped++; else swapped++;
-			} else if (badFigure) figLeft++;
+				if (wideBad && !badFigure && !underCrater) wideSwapped++; else if (badFigure) figSwapped++; else swapped++;
+			} else if (wideBad && !badFigure && !underCrater) wideLeft++;
+			else if (badFigure) figLeft++;
 			else coveredLeft++;
 		}
 		becomeCreature(o, rec.name, look, amount);
 		for (const m of look.mods) mods.add(m);
 		placed++;
 	}
-	return { placed, kept, mods, swapped, coveredLeft, figSwapped, figLeft, figUnread: fig.unread };
+	return { placed, kept, mods, swapped, coveredLeft, figSwapped, figLeft, wideSwapped, wideLeft, figUnread: fig.unread };
 }
 
 /**
@@ -350,7 +356,7 @@ function rollPlaceholders(objects, picked, { registry, h3, useMods, W = Infinity
 		byLevel.get(c.level).push(c.id);
 	}
 	const mods = new Set();
-	let placed = 0, kept = 0, figRestricted = 0, figLeft = 0;
+	let placed = 0, kept = 0, figRestricted = 0, figLeft = 0, wideRestricted = 0, wideLeft = 0;
 	for (const o of objects) {
 		const m = PLACEHOLDER.exec(o.type);
 		if (!m || (picked && picked.has(o))) continue;
@@ -370,12 +376,20 @@ function rollPlaceholders(objects, picked, { registry, h3, useMods, W = Infinity
 			if (ids.some(c => fig.known(lookOf(c)))) ids = ids.filter(c => fig.known(lookOf(c)));
 			if (ids.length) { id = ids[(u * ids.length) | 0]; figRestricted++; } else figLeft++;
 		}
+		// S586 (K, 2026-11-28: "no wide creature on a narrow one"): a doorway's guard on a way one tile wide is never two hexes wide in battle; the same
+		// random number picks again among the other creatures of its level (the stream is untouched)
+		if (o.doorway && figure && typeof figure.narrow === 'function' && registry.get(id).doubleWide && figure.narrow(o)) {
+			const ok = fit.filter(c => !registry.get(c).doubleWide && figOk(o, lookOf(c)));
+			const clear = ok.filter(c => !covered(o, lookOf(c)));
+			const ids = clear.length ? clear : ok;
+			if (ids.length) { id = ids[(u * ids.length) | 0]; wideRestricted++; } else wideLeft++;
+		}
 		const look = lookOf(id);
 		becomeCreature(o, registry.get(id).name, look, o.options && o.options.amount);
 		for (const mod of look.mods) mods.add(mod);
 		placed++;
 	}
-	return { placed, kept, mods, figRestricted, figLeft, figUnread: fig.unread };
+	return { placed, kept, mods, figRestricted, figLeft, wideRestricted, wideLeft, figUnread: fig.unread };
 }
 
 /**

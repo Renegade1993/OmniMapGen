@@ -13,7 +13,7 @@ const KNOWN = new Set(['w', 'h', 'players', 'out', 'seed', 'threads', 'perode',
 	'template', 'accommodate', 'listtemplates', 'humans', 'render', 'observer',
 	'aionly', 'preset', 'listknobs', 'vcmiroot', 'vcmiuserdir', 'guardtheme',
 	'guardthemeshare', 'theme', 'dwellingthemeshare', 'bankthemeshare', 'strict', 'factions',
-	'humancolors', 'heroes', 'layout', 'listbands', 'colors', 'feel']);
+	'humancolors', 'heroes', 'layout', 'listbands', 'colors', 'feel', 'settingsversion']);
 // --layout: the layout only (S035, DMB Dev's preview of the map the settings would make): plan the zones, links, starts and portal pairs, write
 // one JSON line to stdout, make no map. The other options are the lobby's own (--w --h --players --template --underground --seed, the levers).
 if (process.argv.includes('--layout')) {
@@ -100,10 +100,15 @@ const leverRolls = [];
 // Template, as a number below its range, or as Random where the map's lean draws it, is handed to the lean (Classic) or to the template's own value, as if it
 // were absent (src/main/leverStates.js); every other value is law
 const handedToLean = [];
+// numbers an older lobby stored by itself, taken as Template (leverStates.js)
+let staleLevers = [];
 {
 	const bio = Object.fromEntries(Object.entries(opt).filter(([k]) => k.startsWith('bio.')).map(([k, v]) => [k.slice(4), v]));
-	const st = require('./leverStates').defer(bio, require('../biome/knobs').KNOBS,
-		!opt.template || require('./stockChoices').isRandomTemplate(opt.template), require('../biome/classicFeel').leaning());
+	const states = require('./leverStates');
+	const st = states.defer(bio, require('../biome/knobs').KNOBS,
+		!opt.template || require('./stockChoices').isRandomTemplate(opt.template), require('../biome/classicFeel').leaning(), states.oldDefaults(opt.settingsversion));
+	staleLevers = st.stale;
+	for (const k of st.stale) delete opt['bio.' + k];
 	for (const k of st.handed) { delete opt['bio.' + k]; handedToLean.push(k); }
 	// the overhauled monster controls (src/biome/monsterKeys.js, S387) stand for earlier keys; translated before anything reads them
 	const mk = require('../biome/monsterKeys');
@@ -273,7 +278,7 @@ async function main() {
 		return !tplMod.checkConstraints(tpl.raw, tplMod.resolveZones(tpl.raw), req, new Set()).violations.length;
 	}, roll);
 	const template = picked && tplMod.isOpenLayoutName(picked) ? undefined : picked;
-	let specialLean;
+	let specialLean, artFeel;   // artFeel: how near stock Nostalgia the map's scenery is (S480, src/biome/artpass.js)
 	// Classic follows the map's size (S320): every lever the player did not name takes the value of the band this map is in
 	if (!template) {
 		const band = classicBandsFor(W, H, underground ? 2 : 1, nPlayers, namedLevers());
@@ -290,6 +295,7 @@ async function main() {
 			for (const k of set) biomes[k] = moved[k];
 			// Special buildings on Template (S365): the lean draws the count, 1x on an old-school map down to none on a Nostalgia one (resolved with the mode below)
 			specialLean = feelMod.specialLean(d);
+			artFeel = d.group.dressing !== undefined ? d.group.dressing : d.f;
 			const line = `feel ${d.f.toFixed(2)} (${Object.entries(d.group).filter(([g]) => feelMod.feelTable().groups[g] && Object.keys(feelMod.feelTable().groups[g]).length).map(([g, v]) => `${g} ${v.toFixed(2)}`).join(', ')})`;
 			if (opt['bio.keymasterPockets'] === undefined && d.pockets) { biomes.keymasterPockets = d.pockets; roll.rolled.push(`keymaster pockets ${d.pockets}`); }
 			roll.rolled.push(line);
@@ -320,11 +326,13 @@ async function main() {
 		if (res.mode === 0 && amount === undefined && !template && specialLean !== undefined) settingsLine += `; specialDensity ${res.amount}`;
 		else if (res.mode !== 0 || amount !== undefined) settingsLine += `; special buildings ${sp.MODE_NAMES[res.mode]}, amount ${res.amount}`;
 	}
+	if (staleLevers.length) console.log(`old numbers: ${staleLevers.length} an older lobby stored by itself, taken as Template: ${staleLevers.join(', ')}`);
 	if (handedToLean.length) roll.rolled.push('handed to the lean: ' + handedToLean.join(', '));
 	if (roll.rolled.length) console.log('random:', roll.rolled.join(', '));
 	console.log('settings:', settingsLine);
-	// Player towns pinned to quadrant corners for now.
-	const corners = [[4,4],[W-5,H-5],[4,H-5],[W-5,4],[4,(H/2)|0],[W-5,(H/2)|0],[(W/2)|0,4],[(W/2)|0,H-5]];
+	// The corners and the middles of the sides: a named template's first candidate (generate.js lays its starts out from there), and the spots of a map
+	// with an observer, whose chamber stands clear of them. The free layout draws its own (S042, src/rmg/classicStarts.js, below).
+	let corners =[[4,4],[W-5,H-5],[4,H-5],[W-5,4],[4,(H/2)|0],[W-5,(H/2)|0],[(W/2)|0,4],[(W/2)|0,H-5]];
 	// --observer red (or --observer 1, which means red, the conventional human
 	// colour). The observer's town is placed underground by the generator, so
 	// it takes no surface corner: the corners go to the CONTESTANTS in order,
@@ -336,6 +344,16 @@ async function main() {
 	if (observerColor && !mapColors.includes(observerColor))
 		fail(`--observer ${opt.observer}: this map's colours are `
 			+ mapColors.join(', '));
+	// S042 (K, 2026-11-05: "are we so sure that notalgia and other classic templates always start in corners"): Classic's starts stand where the original
+	// scenarios' and stock Nostalgia's do, a different set of spots on every seed
+	// VMAPGEN_CLASSIC_STARTS=0: the corner list, for a proof and for test cases chosen on it
+	if (!template && !observerColor && process.env.VMAPGEN_CLASSIC_STARTS !== '0' && !require('../rmg/classicStarts').seaInside(biomes, W, H)) {
+		const drawn = require('../rmg/classicStarts').classicStarts(W, H, mapColors.length, opt.seed || '1');
+		corners = drawn.spots;
+		console.log(`start spots: ${drawn.spots.map(([x, y]) => `(${x},${y})`).join(' ')}; nearest two ${Number.isFinite(drawn.nearest) ? drawn.nearest.toFixed(0) + ' tiles' : 'none'}, `
+			+ `land largest over smallest ${drawn.uneven.toFixed(2)}`
+			+ (drawn.legal ? '' : '; NO SET KEPT THE DISTANCE BETWEEN STARTS at this size and player count: the widest apart was taken'));
+	}
 	let corner = 0;
 	// Which colour starts where (K, 2026-10-18: "We should always randomize per-color start positions"): the colours are shuffled over the starts from the map's seed,
 	// on every map, no switch. Teams keep the starts they shared, the observer keeps its place (src/rmg/colorStarts.js).
@@ -372,6 +390,7 @@ async function main() {
 		// beside the map in its .zones.json (generate.js), so a map from K's game can be made again with the same options
 		cliOptions: { ...opt, w: String(W), h: String(H) },   // the size as made (a Random size is the one it rolled)
 		settingsLine,
+		artFeel,
 		rolled: roll.rolled.slice(),
 		seed: parseInt(opt.seed || '1', 10),
 		threads: parseInt(opt.threads || '0', 10) || undefined,

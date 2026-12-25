@@ -12,9 +12,9 @@
    "water": "continental",
    "preferred": true,
    "caption": "Continental, Medium 72x72: 4 players, 1 level",
-   "drawHash": "b54df331daee32ad277cfca3d08e503705e66e8e376418c00fb42b70387671ec",
-   "zones": 7,
-   "lanes": 3,
+   "drawHash": "a99eb36e84a482d33a4984fbbcf22d035bbafe295c1c963fbda1f8d4488167c8",
+   "zones": 6,
+   "lanes": 5,
    "portals": 0,
    "starts": 4,
    "towns": 4,
@@ -29,13 +29,13 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "092293ff3af9c2dcb4668fdf8cdff02bb0040d918244fac9cd73a6dc6ec216b8"
+     "contentSha256": "dcbdb8baf056785b710aaf67a1ac7c6b3109c63430292dc82c03cea89515f6ea"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/water_continental/01",
    "seconds": 3.0,
-   "contentSha256": "71de57f7e7e706dab2bd348e01750a53f523021b4b738f65a778750b5d377142",
+   "contentSha256": "21489058e3e0d3cca92ffa4c89c92c606c5255f6ae1295db70688f0ea40b81c8",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -48,9 +48,9 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Large 108x108: 4 players, 1 level",
-   "drawHash": "8a4eada7e6e5d53815b963c75b7fcde67590d5deb237c3608692a3b1d3726129",
+   "drawHash": "e367e51aef725b79a22ce19b90797d9e4f28d96e263f1d8a4c2b48c69dd9e1e2",
    "zones": 9,
-   "lanes": 4,
+   "lanes": 12,
    "portals": 1,
    "starts": 4,
    "towns": 8,
@@ -67,13 +67,13 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "b04a3ac7c9a8679cd0c65e13898c3e8f34f032be820eedfe71561e6d384af98f"
+     "contentSha256": "4a95e28533cd1d279c5d48021bbecf591c754ea960b2704c721ed04810933745"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/water_continental/02",
    "seconds": 3.0,
-   "contentSha256": "ec611b79dd241e8afe0ce0f1d289329855e3e5e5f8eaeb22a51fcf5546e3c4f3",
+   "contentSha256": "045ed2ad0e32b4fde7b1470471a30627c23a169eb2eccf8989fd7dfc74048ff2",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -86,17 +86,16 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Extra Large 144x144: 6 players, 1 level",
-   "drawHash": "742113ad8b0765553a9641983d5d96b7d248d4cf648b3d5d3ddbe8a8e19e04da",
-   "zones": 15,
-   "lanes": 9,
-   "portals": 1,
+   "drawHash": "494b67391fbafaf782a3c5890d993e879c70174b3ff25409d3bc10ef32b2e44c",
+   "zones": 11,
+   "lanes": 15,
+   "portals": 0,
    "starts": 6,
    "towns": 8,
    "legend": [
     "Player start",
     "Neutral town",
     "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -105,14 +104,14 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "e19660cab04a1676509a2e2c4c8a406d47da71b7ff1a8b2c9c44771298749122"
+     "contentSha256": "b34f9b218d40e20bffd4284c20c1da5699438f6a21f503dfe6252bc7dfe29f0e"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/water_continental/03",
    "seconds": 3.0,
-   "contentSha256": "01d08aceea567af18c12dc7bf585ae8e3078302a9cda42596226d4990b609436",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "1137b190df4873d8b5267bcbb3e768da762a7f85ed9aac91706ee0f4b9cbf79f",
+   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   },
   {
    "order": 4,
@@ -124,16 +123,17 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Huge 180x180: 8 players, 1 level",
-   "drawHash": "0e5b16c4c69fb7c3e6bfcd89002ea13728a02bba80d9610e2cb7aa1ad7523792",
-   "zones": 18,
-   "lanes": 12,
-   "portals": 0,
+   "drawHash": "826a257fc03fada2ff5d0ac9bc1b22dc0f3239c36ce5323e2579f42a26329ca7",
+   "zones": 14,
+   "lanes": 23,
+   "portals": 2,
    "starts": 8,
    "towns": 10,
    "legend": [
     "Player start",
     "Neutral town",
     "Passage",
+    "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -142,14 +142,14 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "8c1c675b8efa0002fa14790f0978f305ef7f2c0031a94fd3335d235199bf4e6f"
+     "contentSha256": "305a0525ed1fac1f949f953d7c525790d27f1a3a89fb0a3f7bdac0034b266731"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/water_continental/04",
    "seconds": 3.0,
-   "contentSha256": "6b378dfe5fe333b4c57c5bfbffbdafcae5a7b26ce91b832d2d9fca91eb4999f1",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "b650304a1a79c1746d46e5b43d07e352486a09fd2e9c4bf71a8a0a2200508bdc",
+   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
    "order": 5,
@@ -161,10 +161,10 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "5528eb3e3ee311559bfa0c565445db850bd280674c4ccdbc7874a17e9ee5b636",
-   "zones": 23,
-   "lanes": 16,
-   "portals": 2,
+   "drawHash": "98ab3c3c56190e35dcdd9b8c1e9f26821fdf2f08aad7f1d3624b6153b77c8dd8",
+   "zones": 17,
+   "lanes": 19,
+   "portals": 1,
    "starts": 8,
    "towns": 14,
    "legend": [
@@ -180,13 +180,13 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "1a7a3696f182891cef556971bb75bef88b13de9a80f9de2ead96aec73225b7a9"
+     "contentSha256": "6828369baeefb07a2d50b8cc47e9f6c48e6105ebe4ebcca34069e2583994b718"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/water_continental/05",
    "seconds": 3.0,
-   "contentSha256": "149e006d5ee9a8c1f81afcf70bf266b9010584234b3a7f9317444450698e5e17",
+   "contentSha256": "777e23e7e8dc9448759d510b5e47dfcb48d560ae3d2661d6a98b01af3945ca8f",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -199,17 +199,16 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Giant 252x252: 8 players, 1 level",
-   "drawHash": "7796a6f25d172b78578106578001c369802029375af7b53cfb6aadfca7bd837e",
-   "zones": 26,
-   "lanes": 17,
-   "portals": 5,
+   "drawHash": "f368bf55a65069d9ffee9189e722e002cb543d956e7db3eb67aca62bfed9d551",
+   "zones": 21,
+   "lanes": 29,
+   "portals": 0,
    "starts": 8,
    "towns": 19,
    "legend": [
     "Player start",
     "Neutral town",
     "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -218,14 +217,14 @@
     {
      "file": "06-surface.png",
      "label": "Surface",
-     "contentSha256": "d0cbddfc5013c5cb8d67de90be287785b4d874df692d5d80972ea5d4cffacb0d"
+     "contentSha256": "7c9ac001e4904fcf860aad18c570946ec88798f909a10eea146a9825e8088104"
     }
    ],
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/water_continental/06",
    "seconds": 3.0,
-   "contentSha256": "a38f7eba45264b664b32dbd38037a14f85b013499c33db6865c09fbf23cccf25",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "ee8a72299a17d59ee8e3433d847517d6beab95e51ca9e5eac9402dc1da7e04bd",
+   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   },
   {
    "order": 7,
@@ -237,9 +236,9 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Small 36x36: 2 players, 1 level",
-   "drawHash": "1f49c18ff0e267f26bf91bc10db127861e49fac6bd0adc376323211cf6213876",
+   "drawHash": "f5ddafc53d07bad58f47132d63f19ad532a32d6857a0a0cfd0e20ccdc7fd4080",
    "zones": 4,
-   "lanes": 2,
+   "lanes": 3,
    "portals": 0,
    "starts": 2,
    "towns": 2,
@@ -254,13 +253,13 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "9c4a88cef16e31c5fdb1e74e4d0e3b9ec4d4098462d1fb1806f4e2caf06c4837"
+     "contentSha256": "7dfeef2a7316cc4e1809685af1ffae87fc09e84a292fd7939494b7abe707880c"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/water_continental/07",
    "seconds": 3.0,
-   "contentSha256": "987771d8fc27286451bc24e4803f3f88cd42e2478f1a711470079ef983382b89",
+   "contentSha256": "9204816a937a25e7c952a5be5408d42f11bca7ede84b24fd59dc632e26c98a45",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -273,9 +272,9 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Small 36x36: 4 players, 1 level",
-   "drawHash": "1bc4e1fd5f53776cca823ccf9b918dba1b15dde3bb7e8bef7bf50624b0720229",
+   "drawHash": "9bfc06d69073d12799a9ed65e5c1e8989547ebce3736008e91730c45f170678d",
    "zones": 6,
-   "lanes": 2,
+   "lanes": 6,
    "portals": 0,
    "starts": 4,
    "towns": 4,
@@ -290,13 +289,13 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "584cc7403455efd820c8a85aa3c9c0e4c0a900fa26fc002e9888264bb0250e37"
+     "contentSha256": "559798a132cee4c3a18727839406b2cbefeb6eb6dd8d6d4b3e1dc1185afc707a"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/water_continental/08",
    "seconds": 3.0,
-   "contentSha256": "020ffc3912a1d778d523dfd00cd7393b109e7152a348ae36a91d3e6003aaf8ed",
+   "contentSha256": "95dc02e97ee10c487c306ca544e8016a79c3fbcce144a64cc853a94d1bdcc233",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -309,12 +308,12 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "6dcbe0ad93af8697ef5cdc1c6c6c353e9319c0480b32f598282373675e44d559",
-   "zones": 10,
-   "lanes": 6,
+   "drawHash": "9cd74d2974a9074595c2112a6a3d2605ebc956603c1e665bd35fd2c89ffde8c2",
+   "zones": 7,
+   "lanes": 5,
    "portals": 0,
    "starts": 2,
-   "towns": 7,
+   "towns": 6,
    "legend": [
     "Player start",
     "Neutral town",
@@ -327,18 +326,18 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "a1c2df42b94b3a41db7221c84889b3c18ebd969025018d7df12d000d94294231"
+     "contentSha256": "11979a431ed99b57bcf3ce74631126252e74d2de59c366c8d814059eb55d1993"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "5713ad25e8e395782c141cba88cfebb12a8039609df2ac50ef40f5b91f351a92"
+     "contentSha256": "9e85dcedd9ff3fd5924e70275573f691e9f8f221c26b414cc901d1f55ec4fee3"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/water_continental/09",
    "seconds": 3.0,
-   "contentSha256": "2439ff918dea6050b9211f87dfa3a5524cbfaf377eda8d58ea727ab8336bdd96",
+   "contentSha256": "ea7ffe89a18bcb5dc9ee47bd245c50af8332a70024569b189757a8795570f841",
    "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   },
   {
@@ -351,9 +350,9 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Large 108x108: 6 players, 1 level",
-   "drawHash": "aed5f0ea1187e3b3467f3672a437e1728ee5d712fbb46101e8e02ed39bcc2fea",
-   "zones": 11,
-   "lanes": 8,
+   "drawHash": "9daaf7eaee1ef6b149da10504d2f37c89a05ef648ae7ed60555ea5e6e91367d7",
+   "zones": 10,
+   "lanes": 12,
    "portals": 1,
    "starts": 6,
    "towns": 8,
@@ -370,13 +369,13 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "d078fb0571ec7339b8f272bbf0bef25703ce0d216a5309a3df462e7f9ba1d225"
+     "contentSha256": "c8249efbe03859180f6cdc94ab2315d6bd13781da1b09bde1da1cc0698ff2cf3"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/water_continental/10",
    "seconds": 3.0,
-   "contentSha256": "18d3d9656cf71da5132d034385ff32ae713ac475c67d72e46df9ba01608a8697",
+   "contentSha256": "17131b7050433cfe4860eef7bd82d514af67d2bf9b68ff389e7861299853a2a9",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -389,9 +388,9 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Extra Large 144x144: 3 players, 2 levels, starts on both levels",
-   "drawHash": "f21c67cabd0ac5c67f39f6dffca2569513b2b0f46c018ba99841b3fcbee54c70",
-   "zones": 28,
-   "lanes": 29,
+   "drawHash": "2fb6e7874e19424659208276d2821412523044f3b02cf29fbb20812949a2aa1a",
+   "zones": 19,
+   "lanes": 33,
    "portals": 8,
    "starts": 3,
    "towns": 14,
@@ -408,18 +407,18 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "813ac1dbb38199aad34641f5c77c81fad58195c75ec81443659747dda59c78e1"
+     "contentSha256": "4eb7bca76c2264b1466440dd8cd77fa2915bf11283ad7a03ef3ebba5340dd665"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "8ff49f0411378cdfa3ff2411ff5a60ff294513a072aeb0b4341730a044fdccc9"
+     "contentSha256": "66180ec10545855d8ba732785cb0eb2848462a981ba8aa0296acce12916c8d8d"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/water_continental/11",
    "seconds": 3.0,
-   "contentSha256": "979c3b797b31e67299ba0418350b637458786d2aa39347acc800f8310632bd2e",
+   "contentSha256": "388e923950dd3d735bb528cd2753f8c054f4c578bb2c38317cb3c60ade64a35b",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -432,17 +431,16 @@
    "water": "continental",
    "preferred": false,
    "caption": "Continental, Huge 180x180: 4 players, 1 level",
-   "drawHash": "ae8f251c0fae5a71e5a6bcdfaff09dcae470df926c0bb7b5023fb4c625c3c942",
-   "zones": 26,
-   "lanes": 16,
-   "portals": 2,
+   "drawHash": "0b6645c1f742a97113753b2972c4edc3cca92f592f395aaf47bccaf03ceff2bd",
+   "zones": 13,
+   "lanes": 15,
+   "portals": 0,
    "starts": 4,
-   "towns": 9,
+   "towns": 10,
    "legend": [
     "Player start",
     "Neutral town",
     "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -451,14 +449,14 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "60d14013dacd7af42d6595f956d6584a30734992ea9f37c3a16ca69950640702"
+     "contentSha256": "c8b4421f71f33e4a269ffadebd4869e817584a79970947ae7d72dc76c1d71df4"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/water_continental/12",
    "seconds": 3.0,
-   "contentSha256": "a7c9206497299d77e0f63121674e8de17ab06447e691f176ffbdf7919bd899a6",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "99e48587ae59eaf89d126077c9da31961b8c730c48cc636cc371a9d4bffed875",
+   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   }
  ],
  "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"

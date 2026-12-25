@@ -27,6 +27,19 @@ test('a chest on the monster\'s own tile moves ahead of its sprite', () => {
 	assert.ok(c.x >= 8 && c.y >= 8 && !(c.x === 8 && c.y === 8), `chest at ${c.x},${c.y}`);
 });
 
+test('a wagon, entered from the sides and below alone, is never moved onto the one way through: what lies behind it stays in reach (the Checker, 2026-12-24)', () => {
+	// two rooms, rock between them but for the gap (8,9), which a hero passes from above; the town above, a mine below; the wagon on the stack's own tile
+	const rock = [], W2 = 16; for (let x = 0; x < W2; x++) if (x !== 8) rock.push({ type: 'mountain', l: 0, x, y: 9, template: { mask: ['B'] } });
+	const wagon = { type: 'treasureChest', subtype: 'lostWagon', l: 0, x: 8, y: 7, template: { mask: ['A'], visitableFrom: ['---', '+++', '+++'] } }, m = horse(8, 7);
+	const town = { type: 'town', l: 0, x: 3, y: 3, template: { mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] }, options: { owner: 'red' } }, mine = { type: 'mine', l: 0, x: 8, y: 13, template: { mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] } };
+	// the free tiles ahead of the stack are taken, so that the gap two tiles below is the first left; then the sides
+	const near = [[9, 6], [9, 7], [9, 8], [8, 8], [7, 8], [10, 7]].map(([x, y]) => chest(x, y));
+	run([town, mine, m, wagon, ...rock, ...near]);
+	assert.notDeepStrictEqual([wagon.x, wagon.y], [8, 9]);
+	const gold = chest(8, 7); run([town, mine, horse(8, 7), gold, ...rock, ...near]);
+	assert.deepStrictEqual([gold.x, gold.y], [8, 9], 'the premise: a chest, taken from every side, does go there');
+});
+
 test('a chest to the monster\'s left, above or up and left moves; one to its right or below stays', () => {
 	for (const [dx, dy] of [[-1, 0], [0, -1], [-1, -1]]) {
 		const c = chest(8 + dx, 8 + dy), m = horse(8, 8);
@@ -58,4 +71,18 @@ test('the pickup does not land on a road or in another monster\'s sprite', () =>
 		assert.ok(!plan.roadCells.has(y * W + x));
 		assert.ok(!(x >= 9 && x <= 10 && y >= 9 && y <= 10), 'not under the second monster');
 	}
+});
+
+test('an artifact its guard shuts in stays under the sprite where every clear tile has a way in without a fight (S048)', () => {
+	// the ground west of the artifact is shut, so each tile beside it is in the guard's ring; ahead of the guard the ground is open
+	const go = () => {
+		const a = { type: 'randomArtifactMajor', l: 0, x: 7, y: 8, template: { mask: ['A'] } }, m = horse(8, 8), openMask = new Uint8Array(W * H).fill(1);
+		for (const y of [7, 8, 9]) openMask[y * W + 6] = 0;
+		const blocked = new Uint8Array(W * H); for (const o of [a, m]) blocked[o.y * W + o.x] |= 1;
+		declipMonsters({ objects: [a, m], roadCells: new Set(), openMask, p: {}, zone: new Uint8Array(W * H) }, W, H, 0, blocked, blockingCells, footprintCells);
+		return [a.x, a.y];
+	};
+	assert.deepStrictEqual(go(), [7, 8]);
+	process.env.VMAPGEN_DECLIP_WAYS = '0';
+	try { assert.notDeepStrictEqual(go(), [7, 8], 'the premise: the old rule moved it into the open'); } finally { delete process.env.VMAPGEN_DECLIP_WAYS; }
 });

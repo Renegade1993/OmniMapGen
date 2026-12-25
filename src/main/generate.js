@@ -16,10 +16,10 @@ const { buildCompat, xorshift } = require('../wfc/solver');
 const { BitSet } = require('../wfc/bitset');
 const { computeTaccl } = require('../stitch/taccl');
 const { mergeChunks, mergeChunksAsync } = require('../stitch/poms');
-const { planMap, chooseTemplateLayout, zoneFloorLate, evenMonolithPairs, guardsOnExits, linkEndsDump, oneExitEnds, displacePickups } = require('../biome/plan');
+const { planMap, chooseTemplateLayout, zoneFloorLate, evenMonolithPairs, guardsOnExits, linkEndsDump, oneExitEnds, displacePickups, evenStartTakes } = require('../biome/plan');
 const { registerTerrainDecor, clearTerrainDecor, TERRAINS: DECOR_TERRAINS } = require('../biome/decor');
-const { registerModSet, clearModSets, coreSetTemplates } = require('../biome/retile');
-const { blockingCells, visitableCells, allowedDirs, REMOVABLE_TYPES, OCCUPIED } = require('../biome/content');
+const { registerModSet, clearModSets, coreSetTemplates, setsOrPieces } = require('../biome/retile');
+const { blockingCells, visitableCells, allowedDirs, REMOVABLE_TYPES, OCCUPIED, markApproach, footprintBlock, stuckOneWayExits } = require('../biome/content');
 const { themePool, applyGuardTheme, concretizeGuards, rollPlaceholders, creatureRegistry, guardPool, themeDwellingPool,
 	themeBankPool, levelStrengths } = require('../biome/guardCreatures');
 const { evenStarts } = require('./startFairness');
@@ -27,15 +27,17 @@ const { DWELLING_POOL, CORE_BANKS, bankRate, chestTemplate, registerTerrainBarri
 // VMAPGEN_TEMPLATE_THEMES names a JSON file of the same shape to use instead (the suite pairs a template its install has with a theme: DMB's own
 // Golem Foundry, the one templateThemes.json names, is in neither test install)
 const TEMPLATE_THEMES = process.env.VMAPGEN_TEMPLATE_THEMES ? JSON.parse(fs.readFileSync(process.env.VMAPGEN_TEMPLATE_THEMES, 'utf8')) : require('../biome/templateThemes.json');
-const { h3ArtifactTemplates, h3MonsterTemplates, h3CreatureTraits, h3TerrainRows, h3ObjectTemplates } = require('../parser/h3data');
+const { h3ArtifactTemplates, h3ArtifactTraits, h3MonsterTemplates, h3CreatureTraits, h3TerrainRows, h3ObjectTemplates, h3ArtTerrains } = require('../parser/h3data');
+const { ownersOf, unnamed } = require('./modsUsed');
 const { phase, resetPhases } = require('./phases');
 const { giveArtifactsTheirArt } = require('./artifactArt');
+const { placeQuestArtifacts, questPool } = require('../biome/questArtifacts');
 const { townFactions, zoneTownTypes, pickStartFaction } = require('../biome/zoneTowns');
 const { OBJECT_TEMPLATES } = require('../stitch/zones');
 const { serializeVmap, makeHeader, FLIP_CODES } = require('../exporter/vmapWriter');
 const { solveRoadTiles, solveRiverTiles } = require('../exporter/roads');
 const { buildPatterns, assignTerrainViews, smoothForPatterns } = require('../exporter/terrainView');
-const { buildRiverNetwork } = require('../biome/rivernet');
+const { riversForWheels, riverGround } = require('../biome/rivernet');
 const { buildWaterPlan, buildAdoptedPlan, WATER_SHAPES } = require('../biome/water');
 const { makeMaskChecker } = require('../exporter/maskcheck');
 const { loadTemplate, resolveZones, checkConstraints, buildZonePlan, assignLevels, parseSizeCode, fitZonesToMap, addStartZones, mirrorTemplate, canMirror, templateSettings }
@@ -450,7 +452,8 @@ function cachedAssetIndex(coreConfigDir, orderedMods, noCache) {
 		// v26: artifacts record their H3 number and a mod's own map art
 		// v27: core objects record their class and subtype numbers
 		// v28: templates record their draw priority (zIndex)
-		.update('v28')
+		// v31: artifacts record their class, their slots and their components (S393), and the rivers their delta (S060)
+		.update('v31')
 		.update(String(coreConfigDir))
 		.update(dirSignature(coreConfigDir));
 	// A submod lies inside its parent's folder, whose signature already covers
@@ -492,6 +495,7 @@ function cachedAssetIndex(coreConfigDir, orderedMods, noCache) {
 			return {
 				terrains: new Map(j.terrains),
 				rivers: new Map(j.rivers || []),
+				riverDelta: new Map(j.riverDelta || []),
 				objects: new Map(j.objects),
 				creatures: new Map(j.creatures),
 				artifacts: new Map(j.artifacts),
@@ -507,6 +511,7 @@ function cachedAssetIndex(coreConfigDir, orderedMods, noCache) {
 	const body = JSON.stringify({
 		terrains: [...index.terrains],
 		rivers: [...index.rivers],
+		riverDelta: [...index.riverDelta],
 		objects: [...index.objects],
 		creatures: [...index.creatures],
 		artifacts: [...index.artifacts],
@@ -666,6 +671,8 @@ async function generateMap(params) {
 	// writes the requirements into the header and unlocks modded terrain and
 	// modded creature banks together.
 	const useMods = params.declareMods === true;
+	// a mod ground's own mine art (S059; economy.js setModMineArt), only where the map may use mod content
+	{ const said = require('../biome/economy').setModMineArt(useMods ? assetIndex : null, params.seed); if (said) console.error(`[gen] mine art from the game data: ${said}`); }
 	// One entry per terrain, not one per (terrain, view). The view is decided
 	// after the solve from each tile's neighbourhood, so carrying eight views
 	// through the WFC multiplied the compatibility matrix by 64 to choose
@@ -2033,10 +2040,11 @@ async function generateMap(params) {
 			// (class id, subtype): OBJECTS.TXT, read once a class
 			h3Tpl: (() => {
 				const byClass = new Map();
-				return (cls, sub) => {
+				return (cls, sub, terrain = null) => {
 					if (!(cls >= 0)) return null;
-					if (!byClass.has(cls)) byClass.set(cls, h3ObjectTemplates([roots.userDir, roots.installDir].filter(Boolean), cls));
-					return byClass.get(cls).get(sub) || null;
+					const key = `${cls}|${terrain || ''}`;
+					if (!byClass.has(key)) byClass.set(key, h3ObjectTemplates([roots.userDir, roots.installDir].filter(Boolean), cls, null, terrain));
+					return byClass.get(key).get(sub) || null;
 				};
 			})(),
 			...(themeDwellings ? { themeDwellings } : {}),
@@ -2363,6 +2371,20 @@ async function generateMap(params) {
 	const rollRest = concreteGuards && guardMods && process.env.VMAPGEN_CONCRETE_FREE !== '0';
 	const h3 = (params.guardTheme || picked.size || rollRest)
 		? h3MonsterTemplates([roots.userDir, roots.installDir]) : null;
+	// S586 (the lead 2026-11-29, the Checker's read: a unicorn, two hexes wide, at (24,98) of Coldshadow's Fantasy 108 four players seed 444): a stack on a zone line is a
+	// doorway guard whichever pass posted it (the planner tags the link guards it makes itself; the zone joins and dug borders post theirs later): any stack with a tile
+	// of another zone among its eight neighbours counts, as the sweep counts them
+	for (const o of objects) {
+		if (o.doorway || !/^(monster|randomMonster)/.test(String(o.type))) continue;
+		const z = plans[o.l || 0] && plans[o.l || 0].zone; if (!z) continue;
+		const zc = z[o.y * params.mapW + o.x];
+		for (let dy = -1; dy <= 1 && !o.doorway; dy++) for (let dx = -1; dx <= 1; dx++) {
+			const nx = o.x + dx, ny = o.y + dy;
+			if (nx < 0 || ny < 0 || nx >= params.mapW || ny >= params.mapH) continue;
+			const zn = z[ny * params.mapW + nx];
+			if (zn >= 0 && zn !== zc) { o.doorway = true; break; }
+		}
+	}
 	// Where a creature's figure may stand (guardCreatures.js figureTest; K, 2026-11-02, item 25 "SEVERE FAILURE": a golem drawn in the water
 	// beside a monolith): on the map, not on water or rock, not on another object's blocked tile. Built once from the objects as they are
 	// here; a guard that becomes a creature blocks the same tile as its placeholder did.
@@ -2384,7 +2406,14 @@ async function generateMap(params) {
 			const here = held.get(l * Wf * Hf + c);
 			return !here || here.every(q => q === self);
 		};
-		return { legal, roots: require('../biome/pictures').spriteRoots().length ? undefined : [roots.userDir, roots.installDir].filter(Boolean) };
+		// S586: the way at a guard's tile is one tile wide when both tiles beside it, in a row or in a column, are blocked (water, rock, a zone wall,
+		// another object's blocked tile); the guard's own tile counts as free
+		const narrow = o => {
+			const l = o.l || 0, bar = plans[l] && plans[l].barriers;
+			const shut = (x, y) => !legal(x, y, l, o) || !!(bar && bar.has(y * Wf + x));
+			return (shut(o.x - 1, o.y) && shut(o.x + 1, o.y)) || (shut(o.x, o.y - 1) && shut(o.x, o.y + 1));
+		};
+		return { legal, narrow, roots: require('../biome/pictures').spriteRoots().length ? undefined : [roots.userDir, roots.installDir].filter(Boolean) };
 	})();
 	// Themed guards (--guardtheme): a share of the guard placeholders become
 	// creatures of one family, each standing for the strength it replaced.
@@ -2412,6 +2441,7 @@ async function generateMap(params) {
 			+ `${c.kept} kept as placeholders (no template the map can use)`
 			+ (c.swapped || c.coveredLeft ? `; ${c.swapped} written as another creature of their level, their own picture under a crater drawn after them, ${c.coveredLeft} with no such creature` : '')
 			+ (c.figSwapped || c.figLeft ? `; ${c.figSwapped} written as another creature of their level, own faction first, the figure of the first off free land, ${c.figLeft} with no such creature` : '')
+			+ (c.wideSwapped || c.wideLeft ? `; ${c.wideSwapped} doorway guard(s) on a one-tile way written as another creature of their level, not two hexes wide, ${c.wideLeft} with no such creature` : '')
 			+ (c.figUnread ? `; ${c.figUnread} creature picture(s) not found, not judged` : ''));
 	}
 	// The free layout's guards, and any placeholder a template zone's rule
@@ -2429,6 +2459,7 @@ async function generateMap(params) {
 			console.error(`[gen] guards rolled as the game rolls a placeholder: ${r.placed}, `
 				+ `${r.kept} kept as placeholders (no creature of their level the map can use)`
 				+ (r.figRestricted ? `; ${r.figRestricted} rolled among the creatures whose figure stands on free land, ${r.figLeft} with none` : '')
+				+ (r.wideRestricted || r.wideLeft ? `; ${r.wideRestricted} doorway guard(s) on a one-tile way rolled among the creatures not two hexes wide, ${r.wideLeft} with none` : '')
 				+ (r.figUnread ? `; ${r.figUnread} creature picture(s) not found, not judged` : ''));
 	}
 
@@ -2621,6 +2652,36 @@ async function generateMap(params) {
 		return null;
 	};
 	const tilesByLevel = {};
+	let surfaceRiver = new Map();   // the surface's river tiles as written, for the scenery pass (S679)
+	let undrawnRoad = new Map();   // the plan's road where none is drawn: the scenery keeps clear of it all the same, so Build Road Network Off moves nothing (S064)
+	let deltaArt = null;   // the river deltas' pictures, read when a level has a sea
+	// every start town on the one road network and a road out of its zone (startroads.js), on one level; clearScenery takes pieces off the plan it is given
+	const startRoadsOn = (li, pl, clearScenery) => {
+		const Wl = levels[li].width, Hl = levels[li].height, bl = new Uint8Array((li + 1) * Wl * Hl);
+		for (const o of pl.objects || []) if ((o.l || 0) === li && o.template && o.template.mask && !REMOVABLE_TYPES.has(o.type))
+			for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < Wl && fy < Hl) bl[li * Wl * Hl + fy * Wl + fx] = 1;
+		const plm = require('../biome/plan');
+		const anyDecor = o => plm.diagIsDecor(o) || !!(o.template && o.template.mask && !o.template.visitableFrom && !o.template.mask.some(r2 => /[AT]/.test(r2)) && !/^(randomTown|town|mine|abandonedMine|subterraneanGate|monolith|monster|randomMonster)/.test(o.type));
+		// where a portal comes out (S295, S638): true when one of its other ends (the gate on the other level, a two-way monolith of its kind, a one-way entrance's exit) stands outside every start's zone
+		const comesOut = o => {
+			const tile = q => { const [x, y] = visitableCells(q.template, q.x, q.y)[0] || [q.x, q.y]; return Math.min(Hl - 1, Math.max(0, y)) * Wl + Math.min(Wl - 1, Math.max(0, x)); };
+			const homesOf = plans.map((pn, ln) => new Set((pn.objects || []).filter(q => (q.l || 0) === ln && /^(town|randomTown)$/.test(q.type) && q.options && q.options.owner && q.template).map(q => (pn.zone ? pn.zone[tile(q)] : -1))));
+			return plans.some((pn, ln) => pn.zone && (pn.objects || []).some(q => {
+				if (q === o || (q.l || 0) !== ln || !q.template) return false;
+				const far = o.type === 'subterraneanGate' ? q.type === o.type && ln !== li && Math.abs(q.x - o.x) <= 2 && Math.abs(q.y - o.y) <= 2
+					: q.type === (o.type === 'monolithOneWayEntrance' ? 'monolithOneWayExit' : 'monolithTwoWay') && q.subtype === o.subtype;
+				return far && !homesOf[ln].has(pn.zone[tile(q)]);
+			}));
+		};
+		return require('../biome/startroads').joinStartRoads(pl, Wl, Hl, li, { comesOut, blockingCells, visitableCells, isDecor: anyDecor, clearScenery, blocked: bl, zone: pl.zone, linked: new Set((pl.openings || []).filter(op => op.kind !== 'portal').flatMap(op => [op.a * 100000 + op.b, op.b * 100000 + op.a])) });
+	};
+	// a start whose way out is a gate or monolith gets a road to it when its level is written (S295), and a portal with a road has a partner with one (S046): which portals that will be is looked up now, on a copy
+	// of the roads, so that the road at the other end is laid when that level is written, before or after this one
+	if (process.env.VMAPGEN_START_ROAD !== '0') plans.forEach((pl, li) => {
+		if (li >= levels.length || !pl.roadCells || !pl.zone) return;
+		for (const o of startRoadsOn(li, { ...pl, roadCells: new Set(pl.roadCells), objects: pl.objects.slice() }, () => 0).portals || [])
+			o._roadStays = true;
+	});
 	for (let li = 0; li < levels.length; li++) {
 		const lv = levels[li];
 		const grid = levelGrids[li];
@@ -2738,6 +2799,8 @@ async function generateMap(params) {
 				let joined = 0;
 				for (const o of plans[li].objects || []) {
 					if ((o.l || 0) !== li || !o.template || !o.template.mask || !/^(town|randomTown|subterraneanGate|monolithTwoWay)$/.test(o.type)) continue;
+					// a portal that carries no road keeps none (S477, gateroad.js pickPortalRoads)
+					if (o._roadWanted === false) continue;
 					for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) {
 						if (vx < 0 || vy < 0 || vx >= Wl || vy >= Hl || roadCells.has(vy * Wl + vx)) continue;
 						let near = false;
@@ -2815,14 +2878,11 @@ async function generateMap(params) {
 			// every start town on the one road network (K, 2026-11-16, S277: green's town on an 11-tile piece of its own, the other three
 			// starts on one of 698 tiles): the check and the repair, last of the road passes. A start with a walk to the network and no road
 			// to it after the repair is an error, the map is not written. VMAPGEN_START_ROAD=0 skips the pass, VMAPGEN_START_ROAD_FAIL=0 only logs.
-			if (roadCells && roadCells.size && process.env.VMAPGEN_START_ROAD !== '0') {
-				const Wl = lv.width, Hl = lv.height, pl = plans[li], bl = new Uint8Array((li + 1) * Wl * Hl);
-				for (const o of pl.objects || []) if ((o.l || 0) === li && o.template && o.template.mask && !REMOVABLE_TYPES.has(o.type))
-					for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < Wl && fy < Hl) bl[li * Wl * Hl + fy * Wl + fx] = 1;
-				const plm = require('../biome/plan');
-				const anyDecor = o => plm.diagIsDecor(o) || !!(o.template && o.template.mask && !o.template.visitableFrom && !o.template.mask.some(r2 => /[AT]/.test(r2)) && !/^(randomTown|town|mine|abandonedMine|subterraneanGate|monolith|monster|randomMonster)/.test(o.type));
-				const sr = require('../biome/startroads').joinStartRoads(pl, Wl, Hl, li, { blockingCells, visitableCells, isDecor: anyDecor, clearScenery: plm.clearScenery, blocked: bl });
-				if (sr.starts > 1) console.error(`[gen] level ${li}: start towns on the road network: ${sr.starts} start(s), ${sr.pieces} road piece(s) at the end, network ${sr.network} tile(s) before the repair; joined ${sr.joined} (${sr.tiles} tile(s), ${sr.cleared} scenery piece(s) cleared), no walk to the network ${sr.noWalk.length ? sr.noWalk.join(',') : 'none'}, left ${sr.left.length ? sr.left.join(',') : 'none'}, path out by a portal ${sr.portal && sr.portal.length ? sr.portal.join(',') : 'none'}`);
+			if (roadCells && process.env.VMAPGEN_START_ROAD !== '0') {
+				const sr = startRoadsOn(li, plans[li], require('../biome/plan').clearScenery);
+				if ((sr.roadOut || []).length || (sr.noRoadOut || []).length) console.error(`[gen] level ${li}: starts whose own road led nowhere given one to the nearest way out: ${sr.roadOut.join(',') || 'none'}; no way for one: ${sr.noRoadOut.join(',') || 'none'}`);
+				if ((sr.roadOutFallback || []).length) console.error(`[gen] level ${li}: seed ${params.seed || 1}: no road out to neutral ground for ${sr.roadOutFallback.join(',')}, only into another start's zone or a portal that comes out in one`);
+				if (sr.starts > 1) console.error(`[gen] level ${li}: start towns on the road network: ${sr.starts} start(s), ${sr.pieces} road piece(s) at the end, network ${sr.network} tile(s) before the repair; joined ${sr.joined} (${sr.tiles} tile(s), ${sr.cleared} scenery piece(s) cleared), no walk to the network ${sr.noWalk.length ? sr.noWalk.join(',') : 'none'}, left ${sr.left.length ? sr.left.join(',') : 'none'}, path out by a portal ${sr.portal && sr.portal.length ? sr.portal.join(',') : 'none'}, ${sr.strict || 0} joined without crossing a zone line the template does not link`);
 				// logged, not an error, unless asked for: a map with one start short of a road is better than no map (the player is never locked out; 36x36 eight players
 				// two levels refused one seed on 2026-11-17). VMAPGEN_START_ROAD_FAIL=1 makes it an error, as the first build did (the suite's own tests set it).
 				if (sr.left.length && process.env.VMAPGEN_START_ROAD_FAIL === '1')
@@ -2836,9 +2896,44 @@ async function generateMap(params) {
 				const Wl = lv.width, Hl = lv.height, pl = plans[li], bl = new Uint8Array((li + 1) * Wl * Hl);
 				for (const o of pl.objects || []) if ((o.l || 0) === li && o.template && o.template.mask && !sceneryEndFate(o, li))
 					for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < Wl && fy < Hl) bl[li * Wl * Hl + fy * Wl + fx] |= OCCUPIED;
+				require('../biome/gateroad').pickPortalRoads(plans, params.seed || 1);
 				const tr = require('../biome/gateroad').teleportRoads(pl, Wl, Hl, li, bl, OCCUPIED, visitableCells, blockingCells, { reach: 150 });
 				if (tr.joined || tr.none) console.error(`[gen] level ${li}: gates and monoliths after the export's road passes: ${tr.joined} run to the road net, ${tr.none} not reached`);
 				if (tr.joined) { const th3 = require('../biome/gateroad').thinRoadBlocks(pl, Wl, Hl, li, { visitableCells }); if (th3.thinned) console.error(`[gen] level ${li}: road tiles taken out of 2x2 blocks after the late gate roads: ${th3.thinned}`); }
+				// and no road over a portal's picture, or on the door of one that carries none, whatever the last passes laid (S477)
+				const gr = require('../biome/gateroad');
+				const pp = gr.portalPictureRoads(pl, Wl, Hl, li, bl, { visitableCells, allowedDirs: require('../biome/content').allowedDirs });
+				if (pp.cut || pp.left) console.error(`[gen] level ${li}: road taken off the picture of gates and monoliths at the end: ${pp.tiles} tile(s) at ${pp.cut} portal(s), ${pp.joined} joined round, ${pp.left} left`);
+				if (pp.cut && process.env.VMAPGEN_ROAD_TRIM !== '0') gr.trimRoadStubs(pl, Wl, Hl, li, visitableCells, blockingCells, require('../biome/content').allowedDirs);
+				if (pp.cut) { const tr2 = gr.teleportRoads(pl, Wl, Hl, li, bl, OCCUPIED, visitableCells, blockingCells, { reach: 150 }); if (tr2.joined || tr2.none) console.error(`[gen] level ${li}: gates and monoliths after the end's picture cut: ${tr2.joined} run to the road net, ${tr2.none} not reached`); }
+			}
+			// S557: the road run that served a town a squeezed spare start zone yields goes with it (the town itself comes off at the write, below), so no road ends at an empty spot
+			if (roadCells && roadCells.size && plans[li].yielded && plans[li].yielded.length) {
+				const Wl = lv.width, Hl = lv.height, gone = new Set(plans[li].yielded), dest = new Set();
+				const near = (vx, vy) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = vx + dx, y = vy + dy; if (x >= 0 && y >= 0 && x < Wl && y < Hl) dest.add(y * Wl + x); } };
+				for (const o of plans[li].objects || []) {
+					if (gone.has(o) || (o.l || 0) !== li || !o.template) continue;
+					if (/^(randomMonster|monster)/.test(o.type)) near(o.x, o.y);
+					else for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) near(vx, vy);
+				}
+				let cut = 0;
+				for (const o of gone) for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) cut += require('../biome/roadplan').pruneSpurFrom(roadCells, vy * Wl + vx, dest, Wl, Hl);
+				if (cut) console.error(`[gen] level ${li}: ${cut} road tile(s) that served the towns taken off went with them`);
+			}
+			// a join laid after the zones' roads can make a straight run longer than 18 tiles again (roadruns.js; S428)
+			if (roadCells && roadCells.size && plans[li].zone && plans[li].p && plans[li].p.zonePlan) {
+				const rr = require('../biome/roadruns').stepLateRuns(plans[li], lv.width, lv.height, li, { blockingCells, visitableCells });
+				if (rr.stepped || rr.left) console.error(`[gen] level ${li}: road runs of more than 18 tiles after the last joins: ${rr.stepped} given a step, ${rr.left} with no ground for one`);
+			}
+			// last of the road passes: a town off the map's road net, on a template (S277, K 2026-11-16: "path out routing completely failed"; the engine: every town hangs on one net, CRoadRandomizer.cpp). A link the template
+			// gives a road and no road crosses gets one through its doorway, until every town is on the net or no such link is left. S477 took the roads of the portals whose link has none, and the holes they had hidden showed:
+			// 8XM12, six of eight starts off the net. A map whose towns hang together is not touched.
+			if (roadCells && roadCells.size && zonePlan && process.env.VMAPGEN_LINK_ROADS !== '0') {
+				const { joinTownNets } = require('../biome/startroads'), plm = require('../biome/plan'), Wl = lv.width, Hl = lv.height;
+				const isDecor = o => plm.diagIsDecor(o) || !!(o.template && o.template.mask && !o.template.visitableFrom && !o.template.mask.some(r2 => /[AT]/.test(r2)) && !/^(randomTown|town|mine|abandonedMine|subterraneanGate|monolith|monster|randomMonster)/.test(o.type));
+				const jn = joinTownNets(plans, li, Wl, Hl, { blockingCells, visitableCells, isDecor, clearScenery: plm.clearScenery, REMOVABLE_TYPES, connections: zonePlan.connections });
+				if (jn.before > 1) console.error(`[gen] level ${li}: towns on ${jn.before} road nets, ${jn.after} after ${jn.joined} link road(s) laid through their doorway (${jn.tiles} tile(s), ${jn.cleared} scenery piece(s) cleared)${jn.leftWhy.length ? '; not joined: ' + jn.leftWhy.join('; ') : ''}`);
+				if (jn.joined) { const gr = require('../biome/gateroad'); gr.thinRoadBlocks(plans[li], Wl, Hl, li, { visitableCells }); require('../biome/roadruns').stepLateRuns(plans[li], Wl, Hl, li, { blockingCells, visitableCells }); }
 			}
 			const roadArt = solveRoadTiles(roadCells, lv.width, lv.height, roadRng);
 
@@ -3018,37 +3113,49 @@ async function generateMap(params) {
 		// run under anything, and the type comes from the ground each tile
 		// stands on, which is why a real river changes colour as it crosses a
 		// biome edge.
-		const riverRng = xorshift((params.seed || 1) + 1717 + li);
-		// K, 2026-10-07: no river under an object or its guard's ring, and none that ends in the open. The router (rivernet.js routeRivers)
-		// keeps off every object's tiles and every monster's 3x3, runs on open ground only, and ends at the map's edge, at water or at another river.
-		const riverForbid = new Uint8Array(lv.width * lv.height), riverUnder = new Uint8Array(lv.width * lv.height);
-		// the finished roads of this level (laid above): a river may cross one, never run along or under it (rivernet.js, S345)
+		// where a river may run, start and end: the finished roads, the objects, the guards' rings, the mountains and the lakes (rivernet.js riverGround)
 		const riverRoad = new Uint8Array(lv.width * lv.height);
 		for (const c of roadArt.keys()) riverRoad[c] = 1;
-		for (const o of objects) {
-			if ((o.l || 0) !== li || !o.template || !o.template.mask) continue;
-			const mark = (x, y) => { if (x >= 0 && y >= 0 && x < lv.width && y < lv.height) riverForbid[y * lv.width + x] = 1; };
-			if (/^(monster|randomMonster)/.test(String(o.type))) {
-				for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) mark(vx + dx, vy + dy);
-				continue;
-			}
-			// plain scenery (nothing to visit) a river may pass under (the lead's option C); anything visited, a pickup among them, it keeps off
-			const vis = visitableCells(o.template, o.x, o.y);
-			if (!vis.length) { for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < lv.width && y < lv.height) riverUnder[y * lv.width + x] = 1; continue; }
-			for (const [x, y] of blockingCells(o.template, o.x, o.y)) mark(x, y);
-			for (const [x, y] of vis) mark(x, y);
+		const riverW = lv.width, riverH = lv.height, riverSeed = () => xorshift((params.seed || 1) + 1717 + li);
+		// a water wheel no river can reach without running beside a road becomes the garden of its own pool (wheelswap.js; the lead 2026-12-21, K's S058 and S449)
+		const swapWheel = o => {
+			const swapRng = xorshift((params.seed || 1) + 9091 + o.y * riverW + o.x);
+			const add = require('../biome/wheelswap').gardenFor(o, { objects, W: riverW, H: riverH,
+				ground: c => !(openMask && !openMask[c]) && !(li === 0 && water && water[c]),
+				art: (tpl, type) => require('../biome/terrainArt').artFor(type, type, tpl, shortAt(Math.max(0, o.x), o.y), swapRng),
+				scenery: c => {
+					const x = c % riverW, y = (c / riverW) | 0, s = require('../biome/decor').singleTemplate(shortAt(x, y), swapRng);
+					return s && s.tpl.mask && s.tpl.mask.length === 1 && s.tpl.mask[0].length === 1
+						? { instanceName: `${s.type}_${x}_${y}_${li}`, l: li, x, y, type: s.type, subtype: s.subtype || 'object', template: { animation: s.tpl.animation, editorAnimation: '', mask: s.tpl.mask, ...(s.tpl.visitableFrom ? { visitableFrom: s.tpl.visitableFrom } : {}) } } : null;
+				} });
+			objects.push(...add);
+			if (plans[li] && plans[li].objects && plans[li].objects !== objects) plans[li].objects.push(...add);
+		};
+		// a mountain or a lake that hangs over cave rock or a shoreline is taken off at the end (sceneryEndFate), so no river starts or ends at one: 35 of 243 cave river ends on 20 Coldshadow 200 maps stopped at bare rock or open floor where
+		// the piece had been, the engine's 0 of 172 (S679, the Checker's read of 0a189b2, 2026-12-22)
+		const riverRng = riverSeed();
+		// a river ends at the sea only where its delta fits (S060, K 2026-11-02: "streams incorrectly interfacing with the beach"; riverdelta.js), drawn from the player's own game and mods
+		const sea = li === 0 && water ? water : null;
+		if (sea && !deltaArt) {
+			deltaArt = require('../parser/h3data').h3ObjectTemplates([roots.userDir, roots.installDir].filter(Boolean), 143, true, null, true);
+			for (const o of assetIndex.objects.values()) if (o && o.type === 'riverDelta') for (const t of o.templates || []) if (t.raw && t.raw.animation && Array.isArray(t.raw.mask)) {
+				const key = String(t.raw.animation).toLowerCase().replace(/\.def$/, ''); if (!deltaArt.has(key)) deltaArt.set(key, { animation: t.raw.animation, mask: t.raw.mask, visitableFrom: t.raw.visitableFrom }); }
 		}
-		if (process.env.VMAPGEN_RIVER_TRACE) { let f = 0, o = 0, w = 0; for (let c = 0; c < riverForbid.length; c++) { if (riverForbid[c]) f++; if (openMask && !openMask[c]) o++; if (li === 0 && water && water[c]) w++; } console.error(`[river] level ${li}: forbidden ${f}, closed ${o}, water ${w} of ${riverForbid.length}; openMask ${!!openMask}`); }
-		// a Water Wheel is a river node (the engine's ObjectManager); the free ground beside its tiles is where its river starts. VMAPGEN_WHEEL_RIVER=0 off.
-		const riverNodes = process.env.VMAPGEN_WHEEL_RIVER === '0' ? null : objects.filter(o => (o.l || 0) === li && o.type === 'waterWheel' && o.template && o.template.mask).map(o => {
-			const own = [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)], out = new Set();
-			for (const [x, y] of own) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < lv.width && v < lv.height) out.add(v * lv.width + u); }
-			return [...out];
-		});
-		let riverCells = params.rivers === false ? new Set()
-			: buildRiverNetwork(lv.width, lv.height, riverRng,
-				params.riverShare !== undefined ? params.riverShare : 0.018,
-				{ forbid: riverForbid, under: riverUnder, water: li === 0 ? water : null, open: openMask || null, nodes: riverNodes, road: riverRoad });
+		const riverMouths = on => {
+			const wheelAt = new Set((on.nodes || []).flat());
+			return require('../biome/riverdelta').findMouths(riverW, riverH, { water: c => !!sea[c] && !on.forbid[c], ground: c => !sea[c] && !on.forbid[c] && !on.under[c] && !riverRoad[c] && !wheelAt.has(c) && !(openMask && !openMask[c]),
+				kind: c => assetIndex.riverDelta.get(terrainOf(shortAt(c % riverW, (c / riverW) | 0)).riverCode) || null, has: n => deltaArt.has(n), rng: xorshift((params.seed || 1) + 6007) });
+		};
+		const laidRivers = params.rivers === false ? { cells: new Set(), swapped: [] }
+			: riversForWheels(riverW, riverH, riverSeed, params.riverShare !== undefined ? params.riverShare : 0.018, () => { const on = riverGround(objects.filter(o => !sceneryEndFate(o, li)), li, riverW, riverH, riverRoad); return sea ? { ...on, mouths: riverMouths(on) } : on; },
+				{ water: li === 0 ? water : null, open: openMask || null, road: riverRoad, drawnLength: !zonePlan }, swapWheel);
+		if (sea) {
+			const took = laidRivers.cells.mouths || [];
+			for (const m of took) { const t = deltaArt.get(m.art); objects.push({ instanceName: `riverDelta_${m.x}_${m.y}_${li}`, l: li, x: m.x, y: m.y, type: 'riverDelta', subtype: 'object', template: { animation: t.animation, editorAnimation: '', mask: t.mask, ...(t.visitableFrom ? { visitableFrom: t.visitableFrom } : {}) } }); }
+			console.error(`[gen] level ${li}: rivers that reach the sea ${took.length}, each at a delta, of ${laidRivers.places === undefined ? '?' : laidRivers.places} place(s) one fits`);
+		}
+		let riverCells = laidRivers.cells;
+		if (laidRivers.swapped.length) console.error(`[gen] level ${li}: ${laidRivers.swapped.length} water wheel(s) no river can reach off the roads made a garden or a windmill: ${laidRivers.swapped.join(' ')}`);
 		// a river through solid rock is not a river. Underground, keep the
 		// water inside the carved chambers and tunnels.
 		if (openMask)
@@ -3057,6 +3164,7 @@ async function generateMap(params) {
 		if (water)
 			riverCells = new Set([...riverCells].filter(c => !water[c]));
 		const riverArt = solveRiverTiles(riverCells, lv.width, lv.height, riverRng);
+		if (li === 0) { surfaceRiver = riverArt; if (!roadCode) undrawnRoad = roadArt; }
 		if (riverCells.size)
 			console.error(`[gen] level ${li}: ${riverCells.size} river tiles `
 				+ `(${(riverCells.size / (lv.width * lv.height) * 100).toFixed(1)}%)`);
@@ -3086,6 +3194,8 @@ async function generateMap(params) {
 			const scope = String(f).split(':')[0];
 			if (scope && scope !== 'core') usedMods.add(scope);
 		}
+	// the mod of a mine art taken from its template is declared too, or the game cannot draw it (S059)
+	if (useMods) for (const o of objects) if (o && o.type === 'mine' && o.template) { const m = require('../biome/economy').mineArtMod(o.template.animation); if (m) usedMods.add(m); }
 	const declaredMods = useMods
 		? ordered.filter(m => usedMods.has(m.__id)) : [];
 	if (useMods)
@@ -3153,7 +3263,7 @@ async function generateMap(params) {
 		// pair pass copies a guard to a free end and once more after it
 		const onExit = (tag, side = false) => {
 			const q = guardsOnExits(plans, Wm, Hm, blk, { side });
-			if (q.ends) console.error(`[gen] guards on the exit spot ${tag}: ends ${q.ends}, guarded ${q.guarded}, already below ${q.below}, moved below ${q.moved}, copied below ${q.copied}, pair ends given their partner's guard ${q.paired} (scenery taken off ${q.cleared}, piles moved ${q.piles}, of them swapped with the guard ${q.swapped}), posted guards lost and put back ${q.reposted || 0}, free ${q.free}, left ${JSON.stringify(q.left)}`);
+			if (q.ends) console.error(`[gen] guards on the exit spot ${tag}: ends ${q.ends}, guarded ${q.guarded}, already below ${q.below}, moved below ${q.moved}, copied below ${q.copied}, pair ends given their partner's guard ${q.paired} (scenery taken off ${q.cleared}, piles moved ${q.piles}, of them swapped with the guard ${q.swapped}), posted guards lost and put back ${q.reposted || 0}, free ${q.free}, left ${JSON.stringify(q.left)}${q.aside || q.gave || q.crowded ? `, stacks beside one ${q.aside || 0} stepped aside, ${q.gave || 0} no longer needed, ${q.crowded || 0} left` : ''}`);
 		};
 		onExit('before the pair pass');
 		const r = evenMonolithPairs(plans, Wm, Hm, blk, xorshift(((params.seed || 1) ^ 0x9a1e) >>> 0));
@@ -3175,6 +3285,54 @@ async function generateMap(params) {
 		const k = zoneFloorLate(plans, li, params.mapW, params.mapH);
 		if (k) console.error(`[gen] level ${li}: ${k} pile(s) on zones the late passes left under the empty-zone or placed-loot floor`);
 	}
+	// a guard where the last road passes took the wall between two zones (biome/breachguard.js, S048). VMAPGEN_BREACH_GUARD=0 leaves it open
+	// Before the takes are evened: posted after it, one shut a third of a start's walk, and the start came out at 0.63 of the richest (Classic 144x144 three players, S754C, 2026-12-24)
+	if (process.env.VMAPGEN_BREACH_GUARD !== '0')
+		plans.forEach((pl, li) => {
+			const had = new Set(objects);   // with what the late passes put in the plans alone, which the sync below writes
+			if (!pl.roadBreaches || !pl.roadBreaches.length || !pl.zone || Number((pl.p || {}).guardBottlenecks) === 0) return;
+			const free = new Set((pl.openings || []).filter(o => o.kind !== 'portal' && !o.guarded).map(o => Math.min(o.a, o.b) + '-' + Math.max(o.a, o.b)));
+			const r = require('../biome/breachguard').guardBreaches({ W: params.mapW, H: params.mapH, l: li, objects: [...objects, ...(pl.objects || []).filter(o => !gathered.has(o) && !had.has(o))].filter(o => (o.l || 0) === li), zone: pl.zone,
+				closed: c => !!((pl.p && pl.p.water && pl.p.water[c]) || (pl.openMask && !pl.openMask[c])), breaches: pl.roadBreaches, free,
+				cellsOf: o => ({ block: blockingCells(o.template, o.x, o.y), visit: visitableCells(o.template, o.x, o.y) }) });
+			for (const o of r.posted) { objects.push(o); if (pl.objects) pl.objects.push(o); }
+			if (r.posted.length || r.open) console.error(`[gen] level ${li}: walls between zones the last road steps took: ${pl.roadBreaches.length}, ${r.posted.length} guard(s) posted`
+				+ `${r.posted.length ? ' ' + r.posted.map(o => `(${o.x},${o.y})`).join(' ') : ''}, ${r.open} left open`);
+		});
+	// What each start takes with no fight, evened once more on the finished objects (S048, K's even-starts spec of 2026-10-12): planMap's
+	// pass runs before the export's start-town road repair and the declip pass, and the repair clears scenery along its road (seed 5 of
+	// Coldshadow's 36x36 two players: 12 pieces, each start's walk 33 tiles longer, one start then reaches a 30,000 Relic that a stack
+	// stands diagonal to), so a start the pass had evened came out at 0.43. The same rule as planMap's, on a grid made from the objects as
+	// they stand; what it adds reaches the written list through the sync below. VMAPGEN_EVEN_TAKES=0 skips it, VMAPGEN_EVEN_TAKES_LATE=0 only this run.
+	if (process.env.VMAPGEN_EVEN_TAKES !== '0' && process.env.VMAPGEN_EVEN_TAKES_LATE !== '0' && plans.length && plans.some(pl => (pl.objects || []).some(o => o.template && /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner))) {
+		// each level's objects as they will be written: the export's list, with what only it has, and what the late passes put in the plans, without the pieces the
+		// export took off (they stay in the plans)
+		const listed = new Set(objects);
+		const Wm = params.mapW, Hm = params.mapH, blk = new Uint8Array(plans.length * Wm * Hm);
+		const views = plans.map((pl, li) => ({ ...pl, objects: [...objects.filter(o => (o.l || 0) === li), ...(pl.objects || []).filter(o => (o.l || 0) === li && !listed.has(o) && !gathered.has(o))] }));
+		const before = views.map(v => new Set(v.objects));
+		views.forEach((v, li) => {
+			const b = li * Wm * Hm;
+			for (let c = 0; c < Wm * Hm; c++) if ((v.openMask && !v.openMask[c]) || (v.p && v.p.water && v.p.water[c])) blk[b + c] = OCCUPIED;
+			for (const o of v.objects) if (o.template && o.template.mask) {
+				footprintBlock(o.template, o.x, o.y, li, Wm, Hm, blk);
+				markApproach(o.template, o.x, o.y, li, Wm, Hm, blk);
+			}
+		});
+		const r = evenStartTakes(views, Wm, Hm, blk, xorshift(((params.seed || 1) ^ 0x3e7b) >>> 0));
+		// what it added and what it cleared, back into the plans (the sync below writes them) and, for a piece only the export's list had, off that list
+		// a piece that went to another level (a chest from a start in the cave to one above) stays on the list: taken off here, the sync below read it as one the export had dropped, and it was lost (S754C, 2026-12-24)
+		const still = new Set(views.flatMap(v => v.objects));
+		plans.forEach((pl, li) => {
+			const now = new Set(views[li].objects), gone = new Set([...before[li]].filter(o => !now.has(o)));
+			if (gone.size) {
+				pl.objects = pl.objects.filter(o => !gone.has(o));
+				const left = objects.filter(o => !gone.has(o) || still.has(o)); objects.length = 0; objects.push(...left);
+			}
+			for (const o of views[li].objects) if (!before[li].has(o)) pl.objects.push(o);
+		});
+		if (r)console.error(`[gen] starts' take with no fight, after the export's passes: ${r}`);
+	}
 	// pickups moved out from under the stacks' pictures, last, on the objects as they stand (plan.js displacePickups; K, 2026-10-23: displace,
 	// never layer). VMAPGEN_PICKUP_DISPLACE=0 off.
 	if (process.env.VMAPGEN_PICKUP_DISPLACE !== '0') {
@@ -3188,6 +3346,12 @@ async function generateMap(params) {
 				for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < Wm && y < Hm) blk[b + y * Wm + x] |= OCCUPIED;
 		});
 		const q = displacePickups(plans, Wm, Hm, blk, { keep });
+		plans.forEach((pl, li) => {
+			const water = pl.p && pl.p.water; if (!water || li !== 0) return;
+			const r = require('../biome/shores').openLandings({ W: Wm, H: Hm, C: require('../biome/content'), objects: (pl.objects || []).filter(o => (o.l || 0) === li && keep(o)), water: c => !!water[c],
+				ground: c => pl.zone[c] >= 0 && !water[c] && (!pl.openMask || !!pl.openMask[c]), held: c => !!(pl.roadCells && pl.roadCells.has(c)) });
+			if (r.moved || r.left) console.error(`[gen] pickups on the only tile a boat can land on: ${r.moved} moved inland, ${r.left} left`);
+		});
 		if (q.seen) console.error(`[gen] pickups under a stack's picture: ${q.seen}, moved clear ${q.moved} (${q.stacks || 0} by the stack stepping), left ${q.left}`);
 	}
 	if (process.env.VMAPGEN_EXPORT_SYNC !== '0') {
@@ -3274,6 +3438,57 @@ async function generateMap(params) {
 		for (const o of r.posted || []) { objects.push(o); if (plans[0].objects) plans[0].objects.push(o); }
 		if (r.fixed || r.left) console.error(`[gen] starts' walk to the middle (zone ${r.middle}): ${r.bySea || 0} by sea, ${r.fixed} given a way (${r.removed} scenery object(s) taken off, ${(r.posted || []).length} guard(s) posted where it enters another zone), ${r.left} with none`);
 	}
+	// Obelisks and Grail (K, 2026-11-03: "default to template's preference 'Template' but should be toggleable and changeable for any map"),
+	// after placement so the rest of the map is the map Template gives: 0 Template, nothing changes; 2 Off, every obelisk taken off and the
+	// map's grail object written with options.grailRadius -1, which DMB's engine (branch dmb-grail-off-1103) reads as no Grail; 1 On, a level
+	// with no obelisk gets them at the engine's rate (its 98 maps: every template carries them, about one per 1,500 tiles), one per open
+	// spot at least 12 tiles from the last, outside the starts' zones.
+	{
+		const mode = Math.round(Number(biomeParams.obelisks) || 0);
+		if (mode === 2) {
+			const n = objects.filter(o => o.type === 'obelisk').length;
+			const keep = objects.filter(o => o.type !== 'obelisk'); objects.length = 0; objects.push(...keep);
+			for (const pl of plans) if (pl.objects) { const k2 = pl.objects.filter(o => o.type !== 'obelisk'); pl.objects.length = 0; pl.objects.push(...k2); }
+			const gt = require('../parser/h3data').h3ObjectTemplates([roots.userDir, roots.installDir].filter(Boolean), 36).get(0) || { animation: 'AVZgrail', mask: ['VA'], visitableFrom: ['+++', '+-+', '+++'] };
+			const gx = params.mapW - 1, gy = params.mapH - 1;
+			// the map's own grail object (the generator writes one, options.radius 0) says no Grail; one is written when there is none
+			const had = objects.filter(o => o.type === 'grail');
+			for (const o of had) o.options = { ...(o.options || {}), radius: -1, grailRadius: -1 };
+			if (!had.length) objects.push({ instanceName: `grail_${gx}_${gy}_0`, l: 0, x: gx, y: gy, type: 'grail', subtype: 'object', options: { radius: -1, grailRadius: -1 },
+				template: { animation: gt.animation, editorAnimation: '', mask: gt.mask, visitableFrom: gt.visitableFrom } });
+			console.error(`[gen] Obelisks and Grail Off: ${n} obelisk(s) taken off, the map says it has no Grail`);
+		} else if (mode === 1) {
+			for (let li = 0; li < plans.length; li++) {
+				if (objects.some(o => o.type === 'obelisk' && (o.l || 0) === li)) continue;
+				const Wm = params.mapW, Hm = params.mapH, pl = plans[li], N = Wm * Hm, taken = new Uint8Array(N);
+				for (const o of objects) if ((o.l || 0) === li && o.template && o.template.mask) for (const [x, y] of [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)]) if (x >= 0 && y >= 0 && x < Wm && y < Hm) taken[y * Wm + x] = 1;
+				const shut = c => taken[c] || (pl.p && pl.p.water && pl.p.water[c]) || (pl.openMask && !pl.openMask[c]);
+				const startZ = new Set((params.players || []).map(p => p.townPos).filter(t => t && (t.l || 0) === li).map(t => pl.zone ? pl.zone[t.y * Wm + t.x] : -1));
+				// an obelisk shuts no way, takes nothing's last way in and stands on no road, and a hero comes to it (heroways.js)
+				const land = c => !(pl.p && pl.p.water && pl.p.water[c]) && !(pl.openMask && !pl.openMask[c]), roadAt = pl.roadCells || new Set(), content = require('../biome/content');
+				const waysNow = () => require('../biome/heroways').heroWays({ W: Wm, H: Hm, objects: objects.filter(o => (o.l || 0) === li), ground: land, water: pl.p && pl.p.water && li === 0 ? c => !!pl.p.water[c] : null, C: content });
+				let hero = waysNow();
+				const want = Math.max(1, Math.round(N / 1500)), put = [];
+				let h = ((params.seed || 1) ^ 0x0be115) >>> 0 || 1; const rnd = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+				for (let tries = 0; tries < want * 400 && put.length < want; tries++) {
+					const x = 2 + ((rnd() * (Wm - 4)) | 0), y = 2 + ((rnd() * (Hm - 4)) | 0);
+					if (pl.zone && startZ.has(pl.zone[y * Wm + x])) continue;
+					if (put.some(p => Math.max(Math.abs(p[0] - x), Math.abs(p[1] - y)) < 12)) continue;
+					const tpl = require('../biome/economy').obeliskTemplate(null);
+					const cells = [...blockingCells(tpl, x, y), ...visitableCells(tpl, x, y)];
+					if (cells.some(([u, v]) => u < 0 || v < 0 || u >= Wm || v >= Hm || shut(v * Wm + u))) continue;
+					const [vx, vy] = visitableCells(tpl, x, y)[0] || [x, y];
+					if (![[0, 1], [1, 1], [-1, 1]].some(([dx, dy]) => { const u = vx + dx, v = vy + dy; return u >= 0 && v >= 0 && u < Wm && v < Hm && !shut(v * Wm + u); })) continue;
+					const body = [...new Set(cells.map(([u, v]) => v * Wm + u))];
+					if (body.some(c => roadAt.has(c)) || hero.loses(body) || !content.allowedDirs(tpl).some(([dx, dy]) => { const u = vx + dx, v = vy + dy, c = v * Wm + u; return u >= 0 && v >= 0 && u < Wm && v < Hm && !body.includes(c) && hero.reached(c); })) continue;
+					for (const [u, v] of cells) taken[v * Wm + u] = 1;
+					objects.push({ instanceName: `obelisk_${x}_${y}_${li}`, l: li, x, y, type: 'obelisk', subtype: 'object', template: { animation: tpl.animation, editorAnimation: '', mask: tpl.mask, visitableFrom: tpl.visitableFrom } });
+					put.push([x, y]); hero = waysNow();
+				}
+				if (put.length) console.error(`[gen] Obelisks and Grail On: level ${li} had none, ${put.length} placed`);
+			}
+		}
+	}
 	// Every object is written with the draw priority the engine gives its art. The engine writes zIndex 100 on a lake, a crater, a fissure, a
 	// lava flow, a canyon or a frozen lake (OBJECTS.TXT column 8, or a mod template's own zIndex), and VCMI draws such an object under every
 	// object without one (CMap::compareObjectBlitOrder). Written without it, the same art was drawn by row like a building, so a lake or a
@@ -3281,7 +3496,8 @@ async function generateMap(params) {
 	// 447 objects, ours on none). The game's own rows go by the bare def name; a mod's art, written with its folder path, takes only its own
 	// template's zIndex, as the engine writes a mod template without one at 0 (119 such templates in K's mods; the Opus Reviewer, pass 172).
 	// VMAPGEN_ZINDEX=0 off.
-	if (process.env.VMAPGEN_ZINDEX !== '0') {
+	const drawPriorities = () => {
+		if (process.env.VMAPGEN_ZINDEX === '0') return;
 		const { h3PrintPriority } = require('../parser/h3data');
 		const prio = h3PrintPriority([roots.userDir, roots.installDir].filter(Boolean));
 		const animKey = a => String(a || '').replace(/\\/g, '/').toLowerCase();
@@ -3295,7 +3511,8 @@ async function generateMap(params) {
 			if (z) { o.template.zIndex = z; set++; }
 		}
 		if (set) console.error(`[gen] objects written to be drawn under their neighbours, as the engine draws that art: ${set}`);
-	}
+	};
+	drawPriorities();
 	// No scenery over rock or sea (K, 2026-11-12 and 13, S165: "subterranean lava decoration blockers are overlapping the edge of the terrain in some
 	// places"; S192: "found a random waterfall in the water"). Measured on his Headquarters seed 376966728 by the factory's decor_cells.js
 	// (TemplateFactory\census\measure-decor_cells-K376966728.md): 65 scenery cells on underground rock and 58 on water, against 0 and 0 on the engine's
@@ -3324,6 +3541,53 @@ async function generateMap(params) {
 			if (r) console.error(`[gen] keymaster pockets: ${r}`);
 		}
 	}
+	// Classic's scenery laid as hand-made maps lay it, on exactly the tiles it blocks already (S480, biome/artpass.js), after every pass that places or moves something, so nothing else on the
+	// map changes. The surface only. VMAPGEN_ART_PASS=0 keeps the art as the cover left it.
+	if (!params.template && process.env.VMAPGEN_ART_PASS !== '0' && levels[0] && tilesByLevel[levels[0].name]) {
+		const { layArt, drawStyle } = require('../biome/artpass'), { artPix } = require('../biome/content'), { DECOR_TYPES, isTerrainDecorAnimation } = require('../biome/decor');
+		const Wm = params.mapW, Hm = params.mapH, rows = tilesByLevel[levels[0].name], types = new Set(DECOR_TYPES), pl = plans[0] || {}, wet = pl.p && pl.p.water, t0 = Date.now();
+		// one stream of its own, mixed well: neighbouring seeds draw apart
+		let as = (Math.imul((Number(params.seed) || 1) ^ 0x480a7, 0x9e3779b1) >>> 0) || 1;
+		const rng = () => { as = (as + 0x6D2B79F5) >>> 0; let t = as; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+		const code = c => rows[(c / Wm) | 0][c % Wm], dry = new Map(), isDry = s => { if (!dry.has(s)) { const t = assetIndex.terrains.get(s); dry.set(s, !/^(wt|wa|rc)/.test(s) && !(t && t.type && [].concat(t.type).some(q => /WATER|ROCK/i.test(q)))); } return dry.get(s); };
+		const style = drawStyle(rng, Number(params.artFeel) || 0);
+		const r = layArt({ W: Wm, H: Hm, objects: objects.filter(o => (o.l || 0) === 0), style, rng, setsOf: setsOrPieces, pixels: artPix,
+			ground: c => { const s = code(c).slice(0, 2); return isDry(s) && !(wet && wet[c]) ? s : null; },
+			line: c => /^..\d+[_|+-]./.test(code(c)) || undrawnRoad.has(c), river: c => surfaceRiver.has(c),
+			isScenery: o => (types.has(o.type) || isTerrainDecorAnimation(o.template.animation)) && o.template.mask && o.template.mask.some(m => /[BH]/.test(m)) && !o.template.mask.some(m => /[AT]/.test(m)) && !o.template.visitableFrom,
+			blocks: o => blockingCells(o.template, o.x, o.y), visits: o => visitableCells(o.template, o.x, o.y),
+			entry: (type, x, y, tpl, subtype) => ({ instanceName: `${type}_${x}_${y}_0`, l: 0, x, y, type, subtype, template: { animation: tpl.animation, editorAnimation: '', mask: tpl.mask } }) });
+		const below = objects.filter(o => (o.l || 0) !== 0); objects.length = 0; objects.push(...r.objects, ...below);
+		// two pieces may share a foot tile, and a name used twice stops the game from loading the map
+		const names = new Set(); for (const o of objects) { let name = o.instanceName, k = 1; while (names.has(name)) name = `${o.instanceName}_${k++}`; names.add(name); o.instanceName = name; }
+		// a mod whose scenery only this pass has laid is declared too
+		if (useMods) for (const o of r.objects) { const m = o.template && terrainDecorMods.get(o.template.animation); if (m && !usedMods.has(m)) { usedMods.add(m); const mod = ordered.find(q => q.__id === m); if (mod) declaredMods.push(mod); } }
+		drawPriorities();
+		console.error(`[gen] scenery laid as ${style.from} lay it, ${(100 * style.wooded).toFixed(0)} in 100 from bare to wooded, pictures on a tree or mountain tile ${r.stats.layers.toFixed(2)} (drawn ${style.layers}): ${r.stats.before} -> ${r.stats.after} piece(s) on ${r.stats.tiles} tiles, ${r.stats.packed} of them over others, ${r.stats.kept} tile(s) with their old piece, ${r.stats.riverEnds} mountain(s) and lake(s) left at river ends, ${Date.now() - t0} ms`);
+	}
+	// the artifact a seer's hut asks for lies on the map (questArtifacts.js, S393), after every pass that moves, removes or shuts in an object; its own
+	// random draws, so nothing else on the map changes. The asked artifacts leave the map's random draws, as the engine's do (banQuestArt)
+	if (objects.some(o => o.type === 'seerHut')) {
+		let qs = (((params.seed || 1) * 2246822519) ^ 0x71756573) >>> 0;
+		const rq = () => { qs = (qs + 0x6D2B79F5) >>> 0; let t = qs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+		const data = [roots.userDir, roots.installDir], arts = h3ArtifactTemplates(data), lists = allowLists.allowedArtifacts || {};
+		const pool = questPool(assetIndex.artifacts, h3ArtifactTraits(data), arts, { useMods, banned: lists.noneOf || [] });
+		const q = placeQuestArtifacts({ objects, W: params.mapW, H: params.mapH, NL: plans.length, zones: plans.map(pl => pl.zone), rng: rq, pool,
+			solid: (l, c) => !!((plans[l].openMask && !plans[l].openMask[c]) || (plans[l].p && plans[l].p.water && plans[l].p.water[c])) });
+		giveArtifactsTheirArt(objects, assetIndex.artifacts, arts);
+		const always = new Set((lists.allOf || []).map(bareId)), ban = q.asked.filter(id => !always.has(bareId(id)));
+		if (ban.length) allowLists.allowedArtifacts = { ...lists, noneOf: [...new Set([...(lists.noneOf || []), ...ban])] };
+		if (q.huts) console.error(`[gen] seer's huts: ${q.huts}, asked artifact put on the map ${q.replaced}, lying there already ${q.there}, asking for resources ${q.resources} (${pool.treasure.length} treasure and ${pool.minor.length} minor artifacts to ask for)`);
+	}
+	// every mod whose content lies on the map is named in its file, whatever pass put it there (modsUsed.js; S393)
+	if (useMods) {
+		const named = new Set(declaredMods.map(m => m.__id)), had = named.size, own = ownersOf(assetIndex, h3ArtTerrains([roots.userDir, roots.installDir]));
+		for (const r of unnamed(own, named, objects)) if (!r.mods.some(m => named.has(m))) { const mod = ordered.find(m => r.mods.includes(m.__id)); if (mod) named.add(mod.__id); }
+		if (named.size > had) {
+			console.error(`[gen] mods named late, from the objects on the map: ${[...named].slice(had).join(', ')}`);
+			declaredMods.length = 0; declaredMods.push(...ordered.filter(m => named.has(m.__id)));
+		}
+	}
 	phase('ink');
 	const header = makeHeader({
 		width: params.mapW, height: params.mapH,
@@ -3338,7 +3602,7 @@ async function generateMap(params) {
 	});
 
 	// the planner's own marks on link ends and their guards (plan.js endGuardTag, endGuardPosted, endGuardSkip) stay out of the map file
-	for (const o of objects) for (const k of ['_endGuard', '_guardPosted', '_guardDraw', '_guardSkip']) if (o && k in o) delete o[k];
+	for (const o of objects) for (const k of ['_endGuard', '_guardPosted', '_guardDraw', '_guardSkip', '_linkRoad']) if (o && k in o) delete o[k];
 	// The duplicate-name check above runs before the rock-corner pass, zoneFloorLate's new piles and the export's syncs, and every one
 	// of them names objects by anchor: Coldshadow 144 two levels seed 1 (cold_h8's option line) wrote two rock_69_87_1 (a rock-corner
 	// obstacle on an anchor another rock already had) and the engine refused the map ("Object instance name duplicated"; 0.3.23 and
@@ -3355,6 +3619,17 @@ async function generateMap(params) {
 			late++;
 		}
 		if (late) console.error(`[gen] ${late} duplicate instance name(s) made unique before the write`);
+	}
+	{	// counted on the map as written, after every pass that digs or drops (S189)
+		const rowsOf = levels.map(lv => tilesByLevel[lv.name]);
+		const r = stuckOneWayExits(objects, params.mapW, params.mapH, levels.length, (l, c) => /^(wt|rc)/.test(rowsOf[l][(c / params.mapW) | 0][c % params.mapW]));
+		if (r.exits) console.error(`[gen] one-way exits on ground no start walks to (no boats counted): ${r.stuck.length} of ${r.exits}`
+			+ (r.stuck.length ? `: ${r.stuck.map(o => `${o.x},${o.y} level ${o.l || 0}`).join('; ')}` : ''));
+	}
+	// S557 (K, 2026-11-27, on S037): the neutral towns a squeezed spare start zone yields come off last, after every draw the map makes, so only that zone differs
+	{
+		const gone = new Set(plans.flatMap(pl => pl.yielded || []));
+		if (gone.size) { const names = new Set([...gone].map(o => o.instanceName)); for (let i = objects.length - 1; i >= 0; i--) if (gone.has(objects[i]) || names.has(objects[i].instanceName)) objects.splice(i, 1); }
 	}
 	const vmapBuf = serializeVmap({ header, tilesByLevel, objects });
 	fs.mkdirSync(path.dirname(path.resolve(params.outFile)), { recursive: true });

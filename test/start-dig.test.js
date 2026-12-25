@@ -13,12 +13,12 @@ const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 const { blockingCells, visitableCells, REMOVABLE_TYPES } = require('../src/biome/content');
 
-const generate = args => {
+const generate = (args, env = {}) => {
 	const out = path.join(testTmp(), `vmapgen_dig_${process.pid}_${args.join('_').replace(/[^a-z0-9_.]/gi, '')}.vmap`);
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), ...args, '--out', out],
 		{ encoding: 'utf8', timeout: 200000, cwd: path.join(__dirname, '..'), windowsHide: true,
 			// the seeds below were found on Classic's earlier defaults (S320 and S340 move the defaults with the map size and draw each map's feel), so the case runs on those
-			env: { ...genEnv(), VMAPGEN_CLASSIC_BANDS: '0', VMAPGEN_CLASSIC_FEEL: '0' } });
+			env: { ...genEnv(), VMAPGEN_CLASSIC_BANDS: '0', VMAPGEN_CLASSIC_FEEL: '0', ...env } });
 	return { r, out };
 };
 
@@ -71,8 +71,9 @@ test('108x108, four players, Biome connections 0.35, no portals, seed 670084743:
 
 // The dig itself needs a map that shuts a start in. Of the twelve seeds 670084743 to 670084754 of these settings one does on the generator of 0.3.30, 670084753 (found by scanning
 // the twelve, .tmp\m1107\dig_scan.js, 2026-11-07), so the dig's case is that seed: the start is dug out, the hole has a guard, and the four starts are in one piece.
+// Since S042 (2026-12-22) Classic's starts are drawn and each is joined to half of the ground, so this seed shuts none in: the case keeps the corners it was chosen on.
 test('108x108, four players, Biome connections 0.35, no portals, seed 670084753: a start shut in is dug out, the hole is guarded, and all four starts are in one piece', { timeout: 300000 }, () => {
-	const { r, out } = generate(DIG_ARGS('670084753'));
+	const { r, out } = generate(DIG_ARGS('670084753'), { VMAPGEN_CLASSIC_STARTS: '0', VMAPGEN_START_HALF: '0', VMAPGEN_MIDDLE_DRAW: '0' });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
 	assert.strictEqual(townPieces(out), 1, 'red, blue, tan and green walk to each other');
 	assert.ok(/dug out through them/.test(r.stderr), 'this seed needs the border dig');

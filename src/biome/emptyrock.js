@@ -162,9 +162,12 @@ function emptyToRock(plan, W, H, l, blocked, OCCUPIED, REMOVABLE, blockingCells,
 	// 4. the new rock shaped for the terrain art; nothing kept closes
 	const before = open.slice();
 	const fit = checker && plan.zone ? fitCave(open, plan.zone, W, H, checker, 12, fixed, open.sealed || null) : null;
+	// a lake or a crater with one tile on kept ground stays whole, with its other tiles on rock: opened again, such a tile is floor and still taken (2026-12-24: a lake lost its marks, and a chest was laid behind it)
+	const stood = new Uint8Array(N);
+	if (fit) for (const o of plan.objects) if ((o.l || 0) === l && o.template && o.template.mask) for (const c of cellsOf(o, blockingCells)) stood[c] = 1;
 	if (fit) for (let c = 0; c < N; c++) {
 		if (open[c] === before[c]) continue;
-		if (open[c]) blocked[base + c] &= ~OCCUPIED;   // opened: bare rock before, nothing stands there
+		if (open[c]) { if (!stood[c]) blocked[base + c] &= ~OCCUPIED; }   // opened: bare rock before
 		else blocked[base + c] |= OCCUPIED;
 	}
 	if (process.env.VMAPGEN_EMPTY_ROCK_TRACE) { const m = new Map(); for (let c = 0; c < N; c++) if (plan.zone && turnedAt && turnedAt[c]) m.set(plan.zone[c], (m.get(plan.zone[c]) || 0) + 1); console.error(`[emptyrock] level ${l}: turned by zone ${JSON.stringify([...m])}`); }

@@ -122,5 +122,19 @@ test('tools/map_metrics.js measures a generated map the way the log says', { tim
 		}
 	}
 	assert.ok(Math.abs(m.road_thick_share - thick / roads) < 1e-9, `road_thick_share ${m.road_thick_share}, counted ${thick} of ${roads}`);
-	assert.ok(m.dwellings > 0 && m.prisons >= 0 && m.region_count > 0);
+	// a 72x72 default map holds about 3 dwellings and some seeds hold none (seed 5 after the S428 road run limit moved its stream: 0 of 5; 1 of 60 seeds on that branch, 0 of 60 on its parent),
+	// so the count is read over four seeds, the reading seed's included, and the measure must see at least one
+	assert.ok(m.prisons >= 0 && m.region_count > 0);
+	let dw = m.dwellings;
+	for (const s of ['6', '7', '8']) {
+		const o2 = path.join(testTmp(), `vmapgen_k0930_metrics_${s}.vmap`);
+		const r2 = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', o2,
+			'--declaremods', '0', '--w', '72', '--h', '72', '--players', '4', '--seed', s,
+			'--factions', 'random,random,random,random'],
+		{ encoding: 'utf8', timeout: 200000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
+		assert.strictEqual(r2.status, 0, r2.stderr.slice(-600));
+		dw += analyse(o2, lookups(loadIndex())).dwellings;
+		fs.rmSync(o2, { force: true });
+	}
+	assert.ok(dw > 0, `dwellings counted over seeds 5 to 8: ${dw}`);
 });

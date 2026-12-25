@@ -50,7 +50,9 @@ test('pw_017_144p7f: every start zone has at least a quarter of the largest star
 	assert.ok(r.lo * 4 >= r.hi, `start zones ${r.sizes}`);
 });
 
-test('pw_017_144p7f with VMAPGEN_START_GROUND_JOIN=0: a start zone is under a quarter of the largest (the join is needed)', { timeout: 900000 }, () => {
+// Until 2026-12-21 this map needed the join (pink's zone went to 19 tiles without it). Since c1605b4 (S042) a start zone is grown round its town, so the town's patch is no longer apart
+// from the zone's body and the rule holds here without the join too. The join stays for the maps where a warp still parts them.
+test('pw_017_144p7f with VMAPGEN_START_GROUND_JOIN=0: a start zone grown round its town holds the rule by itself', { timeout: 900000 }, () => {
 	const r = startZones('off', { VMAPGEN_START_GROUND_JOIN: '0' });
-	assert.ok(r.lo * 4 < r.hi, `start zones ${r.sizes}`);
+	assert.ok(r.lo * 4 >= r.hi, `start zones ${r.sizes}`);
 });

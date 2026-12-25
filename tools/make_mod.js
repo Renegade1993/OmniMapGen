@@ -153,6 +153,18 @@ function walk(dir) {
 		e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 }
 
+/** Every file of mod/ as the built mod has it, [name in the mod, content]; mod.json is written apart. staged(name): a file that comes from the pager's stage. */
+function skeletonEntries(staged = () => false) {
+	const skeleton = path.join(ROOT, 'mod'), out = [];
+	for (const f of walk(skeleton).sort()) {
+		const rel = path.relative(skeleton, f).split(path.sep).join('/');
+		if (rel === 'mod.json' || staged(rel)) continue;
+		const data = fs.readFileSync(f);
+		out.push([rel, /\.cmd$/i.test(rel) ? data.toString('utf8').replace(/\r?\n/g, '\r\n') : data]);
+	}
+	return out;
+}
+
 /** The entries of a zip (central directory), and a reader for one of them. */
 function openZip(buf) {
 	const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
@@ -308,12 +320,7 @@ async function main() {
 	// with --pager the tab's layout and texts come from the stage instead
 	const staged = rel => pager && (rel.startsWith('Content/config/widgets/mapGen/')
 		|| rel === 'Content/config/omnimapgen/english.json');
-	for (const f of walk(skeleton).sort()) {
-		const rel = path.relative(skeleton, f).split(path.sep).join('/');
-		if (rel === 'mod.json' || staged(rel)) continue;
-		const data = fs.readFileSync(f);
-		add(rel, /\.cmd$/i.test(rel) ? data.toString('utf8').replace(/\r?\n/g, '\r\n') : data);
-	}
+	for (const [rel, data] of skeletonEntries(staged)) add(rel, data);
 	if (pager)
 		for (const f of walk(pagerStage).sort())
 			add(`Content/${path.relative(pagerStage, f).split(path.sep).join('/')}`, fs.readFileSync(f));
@@ -382,14 +389,14 @@ function buildModJson(text, { pager, atBegin, classic = false, api4 = false, api
 		// "arguments": the options beyond the Generate set DMB may send at Begin;
 		// the CLI refuses an option it does not know, so DMB sends --humanColors
 		// (the seated humans' colours, K's B2) and --heroes (their hero picks, DMB Dev 2026-10-14) only to a generator that names them
-		// and --layout (S035, DMB Dev's lobby preview); the source manifest names "layout" too, so its own line goes before the longer one is written
+		// and --layout (S035, DMB Dev's lobby preview); and --settingsVersion (S385, a lobby that has cleared the old stored numbers); the source manifest names those two as well, so its own line goes before the longer one is written
 		text = text.replace(/\n\t\t"arguments" : \[[^\]]*\],?/, '');
 		text = text.replace(/\n\t\t"name" : "[^"]*",/,
-			'\n\t\t"name" : "Omni Map Gen",\n\t\t"atBegin" : true,\n\t\t"arguments" : [ "humanColors", "heroes", "layout" ],');
+			'\n\t\t"name" : "Omni Map Gen",\n\t\t"atBegin" : true,\n\t\t"arguments" : [ "humanColors", "heroes", "layout", "settingsVersion" ],');
 	}
 	return text;
 }
 
-module.exports = { buildModJson };
+module.exports = { buildModJson, skeletonEntries };
 
 if (require.main === module) main().catch(e => { console.error(`make_mod: ${e.message}`); process.exit(1); });

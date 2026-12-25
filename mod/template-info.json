@@ -97,6 +97,7 @@
 					"subterraneanOpen": 0.57,
 					"decorDensity": 1,
 					"rivers": 1,
+					"obelisks": 0,
 					"riverAmount": 1,
 					"roadDirt": 1,
 					"roadGravel": 1,
@@ -111,7 +112,8 @@
 				"templateChoices": {
 					"guardPortals": 2,
 					"undergroundStarts": 4,
-					"waterShape": 8
+					"waterShape": 8,
+					"obelisks": 0
 				},
 				"ranges": {
 					"sizeMin": 144,
@@ -2765,7 +2767,7 @@
 			"brief": "An ordinary random Heroes map, drawn fresh from its size and number of players. Its settings follow the map size, from the original Mini Nostalgia on Large maps to the original Nostalgia on Huge ones. Start here if you are new.",
 			"templatePreference": "Classic has no start rule of its own, so this reads as Random.",
 			"originalPreferences": {
-				"about": "What 'Restrict all settings to original template preferences' and the Reset button set for Classic: every lever at its Template value, which for Classic is the lever's own default; the three settings that offer a Template choice (Guards at portals, Split spawns, Water layout) locked to it. Size, players and humans stay anywhere the generator allows. Mod content stays the player's own choice. On Classic the values depend on the map size: the bands entry below contains them, the generator reads it, and the lobby asks the generator for the values of the size picked (generate-cli --listbands 1 --w W --h H --players N --underground 0|1). The levers listed above are the values on maps of 72 tiles a side and smaller.",
+				"about": "What 'Restrict all settings to original template preferences' and the Reset button set for Classic: every lever at its Template value, which for Classic is the lever's own default; the four settings that offer a Template choice (Guards at portals, Split spawns, Water layout, Obelisks and Grail) locked to it. Size, players and humans stay anywhere the generator allows. Mod content stays the player's own choice. On Classic the values depend on the map size: the bands entry below contains them, the generator reads it, and the lobby asks the generator for the values of the size picked (generate-cli --listbands 1 --w W --h H --players N --underground 0|1). The levers listed above are the values on maps of 72 tiles a side and smaller.",
 				"levers": {
 					"zoneCells": 400,
 					"zoneCap": 300,
@@ -2814,6 +2816,7 @@
 					"mirrorLevels": 0,
 					"decorDensity": 1,
 					"rivers": 1,
+					"obelisks": 0,
 					"riverAmount": 1,
 					"roadDirt": 1,
 					"roadGravel": 1,
@@ -2831,7 +2834,8 @@
 				"templateChoices": {
 					"guardPortals": 2,
 					"undergroundStarts": 4,
-					"waterShape": 8
+					"waterShape": 8,
+					"obelisks": 0
 				},
 				"ranges": {
 					"sizeMin": 36,
@@ -2844,7 +2848,7 @@
 				"modContent": "the player decides; the open layout names none",
 				"leversWithNoEffectOnTemplates": [],
 				"bands": {
-					"about": "Classic's lever defaults by map size (S320, 2026-11-17). Each anchor is the values that bring Classic to what VCMI 1.7.5's own Mini Nostalgia (side 108) and Nostalgia (side 180) make on the engine's maps, with the middle anchor halfway between them; sizes between anchors blend in a straight line by the map's side, sizes above 180 keep the 180 values, sizes below 108 fade from the lever's own default (at side 72) to the 108 values. zones is the stock zone count (eight of them starts); the generator turns it into zoneCells for the map. The engine keeps its eight start zones and its zone count whatever the player count, so a start zone keeps its size when fewer play: startZoneShare is the anchor's for eight players times players over eight (not below the slider's 0.2), and the zones that are not starts are the stock count less the players. A lever in steps is a choice and takes the nearer anchor's value. Only levers the player has not moved follow the band.",
+					"about": "Classic's lever defaults by map size (S320, 2026-11-17). Each anchor is the values that bring Classic to what VCMI 1.7.5's own Mini Nostalgia (side 108) and Nostalgia (side 180) make on the engine's maps, with the middle anchor halfway between them; sizes between anchors blend in a straight line by the map's side, sizes above 180 keep the 180 values, sizes below 108 fade from the lever's own default (at side 72) to the 108 values. zones is the stock zone count of one level (eight of them starts; 15 on Mini Nostalgia at 108, 12 a level on Nostalgia at 144 and 180, S484), times the number of levels; the generator turns it into zoneCells for the map. The engine keeps its eight start zones and its zone count whatever the player count, so a start zone keeps its size when fewer play: startZoneShare is the anchor's for eight players times players over eight (not below the slider's 0.2), and the zones that are not starts are the stock count less the players. A lever in steps is a choice and takes the nearer anchor's value. Only levers the player has not moved follow the band.",
 					"fade": [72, 108],
 					"steps": [
 						"undergroundStarts"
@@ -2864,7 +2868,7 @@
 						},
 						{
 							"side": 144,
-							"zones": 19.5,
+							"zones": 13.5,
 							"levers": {
 								"startZoneShare": 0.48,
 								"mineDensity": 0.3,
@@ -2876,7 +2880,7 @@
 						},
 						{
 							"side": 180,
-							"zones": 24,
+							"zones": 12,
 							"levers": {
 								"startZoneShare": 0.32,
 								"mineDensity": 0.25,
@@ -2917,7 +2921,7 @@
 						},
 						"layout": {
 							"startZoneShare": [0.33, 0.8],
-							"zonesPer1000": [0.5, 1.9],
+							"zonesPer1000": [0.5, 0.9],
 							"interconnectPortal": [
 								0.15,
 								1,
@@ -3125,7 +3129,7 @@
 				},
 				"72": {
 					"2": {
-						"zoneCells": 721.16,
+						"zoneCells": 931.2,
 						"mineDensity": 1.425,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3172,7 +3176,7 @@
 						"waterBuildings": 1
 					},
 					"4": {
-						"zoneCells": 812.47,
+						"zoneCells": 1134.16,
 						"mineDensity": 1.425,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3219,7 +3223,7 @@
 						"waterBuildings": 1
 					},
 					"6": {
-						"zoneCells": 967.29,
+						"zoneCells": 1394.76,
 						"mineDensity": 1.425,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3315,7 +3319,7 @@
 				},
 				"108": {
 					"2": {
-						"zoneCells": 815.05,
+						"zoneCells": 1040.26,
 						"mineDensity": 0.95,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3362,7 +3366,7 @@
 						"waterBuildings": 1
 					},
 					"4": {
-						"zoneCells": 847.21,
+						"zoneCells": 1148.49,
 						"mineDensity": 0.95,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3409,7 +3413,7 @@
 						"waterBuildings": 1
 					},
 					"6": {
-						"zoneCells": 829,
+						"zoneCells": 1242.43,
 						"mineDensity": 0.95,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3456,7 +3460,7 @@
 						"waterBuildings": 1
 					},
 					"8": {
-						"zoneCells": 797.42,
+						"zoneCells": 1462.89,
 						"mineDensity": 0.95,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3505,7 +3509,7 @@
 				},
 				"144": {
 					"2": {
-						"zoneCells": 905.24,
+						"zoneCells": 1519.27,
 						"mineDensity": 1.075,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3552,7 +3556,7 @@
 						"waterBuildings": 1
 					},
 					"4": {
-						"zoneCells": 938.28,
+						"zoneCells": 1717.43,
 						"mineDensity": 1.075,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3599,7 +3603,7 @@
 						"waterBuildings": 1
 					},
 					"6": {
-						"zoneCells": 880.23,
+						"zoneCells": 1822.46,
 						"mineDensity": 1.075,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3646,7 +3650,7 @@
 						"waterBuildings": 1
 					},
 					"8": {
-						"zoneCells": 803.34,
+						"zoneCells": 2012.91,
 						"mineDensity": 1.075,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3695,7 +3699,7 @@
 				},
 				"180": {
 					"2": {
-						"zoneCells": 977.23,
+						"zoneCells": 1900.43,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3742,7 +3746,7 @@
 						"waterBuildings": 1
 					},
 					"4": {
-						"zoneCells": 1002.36,
+						"zoneCells": 2055.51,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3789,7 +3793,7 @@
 						"waterBuildings": 1
 					},
 					"6": {
-						"zoneCells": 961.04,
+						"zoneCells": 2014.93,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3836,7 +3840,7 @@
 						"waterBuildings": 1
 					},
 					"8": {
-						"zoneCells": 880.09,
+						"zoneCells": 1939.96,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3885,7 +3889,7 @@
 				},
 				"216": {
 					"2": {
-						"zoneCells": 1104.46,
+						"zoneCells": 1954.08,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3932,7 +3936,7 @@
 						"waterBuildings": 1
 					},
 					"4": {
-						"zoneCells": 1113.33,
+						"zoneCells": 1955.58,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -3979,7 +3983,7 @@
 						"waterBuildings": 1
 					},
 					"6": {
-						"zoneCells": 1046.19,
+						"zoneCells": 1856.52,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -4026,7 +4030,7 @@
 						"waterBuildings": 1
 					},
 					"8": {
-						"zoneCells": 935.82,
+						"zoneCells": 1714.86,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -4075,7 +4079,7 @@
 				},
 				"252": {
 					"2": {
-						"zoneCells": 1198.56,
+						"zoneCells": 1927.31,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -4122,7 +4126,7 @@
 						"waterBuildings": 1
 					},
 					"4": {
-						"zoneCells": 1192.97,
+						"zoneCells": 1899.89,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -4169,7 +4173,7 @@
 						"waterBuildings": 1
 					},
 					"6": {
-						"zoneCells": 1105.24,
+						"zoneCells": 1772.5,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -4216,7 +4220,7 @@
 						"waterBuildings": 1
 					},
 					"8": {
-						"zoneCells": 972.97,
+						"zoneCells": 1602.72,
 						"mineDensity": 1.05,
 						"resourceDensity": 1.1,
 						"pickupDensity": 1.1,
@@ -4453,7 +4457,7 @@
 				},
 				"72": {
 					"2": {
-						"zoneCells": [171.16, 1271.16],
+						"zoneCells": [181.2, 1681.2],
 						"mineDensity": [0.025, 2.825],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4499,7 +4503,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"4": {
-						"zoneCells": [162.47, 1462.47],
+						"zoneCells": [184.16, 2084.16],
 						"mineDensity": [0.025, 2.825],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4545,7 +4549,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"6": {
-						"zoneCells": [167.29, 1767.29],
+						"zoneCells": [194.76, 2594.76],
 						"mineDensity": [0.025, 2.825],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4639,7 +4643,7 @@
 				},
 				"108": {
 					"2": {
-						"zoneCells": [165.05, 1465.05],
+						"zoneCells": [190.26, 1890.26],
 						"mineDensity": [0.05, 1.85],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4685,7 +4689,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"4": {
-						"zoneCells": [197.21, 1497.21],
+						"zoneCells": [198.49, 2098.49],
 						"mineDensity": [0.05, 1.85],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4731,7 +4735,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"6": {
-						"zoneCells": [179, 1479],
+						"zoneCells": [192.43, 2292.43],
 						"mineDensity": [0.05, 1.85],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4777,7 +4781,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"8": {
-						"zoneCells": [197.42, 1397.42],
+						"zoneCells": [162.89, 2762.89],
 						"mineDensity": [0.05, 1.85],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4825,7 +4829,7 @@
 				},
 				"144": {
 					"2": {
-						"zoneCells": [155.24, 1655.24],
+						"zoneCells": [169.27, 2869.27],
 						"mineDensity": [0.075, 2.075],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4871,7 +4875,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"4": {
-						"zoneCells": [188.28, 1688.28],
+						"zoneCells": [467.43, 2967.43],
 						"mineDensity": [0.075, 2.075],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4917,7 +4921,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"6": {
-						"zoneCells": [180.23, 1580.23],
+						"zoneCells": [672.46, 2972.46],
 						"mineDensity": [0.075, 2.075],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -4963,7 +4967,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"8": {
-						"zoneCells": [153.34, 1453.34],
+						"zoneCells": [1062.91, 2962.91],
 						"mineDensity": [0.075, 2.075],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5011,7 +5015,7 @@
 				},
 				"180": {
 					"2": {
-						"zoneCells": [177.23, 1777.23],
+						"zoneCells": [850.43, 2950.43],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5057,7 +5061,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"4": {
-						"zoneCells": [152.36, 1852.36],
+						"zoneCells": [1155.51, 2955.51],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5103,7 +5107,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"6": {
-						"zoneCells": [161.04, 1761.04],
+						"zoneCells": [1064.93, 2964.93],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5149,7 +5153,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"8": {
-						"zoneCells": [180.09, 1580.09],
+						"zoneCells": [889.96, 2989.96],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5197,7 +5201,7 @@
 				},
 				"216": {
 					"2": {
-						"zoneCells": [154.46, 2054.46],
+						"zoneCells": [954.08, 2954.08],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5243,7 +5247,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"4": {
-						"zoneCells": [163.33, 2063.33],
+						"zoneCells": [955.58, 2955.58],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5289,7 +5293,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"6": {
-						"zoneCells": [196.19, 1896.19],
+						"zoneCells": [756.52, 2956.52],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5335,7 +5339,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"8": {
-						"zoneCells": [185.82, 1685.82],
+						"zoneCells": [464.86, 2964.86],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5383,7 +5387,7 @@
 				},
 				"252": {
 					"2": {
-						"zoneCells": [198.56, 2198.56],
+						"zoneCells": [877.31, 2977.31],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5429,7 +5433,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"4": {
-						"zoneCells": [192.97, 2192.97],
+						"zoneCells": [799.89, 2999.89],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5475,7 +5479,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"6": {
-						"zoneCells": [155.24, 2055.24],
+						"zoneCells": [572.5, 2972.5],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5521,7 +5525,7 @@
 						"waterBuildings": [0, 2]
 					},
 					"8": {
-						"zoneCells": [172.97, 1772.97],
+						"zoneCells": [252.72, 2952.72],
 						"mineDensity": [0.05, 2.05],
 						"resourceDensity": [0, 2.2],
 						"pickupDensity": [0, 2.2],
@@ -5633,6 +5637,7 @@
 					"mirrorLevels": 0,
 					"decorDensity": 1,
 					"rivers": 1,
+					"obelisks": 0,
 					"riverAmount": 1,
 					"roadDirt": 1,
 					"roadGravel": 1,
@@ -5650,7 +5655,8 @@
 				"templateChoices": {
 					"guardPortals": 2,
 					"undergroundStarts": 4,
-					"waterShape": 8
+					"waterShape": 8,
+					"obelisks": 0
 				},
 				"ranges": {
 					"sizeMin": 36,

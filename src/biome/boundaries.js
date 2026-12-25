@@ -290,6 +290,47 @@ function addRimBand(zone, W, H, connections, edgeInfo, barriers, openings, water
 		}
 		return cut;
 	};
+	// The cells beside a doorway's path (S586): for the crossing pair h (one zone) and n (the other), a side s (+1 or -1) along the line such that both have a free
+	// cell of their own zone there, then, for every cell of the path on either side whose step runs the same way as the crossing, the cell beside it on that side.
+	// A cell with no such neighbour (water, another zone, the map's edge, a corner where a third zone touches) is left; if the crossing itself has none the
+	// doorway stays one cell wide (counted in the log line below).
+	const widenWay = (h, n, sidesOfPath) => {
+		const across = Math.abs(n - h) === 1 ? [1, 0] : [0, 1];
+		const px = across[0] ? 0 : 1, py = across[0] ? 1 : 0;
+		const at = (c, s) => { const x = (c % W) + s * px, y = ((c / W) | 0) + s * py; return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x; };
+		const zs = [zone[h], zone[n]];
+		const freeBeside = (c, s) => {
+			const l = at(c, s);
+			if (l < 0 || zone[l] !== zone[c] || wet(l)) return -1;
+			// no third zone touches it: a cell of the band that meets another zone's line stays wall
+			const x = l % W, y = (l / W) | 0;
+			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+				const nx = x + dx, ny = y + dy;
+				if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+				const z = zone[ny * W + nx];
+				if (z >= 0 && z !== zs[0] && z !== zs[1]) return -1;
+			}
+			return l;
+		};
+		// each side of the line takes its own side s: a zone line that runs in steps (a diagonal one) has no cell beside both h and n on one side
+		const firstSide = (c, prefer) => [prefer, -prefer].find(s => freeBeside(c, s) >= 0);
+		const sH = firstSide(h, 1), sN = firstSide(n, sH === undefined ? 1 : sH);
+		if (sN === undefined) return [];     // the guard stands on n: no cell beside it, the doorway stays one cell wide
+		const out = [];
+		sidesOfPath.forEach((path, k) => {
+			const s = k === 0 ? sH : sN;
+			if (s === undefined) return;
+			for (let i = 0; i < path.length; i++) {
+				const c = path[i], nb = i + 1 < path.length ? path[i + 1] : (i > 0 ? path[i - 1] : -1);
+				// a step along the crossing's axis (a one-cell path steps along it by definition)
+				if (nb >= 0 && Math.abs(nb - c) !== (across[0] ? 1 : W)) continue;
+				const l = freeBeside(c, s);
+				if (l >= 0) out.push(l);
+			}
+		});
+		return out;
+	};
+	let widened = 0, narrow = 0;
 	for (const o of openings) {
 		if (o.kind === 'portal') {
 			// Each monolith stands on the first open cell past the band on its
@@ -317,12 +358,19 @@ function addRimBand(zone, W, H, connections, edgeInfo, barriers, openings, water
 		}
 		if (!pair) continue;          // keep the old doorway as it was
 		const [h, n] = pair;
-		const cut = [...walkOut(h, zone[h], true), ...walkOut(n, zone[n], true)];
+		const sides = [walkOut(h, zone[h], true), walkOut(n, zone[n], true)];
+		const cut = [...sides[0], ...sides[1]];
+		// S586 (K, 2026-11-28, on the doorway guard of his Jebus 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a narrow one."
+		// The way through the band is two cells wide: each cell of the path that runs across the zone line gets the cell beside it, in its own zone, held
+		// open with the path (so a doorway is no longer a one-tile way). Always on, no switch.
+		const beside = widenWay(h, n, sides);
+		for (const c of beside) { passage[c] = 1; barriers.delete(c); }
+		if (beside.length) widened++; else narrow++;
 		for (const c of cut) passage[c] = 1;
 		// the rest of the old hole goes back to the wall
 		for (const c of o.hole) if (!passage[c]) barriers.add(c);
 		o.hole = [h, n];
-		o.inner = cut.filter(c => c !== h && c !== n);
+		o.inner = [...new Set(cut.concat(beside))].filter(c => c !== h && c !== n);
 	}
 	const keepOpen = new Set();
 	for (const o of openings) for (const c of o.hole) keepOpen.add(c);
@@ -332,7 +380,7 @@ function addRimBand(zone, W, H, connections, edgeInfo, barriers, openings, water
 			barriers.add(c);
 			added++;
 		}
-	console.error(`[gen] rim band: +${added} border cells`);
+	console.error(`[gen] rim band: +${added} border cells; doorways two cells wide: ${widened}, left one cell wide (no free cell beside the crossing): ${narrow}`);
 	return { band, passage };
 }
 

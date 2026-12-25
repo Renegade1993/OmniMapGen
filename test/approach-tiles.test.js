@@ -53,22 +53,17 @@ test('approach tiles are guarded or closed, roads pass objects, towns have road 
 	// a monster within 2 tiles whose rings cover every free tile beside the pile
 	const dear = M.objs.filter(o => o.cls === 'high' && o.type !== 'spellScroll');
 	const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-	const guardedByStock = o => {
-		const near = M.monsters.filter(m => m.l === o.l && cheb(m.at, o.at) <= 2);
-		if (!near.length) return false;
-		if (near.some(m => cheb(m.at, o.at) <= 1)) return true;
-		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-			if (!dx && !dy) continue;
-			const x = o.at[0] + dx, y = o.at[1] + dy;
-			if (x < 0 || y < 0 || x >= M.W || y >= M.H) continue;
-			const i = (o.l * M.H + y) * M.W + x;
-			if (!M.ground(i) || M.blocked[i]) continue;
-			if (!M.monsters.some(m => m.l === o.l && cheb(m.at, [x, y]) <= 1)) return false;
-		}
-		return true;
-	};
+	// Since whole piles (S654, 2026-12-22) a dear thing may lie behind the pile's other parts, its one stack at the pile's way in (S110: one guard): K's rule is that every tile beside it is taken by loot, a blocker or a stack's ring.
+	// Loot counts as shut only while a stack guards it or nothing free lies beside it: a chest a hero takes for nothing is an open way in to the relic behind it (the lead's dear_chain.js, the same day; the engine's maps have none)
+	const loot = M.objs.filter(o => o.pickup), lootAt = new Map(), free = new Set(), q = [];
+	for (const o of loot) for (const [x, y] of o.cells) lootAt.set(M.idx(o.l, x, y), o);
+	const beside = o => { const own = new Set(o.cells.map(([x, y]) => M.idx(o.l, x, y))), s = new Set(); for (const [x, y] of o.cells) for (const [dx, dy] of N8) if (M.inb(x + dx, y + dy)) { const i = M.idx(o.l, x + dx, y + dy); if (!own.has(i)) s.add(i); } return [...s]; };
+	const inRing = o => o.cells.some(([x, y]) => ringed[M.idx(o.l, x, y)]), stand = i => M.ground(i) && !M.blocked[i] && !pick[i] && !ringed[i];
+	for (const o of loot) if (!inRing(o) && beside(o).some(stand)) { free.add(o); q.push(o); }
+	while (q.length) for (const i of beside(q.pop())) { const n = lootAt.get(i); if (n && !free.has(n) && !inRing(n)) { free.add(n); q.push(n); } }
+	const guardedByStock = o => !free.has(o) && (inRing(o) || !beside(o).some(stand));
 	const bare = dear.filter(o => !guardedByStock(o));
-	assert.ok(bare.length / dear.length < 0.01, `${bare.length} of ${dear.length} dear piles are not guarded by stock's rule (a monster within 2 whose rings cover the free tiles beside it)`);
+	assert.ok(bare.length / dear.length < 0.01, `${bare.length} of ${dear.length} dear piles can be taken past every stack (over open ground, or by way of loot that no stack guards)`);
 	// stacks keep their distance (K, 2026-10-06 15:03, guard clusters; the engine's Coldshadow maps: 0.1% of stacks with another within 2 tiles)
 	const crowded = M.monsters.filter(m => M.monsters.some(n => n !== m && n.l === m.l && Math.max(Math.abs(n.at[0] - m.at[0]), Math.abs(n.at[1] - m.at[1])) <= 2));
 	assert.ok(crowded.length / M.monsters.length < 0.05, `${crowded.length} of ${M.monsters.length} stacks have another within 2 tiles`);
@@ -81,7 +76,8 @@ test('approach tiles are guarded or closed, roads pass objects, towns have road 
 		withRoad++;
 		if (o.entr.some(([ex, ey]) => N8.some(([dx, dy]) => { const x = ex + dx, y = ey + dy; if (!M.inb(x, y)) return false; const i = M.idx(o.l, x, y); return M.road[i] && !app.has(i) && !own.has(i); }))) through++;
 	}
-	assert.ok(withRoad > 30, `${withRoad} monoliths, gates and mines with a road read`);
+	// S477: a portal carries a road on about one in ten (the originals'), so the count is mines plus those; 83a99b6 read more than 30 here, the rule now about 14
+	assert.ok(withRoad > 8, `${withRoad} monoliths, gates and mines with a road read`);
 	// 34% of monoliths, 18% of gates and 3% of mines had road through them before the pass (80-map grid); it cannot go round an object in a
 	// one-tile passage, which is why this is not 0
 	assert.ok(through / withRoad < 0.2, `${through} of ${withRoad} objects have road running through them`);

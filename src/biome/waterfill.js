@@ -746,4 +746,70 @@ function sailLinksFor(harbours, water, W, H) {
 	return harbours.map(h => [h.boarding, shoreOf.get(h.body) || [], true, h.kind]);
 }
 
-module.exports = { setModWaterBanks, setModWaterExtra, setModWaterSites, setModWaterPortals, placeHarbours, fillWater, waterBodies, sailLinksFor, setModWater, MIN_BODY };
+/**
+ * The harbours as they stand when the sea is stocked: later passes take shipyards away or shut them in, and a lake whose only one was gone still got its chests and wrecks (Jebus Cross 108x108, Lakes, three players, 2026-12-25).
+ * A harbour counts when its boat or shipyard is there and a hero comes to it (waysOver(water): heroways.js with only these seas sailed; waysFrom(start): on foot from one start alone). A sea left with none gets a boat on the free shore tile nearest a start, and with no such tile stays empty.
+ * ctx: { W, H, l, water, harbours, objects, objectEntry, playerStarts, blocked, waysOver, held }; returns { harbours, boats, dry }.
+ */
+function mendHarbours(ctx) {
+	const { W, H, l, water, harbours, objects, objectEntry, playerStarts, blocked, waysOver, held = () => false } = ctx, base = l * W * H, { id, bodies } = waterBodies(water, W, H), out = { harbours: [], boats: 0, dry: 0 };
+	const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, here = objects.filter(o => (o.l || 0) === l && o.template && o.template.mask), taken = new Set();
+	for (const o of here) for (const [x, y] of blockingCells(o.template, o.x, o.y).concat(visitableCells(o.template, o.x, o.y))) if (inb(x, y)) taken.add(y * W + x);
+	const beside = c => { const r = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && inb(c % W + dx, ((c / W) | 0) + dy)) r.push(((c / W | 0) + dy) * W + c % W + dx); return r; };
+	const boatTpl = templatesOf('boat')[0], near = c => Math.min(Infinity, ...playerStarts.map(s => (s.x - c % W) ** 2 + (s.y - ((c / W) | 0)) ** 2));
+	const want = new Set(harbours.map(h => h.body)), sailed = new Set(); let ways = null;
+	const comes = c => !water[c] && (ways.reached(c) || ways.sails(c));
+	const standing = () => {
+		const live = [];
+		for (const o of here) for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) {
+			if (o.type === 'boat' && inb(vx, vy) && water[vy * W + vx] && beside(vy * W + vx).some(comes)) live.push({ body: id[vy * W + vx], cell: vy * W + vx });
+			if (o.type === 'shipyard' && allowedDirs(o.template).some(([dx, dy]) => inb(vx + dx, vy + dy) && comes((vy + dy) * W + vx + dx))) {
+				const t = LAUNCH.map(([dx, dy]) => [vx + dx, vy + dy]).find(([x, y]) => inb(x, y) && water[y * W + x]);
+				if (t) live.push({ body: id[t[1] * W + t[0]], cell: t[1] * W + t[0] });
+			}
+		}
+		return live;
+	};
+	// a sea counts once its harbour is come to on foot or over the seas counted before it: a shipyard only its own sea leads to launches no boat (Headquarters 108x108, Lakes)
+	for (;;) {
+		ways = waysOver(c => !!water[c] && sailed.has(id[c]));
+		const live = standing().filter(h => !sailed.has(h.body));
+		if (live.length) {
+			for (const b of new Set(live.map(h => h.body))) {
+				sailed.add(b); if (!want.has(b)) continue;
+				const stand = live.filter(h => h.body === b), old = harbours.filter(h => h.body === b && stand.some(s => s.cell === h.cell));
+				out.harbours.push(...(old.length ? old : [{ ...harbours.find(h => h.body === b), cell: stand[0].cell }]));
+			}
+			continue;
+		}
+		let best = null;
+		for (const b of want) if (!sailed.has(b)) for (const w of bodies[b].cells) {
+			if (taken.has(w)) continue;
+			const ax = w % W + 1, ay = (w / W) | 0; if (!inMask(boatTpl.template, ax, ay, W, H)) continue;
+			for (const d of beside(w)) if (comes(d) && !taken.has(d) && !(blocked[base + d] & OCCUPIED) && !held(d)) { const n = near(d); if (!best || n < best.n) best = { n, w, ax, ay, b }; }
+		}
+		if (!best) break;
+		const [type, subtype] = identity(boatTpl), e = objectEntry(type, best.ax, best.ay, l, boatTpl.template, subtype); objects.push(e); here.push(e); taken.add(best.w); out.boats++;
+		out.harbours.push({ ...harbours.find(h => h.body === best.b), cell: best.w, kind: 'boat' }); sailed.add(best.b);
+	}
+	out.dry = [...want].filter(b => !sailed.has(b)).length;
+	// and no start is left on its island: one that walks to no other start, no gate, no portal, no boat and no shipyard gets a boat on its own shore (Islands 36x36, two players, seed 5: its boat lay behind scenery)
+	if (ctx.waysFrom) for (const s of playerStarts) {
+		const foot = ctx.waysFrom(s), door = o => visitableCells(o.template, o.x, o.y).some(([vx, vy]) => (o.type === 'boat' ? beside(vy * W + vx) : allowedDirs(o.template).filter(([dx, dy]) => inb(vx + dx, vy + dy)).map(([dx, dy]) => (vy + dy) * W + vx + dx)).some(c => !water[c] && foot.reached(c)));
+		if (here.some(o => (/^(boat|shipyard|subterraneanGate|monolith\w*)$/.test(o.type) || (/^(town|randomTown)$/.test(o.type) && o.options && o.options.owner && Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) > 3)) && door(o))) continue;
+		let best = null;
+		bodies.forEach((body, b) => {
+			if (body.size < MIN_BODY) return;
+			for (const w of body.cells) {
+				if (taken.has(w)) continue;
+				const ax = w % W + 1, ay = (w / W) | 0; if (!inMask(boatTpl.template, ax, ay, W, H)) continue;
+				for (const d of beside(w)) if (!water[d] && foot.reached(d) && !taken.has(d) && !(blocked[base + d] & OCCUPIED) && !held(d)) { const n = body.size < 60 ? 1e9 : (s.x - d % W) ** 2 + (s.y - ((d / W) | 0)) ** 2; if (!best || n < best.n) best = { n, w, ax, ay }; }
+			}
+		});
+		if (!best) { out.stuck = (out.stuck || 0) + 1; continue; }
+		const [type, subtype] = identity(boatTpl), e = objectEntry(type, best.ax, best.ay, l, boatTpl.template, subtype); objects.push(e); here.push(e); taken.add(best.w); out.freed = (out.freed || 0) + 1;
+	}
+	return out;
+}
+
+module.exports = { mendHarbours, setModWaterBanks, setModWaterExtra, setModWaterSites, setModWaterPortals, placeHarbours, fillWater, waterBodies, sailLinksFor, setModWater, MIN_BODY };

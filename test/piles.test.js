@@ -116,3 +116,17 @@ test('a zone\'s pool holds only objects with a template for its ground, as the e
 	assert.deepStrictEqual(types('highlands'), ['resource', 'treasureChest'], 'no campfire art for it: no campfire');
 	assert.deepStrictEqual(types('deadland'), ['campfire', 'resource', 'treasureChest'], 'a mod\'s own campfire art');
 });
+
+test('an object with a limit a map is dealt among the zones it can stand in, the whole limit when they have room, never over a zone\'s limit (S052)', () => {
+	const { shareLimits, zonePool } = require('../src/rmg/piles');
+	const castle = { key: 'castle', type: 'creatureBank', subtype: 'castle', value: 8000, probability: 40, zoneLimit: 1, mapLimit: 4, terrains: ['grass', 'dirt'] }, tree = { key: 'tree', type: 'tree', value: 2000, probability: 50, mapLimit: 10, terrains: null };
+	const zones = [{ terrain: 'grass', maxValue: 22000 }, { terrain: 'dirt', maxValue: 22000 }, { terrain: 'sand', maxValue: 55000 }, { terrain: 'grass', maxValue: 3000 }];
+	let seed = 1; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+	for (let i = 0; i < 20; i++) {
+		const d = shareLimits([castle, tree], zones, rng);
+		assert.deepStrictEqual(d.map(m => m.get('castle') || 0), [1, 1, 0, 0], 'only the two zones with its ground and its worth, one each'); assert.strictEqual(d.reduce((a, m) => a + (m.get('tree') || 0), 0), 10);
+	}
+	const many = shareLimits([castle], Array.from({ length: 9 }, () => ({ terrain: 'grass', maxValue: 9000 })), rng); assert.strictEqual(many.reduce((a, m) => a + (m.get('castle') || 0), 0), 4);
+	const pool = zonePool([castle], { maxValue: 22000, terrain: 'grass', totalZones: 14, limits: new Map([['castle', 1]]) }, rng); assert.strictEqual(pool.find(e => e.key === 'castle').left, 1);
+	assert.ok(!zonePool([castle], { maxValue: 22000, terrain: 'grass', totalZones: 14, limits: new Map() }, rng).some(e => e.key === 'castle'), 'a zone dealt none has none');
+});

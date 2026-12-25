@@ -7,11 +7,15 @@
  * A pocket: one zone that is not a player's, has no portal or gate, and has a few tiles where a hero can step across its border. Border guards of one
  * colour take every such tile (a monster standing on one is taken off it), so no step into or out of the zone is left; a tent of the same colour
  * stands on open ground in another zone that every start reaches without entering the pocket, and the starts reach each other without entering it.
+ * Each start reaches the tent, and the middle of the map, without entering another start's zone either (K, S638: "I swore the only path through to the
+ * rest of the map was through another player's area"): the area is never the only way out of a start's zone (S042, 2026-12-21: 72x72 eight players
+ * seed 7, two starts shut in behind 8 border guards with the tent on the far side).
  * Anything that fails is left out, so the map is made without the pocket (digest 38: a map is never refused for want of one, and no player is shut off
  * a tent). It runs at the end of generate.js, after every pass that judges what is reachable, on one-level maps; a map of two levels gets none yet.
  * VMAPGEN_KEYMASTERS=0 turns it off.
  */
 const { blockingCells, visitableCells } = require('./content');
+const { middleBiome } = require('./biomes');
 
 const COLOURS = ['lblue', 'green', 'red', 'dblue', 'brown', 'purple', 'white', 'black'];
 const TENT = i => ({ animation: `AVXkey${i}0`, editorAnimation: '', mask: ['VVV', 'VBA'], visitableFrom: ['---', '+-+', '+++'] });
@@ -80,11 +84,12 @@ function addKeymasterPockets({ objects, plans, W, H, starts, rng, count }) {
 		let done = false;
 		for (const cd of cands.slice(0, 12)) {
 			const Zt = new Set(tiles.get(cd.z));
-			// the starts reach each other and one tent spot without entering the pocket (4-step moves over walkable tiles)
-			const flood = (sx, sy) => {
+			// the starts reach each other and one tent spot without entering the pocket (4-step moves over walkable tiles); `own`: nor any start's zone but this one
+			const flood = (sx, sy, own) => {
 				const seen = new Uint8Array(W * H), q = [];
 				const s = sy * W + sx;
-				if (!inMap(sx, sy) || !walk(s) || Zt.has(s)) return null;
+				const barred = c => Zt.has(c) || used.has(zone[c]) || (own !== undefined && zone[c] !== own && (startZones.has(zone[c]) || pl.classes[zone[c]] === 'player'));
+				if (!inMap(sx, sy) || !walk(s) || barred(s)) return null;
 				seen[s] = 1; q.push(s);
 				for (let i = 0; i < q.length; i++) {
 					const c = q[i], x = c % W, y = (c / W) | 0;
@@ -92,7 +97,7 @@ function addKeymasterPockets({ objects, plans, W, H, starts, rng, count }) {
 						const u = x + dx, v = y + dy;
 						if (!inMap(u, v)) continue;
 						const d = v * W + u;
-						if (seen[d] || !walk(d) || Zt.has(d)) continue;
+						if (seen[d] || !walk(d) || barred(d)) continue;
 						seen[d] = 1; q.push(d);
 					}
 				}
@@ -103,6 +108,18 @@ function addKeymasterPockets({ objects, plans, W, H, starts, rng, count }) {
 			// the starts all in one piece with the pocket shut
 			const first = reach[0];
 			if ((starts || []).some(s => !(first[(s.y + 1) * W + s.x] || first[(s.y + 1) * W + s.x - 1] || first[(s.y + 1) * W + s.x + 1]))) { why.apart = (why.apart || 0) + 1; continue; }
+			// and each start on its own, out of every other start's zone, still gets to the middle (the zone nearest the centre that is no start's and not the pocket)
+			const mid = middleBiome(zone, W, H, water, new Set(tiles.keys()), z => z === cd.z || startZones.has(z) || pl.classes[z] === 'player');
+			const ownWay = (starts || []).map(s => { const z = zone[s.y * W + s.x]; return flood(s.x, s.y + 1, z) || flood(s.x - 1, s.y + 1, z) || flood(s.x + 1, s.y + 1, z); });
+			if (mid < 0 || ownWay.some(r => !r || !tiles.get(mid).some(c => r[c]))) { why.shutsIn = (why.shutsIn || 0) + 1; continue; }
+			// and to half of the open ground that is no other start's, the areas shut so far counted as shut (S638, the Checker's bar): a map's largest area shut left two
+			// starts 48 and 49 percent (Classic 72x72 three players seed 11)
+			const half = (starts || []).every((s, i) => {
+				const mine = zone[s.y * W + s.x]; let all = 0, got = 0;
+				for (let c = 0; c < W * H; c++) if (zone[c] >= 0 && walk(c) && (zone[c] === mine || !(startZones.has(zone[c]) || pl.classes[zone[c]] === 'player'))) { all++; if (ownWay[i][c]) got++; }
+				return got >= 0.5 * all;
+			});
+			if (!half) { why.half = (why.half || 0) + 1; continue; }
 			// a tent on open ground of another zone, a ring of free tiles round it, reached from every start
 			const ci = colours[n % colours.length], tpl = TENT(ci);
 			const spots = [];
@@ -115,7 +132,7 @@ function addKeymasterPockets({ objects, plans, W, H, starts, rng, count }) {
 					const c = (y + dy) * W + x + dx;
 					if (occ[c] || road.has(c) || zone[c] !== z || (water && water[c]) || (openMask && !openMask[c])) ok = false;
 				}
-				if (ok && first[(y + 1) * W + x] && reach.every(r => r[(y + 1) * W + x])) spots.push([x, y]);
+				if (ok && first[(y + 1) * W + x] && ownWay.every(r => r[(y + 1) * W + x])) spots.push([x, y]);
 			}
 			if (!spots.length) { why.tent = (why.tent || 0) + 1; continue; }
 			const [tx, ty] = spots[(rng() * spots.length) | 0];

@@ -86,7 +86,7 @@ function zoneLineDistance(zone, W, H) {
  * 8-connected group (it splits nothing). Ring cells are keyed on a grid padded
  * by one so off-map neighbours take part, as blocked.
  */
-function pieceGrowsOneMass(cells, W, H, isScen, isB) {
+function pieceGrowsOneMass(cells, W, H, isScen, isB, float = false) {
 	const P = W + 2;
 	const inSet = new Set(cells);
 	const scen = new Set(), free = new Set();
@@ -113,7 +113,28 @@ function pieceGrowsOneMass(cells, W, H, isScen, isB) {
 		}
 		return seen.size === set.size;
 	};
-	return scen.size > 0 && oneGroup(scen, DIRS4) && oneGroup(free, RING);
+	// float (S442, the interior row): a piece may also stand clear of every mass, as a loose outcrop does in open ground
+	if (!float) return scen.size > 0 && oneGroup(scen, DIRS4) && oneGroup(free, RING);
+	// the interior row (S442): the piece may stand clear of a mass or join several, and the open ground round it may be more than one group ring-wise as long as it stays one group by going round the
+	// piece through open ground within WINDOW tiles: then no path through the piece's cells is lost (every way in or out of them is by a ring cell, and the ring cells are joined without them)
+	if (free.size <= 1) return true;
+	const WINDOW = 6;
+	let x0 = W, y0 = H, x1 = -1, y1 = -1;
+	for (const c of cells) { const x = c % W, y = (c / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+	const open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && x >= x0 - WINDOW && x <= x1 + WINDOW && y >= y0 - WINDOW && y <= y1 + WINDOW && !inSet.has(y * W + x) && !isScen(x, y) && !isB(x, y);
+	const first = free.values().next().value;
+	const seenW = new Set([first]), stW = [first];
+	while (stW.length) {
+		const k = stW.pop(), x = (k % P) - 1, y = ((k / P) | 0) - 1;
+		for (const [dx, dy] of RING) {
+			const nx = x + dx, ny = y + dy;
+			if (!open(nx, ny)) continue;
+			const n = (ny + 1) * P + (nx + 1);
+			if (!seenW.has(n)) { seenW.add(n); stW.push(n); }
+		}
+	}
+	for (const k of free) if (!seenW.has(k)) return false;
+	return true;
 }
 
 function shuffle(a, rng) {
@@ -130,7 +151,8 @@ function shuffle(a, rng) {
  */
 function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 	if (process.env.VMAPGEN_RIMFILL === 'off' || !plan.zone || !plan.biomeTerrain) return 0;
-	if (rimLobeScale(plan.p) <= 0) return 0;
+	const massInterior = require('./biomes').massOf(plan.p).interior || 0;
+	if (rimLobeScale(plan.p) <= 0 && !(massInterior > 0)) return 0;
 	const N = W * H, base = l * N;
 	const zone = plan.zone;
 	// Scenery cells. The engine's pass grows BLOCKED tiles only; an object's
@@ -229,6 +251,12 @@ function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 		['edge 2', 0.61, c => edgeD(c) === 2],
 		['edge 3', 0.52, c => edgeD(c) === 3],
 	];
+	// S442 (Border solidity): the ground deeper than the rim rows reach (six or more from a zone line, more than three from the map's edge) takes its own share of blocking, set by massOf, so the lever
+	// reaches the interior mass the rim rows leave to the ridge passes (which saturate near 0.62 of the land)
+	// The inside of a zone is the Scenery slider's (S358: a value the player sets is law; its help says 0 is none): below 1x the row adds the slider's part of what it is short of, at 0 there is no such row, and no piece
+	// of the rim reaches in. At 1x and more the ridges and packs answer the slider (plan.js rimBlockD), and the row's share stays Border solidity's.
+	const inside = plan.p && Number.isFinite(plan.p.decorDensity) ? Math.max(0, Math.min(1, plan.p.decorDensity)) : 1;
+	if (massInterior > 0 && inside > 0) rows.push(['interior', massInterior, c => dz[c] >= 6 && edgeD(c) > 3]);
 	const floor = rows.map(() => 0), have = rows.map(() => 0);
 	const rowsOf = new Array(N);
 	const cand = [];
@@ -246,8 +274,12 @@ function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 	// borderSolidity scales the lobes: full corpus shares at 1, nothing added
 	// at 0.5 (the band alone) and below
 	const t = rimLobeScale(plan.p);
-	const target = rows.map(([, share], i) => t >= 1 ? Math.round(share * floor[i])
-		: Math.round(have[i] + t * Math.max(0, share * floor[i] - have[i])));
+	const rimK = require('./biomes').massOf(plan.p).rim;
+	const target = rows.map(([label, share0], i) => {
+		if (label === 'interior') return Math.max(have[i], Math.round(have[i] + inside * (share0 * floor[i] - have[i])));
+		const share = Math.min(1, share0 * rimK);
+		return t >= 1 ? Math.round(share * floor[i]) : Math.round(have[i] + t * Math.max(0, share * floor[i] - have[i]));
+	});
 	const startHave = have.slice();
 	const isB = (x, y) => x < 0 || y < 0 || x >= W || y >= H
 		|| !!(blocked[base + y * W + x] & OCCUPIED);
@@ -264,12 +296,13 @@ function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 		return groupCache.get(z);
 	};
 	const cellOK = (k, z) => !(blocked[base + k] & OCCUPIED) && !keep[k] && rowsOf[k] && zone[k] === z;
-	const lawful = cells => {
+	const interiorIdx = rows.findIndex(r => r[0] === 'interior');
+	const lawful = (cells, float = false) => {
 		const lose = new Map();
 		for (const k of cells)
 			for (const i of owners.get(k) || []) lose.set(i, (lose.get(i) || 0) + 1);
 		for (const [i, n] of lose) if (open[i] - n < 1) { why.approach++; return false; }
-		if (!pieceGrowsOneMass(cells, W, H, isScen, isB)) { why.groups++; return false; }
+		if (!pieceGrowsOneMass(cells, W, H, isScen, isB, float)) { why.groups++; return false; }
 		if (sliverCount(cells, blocked, l, W, H) > 0) { why.sliver++; return false; }
 		return true;
 	};
@@ -277,6 +310,7 @@ function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 	// cell only where it fills a notch (two scenery faces), never as a spur.
 	const pieceAt = c => {
 		const x = c % W, y = (c / W) | 0, z = zone[c];
+		const floatOK = interiorIdx >= 0 && rowsOf[c].includes(interiorIdx);
 		for (const [, temps] of groupsFor(z)) {
 			let tries = 0;
 			for (const e of shuffle(temps.slice(), rng)) {
@@ -292,7 +326,7 @@ function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 						if (px < 0 || py < 0 || px >= W || py >= H || !cellOK(py * W + px, z)) { ok = false; break; }
 						cells.push(py * W + px);
 					}
-					if (ok && lawful(cells))
+					if (ok && lawful(cells, floatOK))
 						return { cells, ax, ay, type: e.type, subtype: e.subtype, tpl: { animation: e.animation, mask: e.mask } };
 				}
 			}

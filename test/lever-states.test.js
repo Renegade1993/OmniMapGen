@@ -106,6 +106,15 @@ test('every slider on the lobby pages has a Template notch below its range and s
 	assert.ok(sliders.length >= 43, `${sliders.length} sliders`);
 	for (const s of sliders) {
 		const key = s.name.replace('slider_', ''), k = KNOBS.find(q => q.key === key);
+		// a slider with a Template stop of its own (Obelisks and Grail: Template, On, Off; S045) has no notch below its range: its first stop is Template and the page starts there
+		if ((k.stops || []).some(([, label]) => /template/i.test(label))) {
+			assert.strictEqual(s.valueMin, k.min, `${key}: its own Template stop is the first notch`);
+			assert.strictEqual(s.itemsTotal, Math.round((k.max - k.min) / k.step), `${key}: no notch below the range (the page counts one fewer than the stops)`);
+			assert.strictEqual(s.valueDefault, k.default, `${key}: the page starts on its default stop`);
+			assert.strictEqual(tab.defaults.params[key], k.default, `${key}: defaults store the stop`);
+			assert.ok(/template/i.test(k.stops.find(([v]) => v === k.default)[1]), `${key}: the default stop is Template`);
+			continue;
+		}
 		const T = Math.min(-1, Math.round((k.min - k.step) * 1e6) / 1e6);
 		assert.strictEqual(s.valueMin, Math.round((k.min - k.step) * 1e6) / 1e6, `${key}: the first notch is one step below the range`);
 		assert.strictEqual(s.itemsTotal, Math.round((k.max - k.min) / k.step) + 1, `${key}: one more notch`);

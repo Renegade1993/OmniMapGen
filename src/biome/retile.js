@@ -204,6 +204,15 @@ function setsFor(terrain) {
 	return out;
 }
 
+/** The sets of a ground, or, where a mod's ground names none, its loose pieces (decor.js terrainDecorTemplates, as zoneTemplates takes them) with one set to a type. */
+function setsOrPieces(terrain) {
+	const S = setsFor(terrain);
+	if (S && Object.values(S).some(l => l.length)) return S;
+	const out = {};
+	for (const t of require('./decor').terrainDecorTemplates(terrain)) (out[t.type] = out[t.type] || [{ templates: [] }])[0].templates.push(t);
+	return Object.keys(out).length ? out : null;
+}
+
 const nextInt = (lo, hi, rng) => lo + ((rng() * (hi - lo + 1)) | 0);   // inclusive, as vstd::RNG
 const nextItem = (arr, rng) => arr[(rng() * arr.length) | 0];
 
@@ -484,4 +493,4 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 }
 
 module.exports = { retile, retileLevel, zoneTemplates, sizeGroups, blockedOffsets,
-	registerModSet, clearModSets, coreSetTemplates };
+	registerModSet, clearModSets, coreSetTemplates, setsFor, setsOrPieces };

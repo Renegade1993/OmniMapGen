@@ -101,7 +101,8 @@ const tileChar = t => (t.blocked ? (t.visitable ? 'A' : 'B') : 'V');
  * a class that is always one of those whatever a row's type column says.
  * Returns an empty map when the data is not found.
  */
-function h3ObjectTemplates(roots, classId, fromTop = null) {
+// terrain: only the rows that may stand on it (its lowercase name); byPicture: every picture of the class, by its name in lower case, in place of the first of each subtype
+function h3ObjectTemplates(roots, classId, fromTop = null, terrain = null, byPicture = false) {
 	const out = new Map();
 	const text = findResource(roots, 'Data', DATA_LODS, 'OBJECTS.TXT');
 	if (!text) return out;
@@ -112,8 +113,9 @@ function h3ObjectTemplates(roots, classId, fromTop = null) {
 		const s = lines[i].trim().split(' ');
 		if (s.length < 9) continue;
 		const id = parseInt(s[5], 10), subid = parseInt(s[6], 10), type = parseInt(s[7], 10);
-		if (id !== classId || out.has(subid)) continue;
-		const anim = s[0].replace(/\.def$/i, '');
+		const anim = s[0].replace(/\.def$/i, ''), key = byPicture ? anim.toLowerCase() : subid;
+		if (id !== classId || out.has(key)) continue;
+		if (terrain && !(s[4].length === 9 && H3_TERRAINS.some((t, k) => t === terrain && s[4][8 - k] === '1'))) continue;
 		const block = s[1], visit = s[2];
 		// ObjectTemplate::readTxt: an 8x6 grid in file order, then readMsk
 		// trims it to the sprite's own size
@@ -133,7 +135,7 @@ function h3ObjectTemplates(roots, classId, fromTop = null) {
 			mask.push(line);
 		}
 		const top = fromTop !== null ? fromTop : type >= 2 && type <= 5;
-		out.set(subid, { animation: anim, mask,
+		out.set(key, { animation: anim, mask,
 			visitableFrom: top ? ['+++', '+-+', '+++'] : ['---', '+-+', '+++'] });
 	}
 	return out;
@@ -246,5 +248,23 @@ function h3CreatureTraits(roots) {
 	return out;
 }
 
-module.exports = { h3ObjectTemplates, h3MonsterTemplates, h3ArtifactTemplates, h3CreatureTraits, h3TerrainRows, h3ArtTerrains, h3PrintPriority,
+/**
+ * H3's own artifact table, ARTRAITS.TXT: artifact number -> { cls, worn }, the class the engine gives it (CArtHandler::loadLegacyData: S special,
+ * T treasure, N minor, J major, R relic) and whether a hero has a slot for it. Row i after two header rows is artifact i; the description in the
+ * last column wraps, and its lines have no tabs of their own. Empty when the data is not found.
+ */
+function h3ArtifactTraits(roots) {
+	const out = new Map(), text = findResource(roots, 'Data', DATA_LODS, 'ARTRAITS.TXT');
+	if (!text) return out;
+	const CLS = { S: 'special', T: 'treasure', N: 'minor', J: 'major', R: 'relic' };
+	let row = -1;
+	for (const line of text.toString('latin1').split(/\r?\n/).slice(2)) {
+		const f = line.split('\t'), k = f.findIndex((v, i) => i > 1 && CLS[v]);
+		if (f.length < 21 || !f[0].trim() || k < 0) continue;
+		out.set(++row, { cls: CLS[f[k]], worn: f.slice(2, k).includes('x') });
+	}
+	return out;
+}
+
+module.exports = { h3ObjectTemplates, h3MonsterTemplates, h3ArtifactTemplates, h3ArtifactTraits, h3CreatureTraits, h3TerrainRows, h3ArtTerrains, h3PrintPriority,
 	lodIndex, lodRead, findResource };

@@ -12,7 +12,7 @@ const { teleportRoads } = require('../src/biome/gateroad');
 const W = 12, H = 12, OCC = 1;
 const at = (x, y) => y * W + x;
 const visit = (tpl, x, y) => [[x, y]];
-const mono = (x, y) => ({ type: 'monolithTwoWay', l: 0, x, y, template: { visitableFrom: ['---', '+-+', '+++'] } });
+const mono = (x, y) => ({ type: 'monolithTwoWay', l: 0, x, y, template: { visitableFrom: ['---', '+-+', '+++'] }, _roadWanted: true });
 const level = (objects, road, wall = []) => {
 	const blocked = new Uint8Array(W * H);
 	for (const [x, y] of wall) blocked[at(x, y)] |= OCC;

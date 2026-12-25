@@ -3,7 +3,7 @@
  * shape.js - what a level looks like as ground and wall, measured: how open it is, how wide its passages are and how
  * much that varies, its open clearings, its rock islands, and how ragged its zone borders run.
  * K, 2026-10-01, on a map the score had passed at 85.8%: "THIS IS 300% WORSE" (round open bubbles where the engine has
- * winding tunnels) and "every single overworld biome is a fucking pentagon". The relation measures never saw either.
+ * winding tunnels) and overworld biomes that were all pentagons. The relation measures never saw either.
  *
  *   mapsight shape --ours FILE... --engine FILE...        medians per level, ours against the engine's range
  *

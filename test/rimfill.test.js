@@ -108,3 +108,19 @@ test('VMAPGEN_RIMFILL=off leaves the level untouched', () => {
 	} finally { delete process.env.VMAPGEN_RIMFILL; }
 	assert.deepStrictEqual(blocked, before);
 });
+
+test('the inside of a zone follows the Scenery slider: nothing added at 0, less at 0.5 than at 1, the same at 1 and with nothing said (S358)', () => {
+	const inside = decorDensity => {
+		let n = 0;
+		for (let seed = 1; seed <= 6; seed++) {
+			const { plan, blocked } = world(), was = blocked.slice(); plan.p = { borderSolidity: 1, ...(decorDensity === undefined ? {} : { decorDensity }) };
+			fillRimRows(plan, W, H, 0, blocked, xorshift(seed * 7919), entry, o => o.type !== 'resource');
+			for (let y = 4; y < H - 4; y++) for (let x = 4; x < W - 4; x++) if (Math.abs(x - 14.5) > 6.5 && !free(blocked, y * W + x) && free(was, y * W + x)) n++;
+		}
+		return n;
+	};
+	const none = inside(0), half = inside(0.5), one = inside(1);
+	assert.ok(none < half && half < one, `${none}, ${half}, ${one}`);
+	assert.strictEqual(none, 0);
+	assert.strictEqual(inside(undefined), one); assert.strictEqual(inside(2), one, 'above 1x the ridges answer');
+});

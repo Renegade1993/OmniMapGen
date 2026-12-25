@@ -24,6 +24,7 @@ const WEIGHT = [
 	[/^(resource|randomResource|treasureChest|randomArtifactMinor|randomArtifactTreasure|spellScroll|campfire|seaChest|flotsam|artifact)$/, 1],
 ];
 const weightOf = o => { for (const [re, w, ok] of WEIGHT) if (re.test(o.type) && (!ok || ok(o))) return w; return 0; };
+const { visitableCells } = require('./content');
 const PASS = /^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|pandoraBox|spellScroll|prison|seaChest|flotsam|monster|randomMonster)/;
 
 function balancePortalRegions(ctx) {
@@ -138,11 +139,18 @@ function balancePortalRegions(ctx) {
 			const openCells = e.cells.filter(c => open[l][c]);
 			if (!openCells.length) break;
 			const covers = c => openCells.filter(d => Math.abs(d % W - c % W) <= 1 && Math.abs(((d / W) | 0) - ((c / W) | 0)) <= 1).length;
-			const sorted = e.cells.slice().sort((a, b) => covers(b) - covers(a));
+			// The tile straight below an end mostly has a road held on it, and footprintFits refuses held ground: the pass then laid two or three stacks round it, side by side (7 of 18 maps of
+			// 36x36 with eight players since the drawn starts, S042; stock: 0 of 15,920 stacks). Where no free tile covers the whole way in, a stack stands on the held tile that covers more,
+			// as the game's own guards do. A tile beside another stack comes last.
+			const stacks = plans[l].objects.filter(o => (o.l || 0) === l && o.template && /^(monster|randomMonster)/.test(o.type)).map(o => visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y]);
+			const gapTo = c => Math.min(99, ...stacks.map(([sx, sy]) => Math.max(Math.abs(sx - c % W), Math.abs(sy - ((c / W) | 0)))));
+			const fits = c => footprintFits(monster, c % W, (c / W) | 0, l, W, H, blocked, true), bestFree = Math.max(0, ...e.cells.filter(fits).map(covers));
+			const onHeld = c => bestFree < openCells.length && covers(c) > bestFree && !(blocked[l * N + c] & OCCUPIED) && gapTo(c) > 1;
+			const sorted = e.cells.slice().sort((a, b) => (gapTo(b) > 1) - (gapTo(a) > 1) || covers(b) - covers(a));
 			let done = false;
 			for (const c of sorted) {
 				const gx = c % W, gy = (c / W) | 0;
-				if (!footprintFits(monster, gx, gy, l, W, H, blocked, true)) continue;
+				if (!fits(c) && !onHeld(c)) continue;
 				const g = engineGuard(scaledLinkGuard(5000, params), 1 + Math.round(params.monsterStrength || 0), rng, true);
 				if (!g) return placed;
 				plans[l].objects.push(objectEntry(`randomMonsterLevel${g.level}`, gx, gy, l, monster, 'object', { character: 'hostile', amount: scaledAmount(g.amount, params) }));

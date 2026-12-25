@@ -229,7 +229,11 @@ function kinSwap(objects, groundAt, mineArt, freeTile = null) {
 		const g = groundAt(o), k = g && !CORE[g] ? kinOf(g) : null;
 		if (!k) continue;
 		let cand = null;
-		if (o.type === 'mine') cand = mineArt(o.subtype, k);
+		if (o.type === 'mine') {
+			// an art the game's data names for this mine on this ground stays (S059; economy.js setModMineArt)
+			if (require('./economy').mineFitsGround(o.subtype, g, o.template.animation)) continue;
+			cand = mineArt(o.subtype, k);
+		}
 		else { const r = artFor(o.type, o.subtype, o.template, k, KIN_RNG, false); if (r && r !== o.template) cand = r; }
 		if (!cand || !cand.animation || String(cand.animation).toLowerCase() === String(o.template.animation).toLowerCase()) continue;
 		if (!same(cand, o.template)) continue;

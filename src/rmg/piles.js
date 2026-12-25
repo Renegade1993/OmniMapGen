@@ -71,6 +71,9 @@ function commonPool(objects, useMods = true, h3rows = null) {
 		if (core) {
 			large = !H3_TOP.has(o.type);
 			water = H3_WATER.has(o.type) ? 'only' : 'never';
+			// what its config and the mods add to the game's own rows (a skeleton for the corpse on dirt)
+			const own = (o.templates || []).filter(t => t.raw && t.raw.animation && Array.isArray(t.raw.mask) && t.raw.mask.length);
+			if (own.length) tpls = own.map(t => ({ animation: t.raw.animation, mask: t.raw.mask, visitableFrom: t.raw.visitableFrom || ['+++', '+-+', '+++'], allowedTerrains: t.allowedTerrains || null }));
 		} else {
 			const own = (o.templates || []).filter(t => t.raw && t.raw.animation);
 			if (!own.length) continue;   // the engine needs a template to place it
@@ -114,6 +117,24 @@ function groundsOf(o, h3rows) {
 }
 
 /**
+ * Deals the objects that have a limit a map to its zones, as the engine does before any zone is filled (ObjectDistributor::distributeLimitedObjects; S052, K: "let's do a full scan for any buildings not placed on my map"): among the
+ * zones whose ground has a template for it and whose richest band reaches its value, in a shuffled order, each the limit left over the zones left, rounded up, never above the zone limit. Ours divided by the number of the map's
+ * towns, whatever the zones' ground: the Sorceress Castle (4 a map, grass and dirt) stood on 0 of 48 Jebus Cross and Headquarters maps, on 14 of 40 of the engine's.
+ * zones: [{ terrain, maxValue }], terrain the lowercase name. Returns one Map per zone, object key -> count.
+ */
+function shareLimits(common, zones, rng) {
+	const dealt = zones.map(() => new Map());
+	for (const e of common) {
+		if (e.mapLimit === undefined || e.water === 'only') continue;
+		const fit = zones.map((z, i) => i).filter(i => e.value <= (zones[i].maxValue || 0) && (!e.terrains || e.terrains.includes(zones[i].terrain)));
+		for (let i = fit.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [fit[i], fit[j]] = [fit[j], fit[i]]; }
+		let left = e.mapLimit;
+		fit.forEach((z, k) => { const n = Math.min(Math.ceil(left / (fit.length - k)), e.zoneLimit === undefined ? Infinity : e.zoneLimit); if (n > 0) { dealt[z].set(e.key, n); left -= n; } });
+	}
+	return dealt;
+}
+
+/**
  * The pool one zone's piles draw from, each entry with its own count left.
  * common: commonPool's list. opts:
  *   maxValue    the zone's richest band's max (TreasurePlacer drops dearer objects)
@@ -139,7 +160,9 @@ function zonePool(common, opts = {}, rng = Math.random) {
 		if (water ? e.water === 'never' : e.water === 'only') continue;
 		if (opts.terrain && e.terrains && !e.terrains.includes(opts.terrain)) continue;
 		if (e.mapLimit !== undefined) {
-			// ObjectDistributor: ceil(limit / zones) to each zone that can take it, in
+			// what this zone was dealt before any zone was filled (shareLimits)
+			if (opts.limits) { add(e, opts.limits.get(e.key) || 0); continue; }
+			// without that: ObjectDistributor: ceil(limit / zones) to each zone that can take it, in
 			// a shuffled order until the limit runs out; one zone gets it at that rate
 			const zones = opts.mapZones || total;
 			const per = Math.ceil(e.mapLimit / zones);
@@ -301,5 +324,5 @@ function seerLooks(objects, useMods = true, h3rows = null) {
 	return out;
 }
 
-module.exports = { commonPool, seerLooks, zonePool, preparePile, zonePiles, creatureCount,
+module.exports = { commonPool, seerLooks, zonePool, shareLimits, preparePile, zonePiles, creatureCount,
 	PRISON_VALUES, SCROLL_VALUES, PANDORA, SEER_HUT_VALUE };

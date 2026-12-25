@@ -12,7 +12,7 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Extra Large 144x144: 8 players, 2 levels",
-   "drawHash": "e0c90655d8575c5c6d7ad235fa81cd195e5d4507e6e0379a88b419252c02ebf7",
+   "drawHash": "5a63eb9f879074b87670680a270f6707eea84c9697c14a1f03effd254261ff54",
    "zones": 21,
    "lanes": 22,
    "portals": 1,
@@ -32,18 +32,18 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "ac3af2fec91eac0681fd5d5d606a1d7049ec1fc7f283c73a32e505f611207151"
+     "contentSha256": "63c81ea094cea0aae8f894e42f54888c3784e6993b74f540bbc2d03b74d4b323"
     },
     {
      "file": "01-underground.png",
      "label": "Underground",
-     "contentSha256": "22e1872c8602e7ce52ab46aafa6773f8bc40d90531ba757e79533d7c2750257e"
+     "contentSha256": "67d77c47473efd857ad7431165bde101609f5d59de55c375b8ae7e87686920a7"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/01",
    "seconds": 3.0,
-   "contentSha256": "9f744cf974eab43394cb7b7a93643abac8e3858fc1a0d1da1e4c457465576047",
+   "contentSha256": "a9194ac32b67c1077c205c847c9b4578816f660bcd544207dbc1464615c020a1",
    "legendSha256": "4af8de9b62eff409f001b7bdedbe2500e198c84ba771b2789048b5edd4c5b769"
   },
   {
@@ -56,7 +56,7 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Huge 180x180: 8 players, 2 levels",
-   "drawHash": "b8dd04f09aa3cd2753f9c15510075921c3342c0f8abd5280e1a2da874cabfdac",
+   "drawHash": "29f422eb16e45ddb9a11f09b87bc9ab878628dd0986c989028fe982a1dbfc88e",
    "zones": 21,
    "lanes": 22,
    "portals": 1,
@@ -76,18 +76,18 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "72c03621e411223666e2f8d0edc09ae351e89fbfa732f3d30fcb3079bd2c1a73"
+     "contentSha256": "b9fc53c4e1654dfa00a4fb0a22a5dbd92d488beca2663ed057ef6a7bb6e200a1"
     },
     {
      "file": "02-underground.png",
      "label": "Underground",
-     "contentSha256": "eaf63270b3663e183e7e66dc595d5f659f39191992a6eb6bb564bcfa26f9d9c9"
+     "contentSha256": "ae8b17f9f5ffe2cd2edf6e2e75a50598e8a5c2ed65ab3eb1e03fe0cedf23742c"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/02",
    "seconds": 3.0,
-   "contentSha256": "f1822eacaf499fae4a792b669282a4ab86712aa4c89c2c8dbb964527cfba7d82",
+   "contentSha256": "f7600c994cf659a11ac2e826998eeea025a74f65c5471930870fd96afa8c997d",
    "legendSha256": "4af8de9b62eff409f001b7bdedbe2500e198c84ba771b2789048b5edd4c5b769"
   },
   {
@@ -100,7 +100,7 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Extra Huge 216x216: 8 players, 2 levels",
-   "drawHash": "974cc29ab3a40544fc0e254c627e87a79672e248d4e38c494e7c460f9da2aa8e",
+   "drawHash": "7a9956bea6dd4512bd5e441ea0aa7133ce32435ab234606cfa62813986b220f5",
    "zones": 21,
    "lanes": 22,
    "portals": 1,
@@ -120,18 +120,18 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "c5d66050d6da123a2d32c553bcdf2598fd62c7322e08d4dbb95891bca0ad2ee6"
+     "contentSha256": "40b14b40d0a8f129c8001092e08027e3418a6d2da935957da0560f95515e8ff7"
     },
     {
      "file": "03-underground.png",
      "label": "Underground",
-     "contentSha256": "8b88e9317a0ea8f58098196c192d6093173da2c271b553b3d400e1dea43533f8"
+     "contentSha256": "c3c28fc062cdde5558b6967870830418e90b08ce80347c84be62ffa4af70d1a0"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/03",
    "seconds": 3.0,
-   "contentSha256": "de63efb9a771837bc67e8eacfcfe5365d3eb51487dcd2e744f7fcd9179a2dac3",
+   "contentSha256": "efbf1c51b30be4a2c1827539230414c45e81b1e980143af554eeff099975841d",
    "legendSha256": "4af8de9b62eff409f001b7bdedbe2500e198c84ba771b2789048b5edd4c5b769"
   },
   {
@@ -144,7 +144,7 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Giant 252x252: 8 players, 2 levels",
-   "drawHash": "8dd9b7dca1fdcf3789237a68e9f9de905d630dc58ae68e5c3e79db0dc28af378",
+   "drawHash": "4315b4ebd9bdf3bec423db809ebe76cddd80410b03483d33850617796f105b48",
    "zones": 21,
    "lanes": 22,
    "portals": 1,
@@ -164,7 +164,7 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "8f4cc2182f01b9daf69153a6f5e43ed85a64add972ba0b8fcee78988b284356c"
+     "contentSha256": "daeae10c3d2a99d3d43641661add5cd5cfbf26931f38fd02dcceb873d6b2fc79"
     },
     {
      "file": "04-underground.png",
@@ -175,7 +175,7 @@
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/04",
    "seconds": 3.0,
-   "contentSha256": "d7b40e9bf6d8bdeecefe1789089390abd904db9b8a5a650457d1c324fb32cfe8",
+   "contentSha256": "345259d2f0984a08b93ad3a00f7204f7cfcb2e6a3b08f9ccdcb415ef07224924",
    "legendSha256": "4af8de9b62eff409f001b7bdedbe2500e198c84ba771b2789048b5edd4c5b769"
   },
   {
@@ -188,15 +188,14 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Small 36x36: 8 players, 2 levels",
-   "drawHash": "a10e9012912d7269f9a1dd777784b426dfd7e0f6d62f409f6f0256777e9a9f20",
+   "drawHash": "b1ce1f991c98b2540ded0461126e2f39ac31ec4b0c04ec8f832e6885b725a40e",
    "zones": 10,
    "lanes": 4,
    "portals": 3,
    "starts": 8,
-   "towns": 9,
+   "towns": 8,
    "legend": [
     "Player start",
-    "Neutral town",
     "Passage",
     "Portal pair (same number)",
     "Start zone",
@@ -212,14 +211,14 @@
     {
      "file": "05-underground.png",
      "label": "Underground",
-     "contentSha256": "10951602ef27640b7381a43c37084e765f90d57115314bddfe4690a0025d4c43"
+     "contentSha256": "4aa293ae11fd0274b880d570f2e715ff7dbf16582f8b7e9761293f9074f68ac3"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/05",
    "seconds": 3.0,
-   "contentSha256": "3fe66e36493d8cfab18dab754ca141386a2dac10cd7aa9ad31866c133317fce3",
-   "legendSha256": "a215bb3de52cb384f6603b3a5daca6968cef6210ecc7b992793e4ff6e156ed50"
+   "contentSha256": "50fa28dacc4c94fd36c36a132c3c0554a744bc4bdc2ef131ac07c67fedd76d26",
+   "legendSha256": "8ab85c9636bfa00dc9bf56a86a9cd088de6b7fe963660d998fa2adb240b0da2c"
   },
   {
    "order": 6,
@@ -231,12 +230,12 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Medium 72x72: 8 players, 2 levels",
-   "drawHash": "a11f9f99b5f136add4b8117aaa1668aa845b24a4e931da24a47ccd32d869ce59",
+   "drawHash": "886f80c96853c4efc5fbb7c9506f8fe50583b959da052eb2845dd764e3ee0ab2",
    "zones": 21,
    "lanes": 22,
    "portals": 1,
    "starts": 8,
-   "towns": 20,
+   "towns": 16,
    "legend": [
     "Player start",
     "Neutral town",
@@ -251,18 +250,18 @@
     {
      "file": "06-surface.png",
      "label": "Surface",
-     "contentSha256": "7267342adfca5967673a337c0abbfb9d7003e2cde3895548c978d9881ac32d55"
+     "contentSha256": "9ca709fb5bde21e4f3b00efe8178d0d99e4abe95e144075e9ca4959116cff414"
     },
     {
      "file": "06-underground.png",
      "label": "Underground",
-     "contentSha256": "8d237048936740216e386f54ffce69f0fa697e4b89e90ad6dc5698aac653c12a"
+     "contentSha256": "a59937b45dc1b5a7e8734470ceb4e35d5ccafea71f59e27f34e081edb862013f"
     }
    ],
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/06",
    "seconds": 3.0,
-   "contentSha256": "6187a0e4f2bdeb13621560b46d127c77cec3e84e36899efb55b8fe054858244d",
+   "contentSha256": "1d93f3bf8e8a7185f54a6e0335da94c2edfabfdada348bba6e8d76b53479d9d9",
    "legendSha256": "4af8de9b62eff409f001b7bdedbe2500e198c84ba771b2789048b5edd4c5b769"
   },
   {
@@ -275,12 +274,12 @@
    "water": null,
    "preferred": true,
    "caption": "Coldshadow's Fantasy, Large 108x108: 8 players, 2 levels",
-   "drawHash": "32190f7a616ed4e025bf754473d07abc78433d38dbcb270bae2f0271ff15178d",
+   "drawHash": "5fc416f617a7463f48632776b0c958dabacb239ff992f5799095ac510bfa5e5f",
    "zones": 21,
    "lanes": 22,
    "portals": 2,
    "starts": 8,
-   "towns": 23,
+   "towns": 22,
    "legend": [
     "Player start",
     "Neutral town",
@@ -295,18 +294,18 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "36b77a5e4e15bf59c8de97eb2014fb30668ffcaee54cb1f514b7fff6e8edf072"
+     "contentSha256": "53d8ffb8e902d409d04a21117dd2ad1eb2cc2abe448ce4fe3a5765e364160073"
     },
     {
      "file": "07-underground.png",
      "label": "Underground",
-     "contentSha256": "1f58e247d1d3bac69337752ecf252b2aabf3d6164399a0ffb03ec7909daccfe9"
+     "contentSha256": "8cdc07ea2f68baaed76107ab8337a7e5006cc53be3fd4e9f57ace08498ec7593"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/07",
    "seconds": 3.0,
-   "contentSha256": "eb96b25d0a05443f3014d0c5b42209d9ed528d9e4d084360895eb98100895908",
+   "contentSha256": "3f553303c46fdd99953e04f69693774d7074e19fbe6ff243e96541e96101d007",
    "legendSha256": "4af8de9b62eff409f001b7bdedbe2500e198c84ba771b2789048b5edd4c5b769"
   },
   {
@@ -319,7 +318,7 @@
    "water": null,
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Extra Large 144x144: 4 players, 2 levels",
-   "drawHash": "a86440f3309d4cb909adb77ec565c307de58d717a10eb27fb21a0f68478e89d5",
+   "drawHash": "0f696b70e25a494030226f9af4ce2db8f142e86e9f39e7523c26b0e6d755d375",
    "zones": 21,
    "lanes": 22,
    "portals": 2,
@@ -340,18 +339,18 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "03e738034a67206bcb5c1cf15435030e2dfd011abb0c181db0721a28af348594"
+     "contentSha256": "36feacdd3b81e158a373943432601a0b956832c49d9a341994b0b490ff5e5578"
     },
     {
      "file": "08-underground.png",
      "label": "Underground",
-     "contentSha256": "71cdd28b3ae6f2fd8ba88d54d83fe1d2c49af98e33ff3116a0181275d5d0bade"
+     "contentSha256": "caa1cd057117f6705719bfaa9131a48ccecb5aea2c8a0607294d7e673081341b"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/08",
    "seconds": 3.0,
-   "contentSha256": "d8d7f4bddd904bceaf5dfae2d1bfb3e29ded24ba821191e20a8cb63b74e8f012",
+   "contentSha256": "7c291da34838934171f14ba1caa51e60ddb3cde3876712bf7189b348b7d63b3d",
    "legendSha256": "ee57b35171e6c00d5a8b287456d5e8ffd8caad903291a05a984d7afdfae935f0"
   },
   {
@@ -364,7 +363,7 @@
    "water": null,
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Huge 180x180: 2 players, 2 levels",
-   "drawHash": "f2fd5791b613859acc950c9447b34eb2ed3bf819aae9d87aae83c4a504709149",
+   "drawHash": "74c6d2484f5e53450e0dadf7846226d6b10b5e577eae8cb0aa933548a7a94b56",
    "zones": 21,
    "lanes": 22,
    "portals": 4,
@@ -385,18 +384,18 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "b17e374dfb3a9566dd20a8ce06a0c97e42eecc54c31a28ff528c31b441c28f00"
+     "contentSha256": "827557ec209159b491ad6e4f4c9758156aede3c4a3f2e2cbe5a17aefe712d8fa"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "6485330de1d026bcae249e13889b9109e23c00f13182b9b49336ba80d0a1954c"
+     "contentSha256": "e1f993be2326f10b01cf5bb907a6a2ec2be274ce2b840c2e4a7a11250d54430e"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/09",
    "seconds": 3.0,
-   "contentSha256": "6b351d1402db44413acea96e333b0abe6719bae0177d45e8e83457bede221dd7",
+   "contentSha256": "669919a62eb8076bbe456e17ddd957a57a65485ae003f431c887d76401c78a54",
    "legendSha256": "ee57b35171e6c00d5a8b287456d5e8ffd8caad903291a05a984d7afdfae935f0"
   },
   {
@@ -409,7 +408,7 @@
    "water": null,
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Giant 252x252: 6 players, 2 levels",
-   "drawHash": "d21cb2e34c2b5c71c2bbac6403cd4b0453a091c7ab14adbb9d86a51e7bb17d0b",
+   "drawHash": "be010603895f617948d01ca14f24a9378fc4735a10cd181be88760d8efca50da",
    "zones": 21,
    "lanes": 22,
    "portals": 5,
@@ -430,18 +429,18 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "f7ece45c87cca87b52fa04c7f70f29dcd9cf85c2b3d9f6e3c7cd0e124c3612cb"
+     "contentSha256": "1bc238c4f9d1bcec0a6815d1856f677a324ca8920c90eb3e889853740526162b"
     },
     {
      "file": "10-underground.png",
      "label": "Underground",
-     "contentSha256": "7a2d0f578f85c0762084707ad0d77a038da9b3a6b54c55e811decfbffb0478ae"
+     "contentSha256": "5e8805142cd698c06c889823844b9a0e2405f5db86657eb869c78c526a45c849"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/10",
    "seconds": 3.0,
-   "contentSha256": "c5ccb052034e1c9f1a30fa781d50e1312bdf008f60bbf7de7571f3a595574f5b",
+   "contentSha256": "4d1c5c761fecac88ea838dcf0b5974080c317ec54d2737f45800f44195fe1dac",
    "legendSha256": "ee57b35171e6c00d5a8b287456d5e8ffd8caad903291a05a984d7afdfae935f0"
   },
   {
@@ -454,7 +453,7 @@
    "water": null,
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Large 108x108: 3 players, 2 levels",
-   "drawHash": "45e5f04bd19a2416550eccd0b61c8351d694e5bd57a0e75ce005055bcbf3c6df",
+   "drawHash": "ea1efa321f56b00b9fd73f008e933592216fe1a091d8a695564b5ecf16efbce9",
    "zones": 21,
    "lanes": 22,
    "portals": 4,
@@ -475,18 +474,18 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "5091b31dbad67bd9a15ddd280bbf7be3a2d6f3980dfc9b3c38cf2407746f8133"
+     "contentSha256": "b6090e5d7f70ef4ff73d52f27223e787fa0602ae09cd2309a4ad8fe20269bcc3"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "d3c0bd17648e89331314a763a5903a90d1796a732dc16662b6c8256ff45c0b77"
+     "contentSha256": "6f13f6c0791ecc89450117d2ded75b2f1365bf73acdbbf615b68644c0eeb2c82"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/11",
    "seconds": 3.0,
-   "contentSha256": "3cc4d1762576dc70c7b20fc4d61232348bc589591cc628ddb3d3ef783e3915ee",
+   "contentSha256": "f33097d8607ccee1bf90910917e3039888a164c2e2b979a218b79fb536a64b94",
    "legendSha256": "ee57b35171e6c00d5a8b287456d5e8ffd8caad903291a05a984d7afdfae935f0"
   },
   {
@@ -499,12 +498,12 @@
    "water": null,
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "269b193b6be1cfeece836156b8225cee65b264a9adbea08fca04fef2da652757",
+   "drawHash": "49828cd135c6bd9cf5e8469e3a2e004a1ba12c304c687a93b30f212b64919e00",
    "zones": 21,
    "lanes": 22,
    "portals": 5,
    "starts": 2,
-   "towns": 9,
+   "towns": 10,
    "legend": [
     "Player start",
     "Empty start",
@@ -520,18 +519,18 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "69d01928ad8c140731c81e3bd03833ee4e3a2eed11ec50d0559db94b34f8fc73"
+     "contentSha256": "60cdf608d8c50d4ab5b9537fbb1f76f3009730ce1ada99da8a408efe1c3dc5da"
     },
     {
      "file": "12-underground.png",
      "label": "Underground",
-     "contentSha256": "aee99c448df97a0dffef74eeb6ce0a97106ec68c56b8e86b0e45abaf047ceba1"
+     "contentSha256": "65c230093e69c61a92e6b0d5d2c372fefaa8767bbdf664e8ef6236764a4151fe"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/12",
    "seconds": 3.0,
-   "contentSha256": "7e45f2dca84bf192047c908208042db908fb770325eeade84b15e488c4f53674",
+   "contentSha256": "b057ce76522fe17a6b03f6c085128966cdbda416d9eb15859c3a9203064cece5",
    "legendSha256": "ee57b35171e6c00d5a8b287456d5e8ffd8caad903291a05a984d7afdfae935f0"
   },
   {
@@ -544,7 +543,7 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Extra Large 144x144: 5 players, 2 levels, Lakes water",
-   "drawHash": "740bf281341c9e5fd4d4202ac4dc46c5bb21ae4363ccb7854858c6533f863596",
+   "drawHash": "f0a66fd802b1ec56ea3eb508501cec1802ed578c7c2c3719ae2dcf78faeb845d",
    "zones": 21,
    "lanes": 22,
    "portals": 4,
@@ -566,18 +565,18 @@
     {
      "file": "13-surface.png",
      "label": "Surface",
-     "contentSha256": "98ea20f706df6ac8c615e7f769285471fe1b99d8be026186bd27b54ba20c74d9"
+     "contentSha256": "988e7a28d1fe8edc8d4cd1499949348557a82bdb2345e2ac9ca53b63d55f49fe"
     },
     {
      "file": "13-underground.png",
      "label": "Underground",
-     "contentSha256": "586fddfd65e81ba0014031681295c7a2d1f7236d8f6910738f5e5b11064ac670"
+     "contentSha256": "741b10cb76dd09e4be96826bc91e88d4c43bd1ff7119a78410efcada88e13ba5"
     }
    ],
    "legendFile": "13-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/13",
    "seconds": 3.0,
-   "contentSha256": "ab51d4baff2d475b7bf2b530b2a54d3c74bbff6541ccbc4f3b7ef456257c9c7e",
+   "contentSha256": "f47265dfbe2096a45286f6570542111e2a2aedf1effd6900a301eab5dc2d9a69",
    "legendSha256": "33aa13c4e3be487c3292c53e4b739a723072d7ced2c235cfa7193077aeb4012f"
   },
   {
@@ -590,7 +589,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Coldshadow's Fantasy, Huge 180x180: 8 players, 2 levels, Coastal water",
-   "drawHash": "9b2044e5144402f2f736d5fdd4efa3f8f9a9ca6e160659a66ea272f6635ba061",
+   "drawHash": "75d9ad6fae184b09b077199af9b987c03523d433d0f258470165c41467d0c55e",
    "zones": 21,
    "lanes": 22,
    "portals": 1,
@@ -611,18 +610,18 @@
     {
      "file": "14-surface.png",
      "label": "Surface",
-     "contentSha256": "3b7eaa29fba573e82c06448bafefa2a81a572f2984187c1d22468bea0699652b"
+     "contentSha256": "cb230d470dcc32b637d62cbcbd26266c8036647d019d8ce6a97462f6b466b5d4"
     },
     {
      "file": "14-underground.png",
      "label": "Underground",
-     "contentSha256": "0c4039281cce8a88f390200beccde425cd203f23fca2803ddc4542c43a41a515"
+     "contentSha256": "9e8b7545b47628b9188a9184734bc61dfd80afe23a2e1b156f58445201cfcf8a"
     }
    ],
    "legendFile": "14-legend.png",
    "path": "mapgen/preview/coldshadows_fantasy/14",
    "seconds": 3.0,
-   "contentSha256": "d372913f03143fece4a9dad020653ea53c1f476b96fe198c331c31e04c991dda",
+   "contentSha256": "72690ed2c7549125cdeef7d6a0aca63734bd7261f2b297804cfbe2a9f5430dfc",
    "legendSha256": "83e0978cfed7f388161be6bd7b2b7233dcb655ff57b0f175d2a2e3e70cf9619d"
   }
  ],

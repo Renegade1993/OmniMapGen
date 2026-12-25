@@ -67,15 +67,18 @@ test('1x lands near the originals\' rate and 3x about three times as many', { ti
 	for (const k of ['tradingPost', 'university', 'sanctuary', 'hillFort', 'sign', 'oneWay']) assert.ok(seen[k] > 0, `${k} never appears in ten maps: ${JSON.stringify(seen)}`);
 });
 
-test('every special building has a door a hero can walk to from a start town, and a one-way portal has both ends', { timeout: 600000 }, () => {
-	for (const s of [3, 4, 6]) {
-		const c = count(make('reach' + s, s, ['--bio.specialDensity', '2']));
+// the special buildings of c whose door the walk from the start towns does not reach. useTents false: no tent is ever reached, so every border guard stays a wall
+function unreachedBy(c, useTents) {
+	{
 		const M = c.M;
 		const starts = sight.starts(M);
 		const seen = new Set(), q = [];
 		// a stack on the way is a fight and no wall: its tile is walked through (the reach the generator keeps is the same, with the guards as the cost)
 		const guardAt = new Set(M.monsters.map(m => M.idx(m.l, m.at[0], m.at[1])));
-		const open = i => M.ground(i) && (!M.blocked[i] || guardAt.has(i));
+		// a border guard is a wall until its keymaster's tent is visited (S340, keymaster pockets: a closed zone shut by border guards of one colour, its tent elsewhere);
+		// the walk opens the guard's tile once a tent of its colour has a door the walk reached
+		const opened = new Set();
+		const open = i => M.ground(i) && (!M.blocked[i] || guardAt.has(i) || opened.has(i));
 		for (const t of M.objs.filter(o => o.cls === 'town' && starts.some(a => a.l === o.l && Math.max(Math.abs(a.at[0] - o.at[0]), Math.abs(a.at[1] - o.at[1])) <= 1)))
 			for (const i of M.approach(t)) if (open(i) && !seen.has(i)) { seen.add(i); q.push(i); }
 		assert.ok(q.length, 'a start door');
@@ -95,13 +98,41 @@ test('every special building has a door a hero can walk to from a start town, an
 				for (const p2 of mono) if (p2 !== o && p2.subtype === o.subtype) for (const i of M.approach(p2)) if (open(i) && !seen.has(i)) { seen.add(i); q.push(i); grew = true; }
 			spread();
 		}
-		for (const o of c.objs) {
-			assert.ok([...M.approach(o)].some(i => seen.has(i)), `seed ${s}: ${o.type} at (${o.at}) has no door a hero reaches`);
+		// the keymaster pockets: a border guard whose colour's tent is reached opens, and the walk goes on through it (the same rule as test/keymaster-pocket.test.js)
+		const tents = useTents ? M.objs.filter(o => o.type === 'keymasterTent') : [];
+		for (let grew = true; grew;) {
+			grew = false;
+			for (const g of M.objs.filter(o => o.type === 'borderGuard')) {
+				const gi = M.idx(g.l, g.at[0], g.at[1]);
+				if (opened.has(gi) || !tents.some(t => t.subtype === g.subtype && [...M.approach(t)].some(i => seen.has(i)))) continue;
+				opened.add(gi); grew = true;
+				if (!seen.has(gi) && [...M.approach(g)].some(i => seen.has(i))) { seen.add(gi); q.push(gi); }
+				spread();
+			}
 		}
+		return c.objs.filter(o => ![...M.approach(o)].some(i => seen.has(i)));
+	}
+}
+
+test('every special building has a door a hero can walk to from a start town, and a one-way portal has both ends', { timeout: 600000 }, () => {
+	for (const s of [3, 4, 6]) {
+		const c = count(make('reach' + s, s, ['--bio.specialDensity', '2']));
+		for (const o of unreachedBy(c, true)) assert.fail(`seed ${s}: ${o.type} at (${o.at}) has no door a hero reaches`);
 		const ent = c.objs.filter(o => o.type === 'monolithOneWayEntrance'), ex = c.objs.filter(o => o.type === 'monolithOneWayExit');
 		for (const e of ent) assert.ok(ex.some(x => x.subtype === e.subtype), `seed ${s}: entrance ${e.subtype} has no exit`);
 		for (const e of ex) assert.ok(ent.some(x => x.subtype === e.subtype), `seed ${s}: exit ${e.subtype} has no entrance`);
 	}
+});
+
+// the control for the border-guard rule (S340 keymaster pockets): a map made with a pocket (--bio.keymasterPockets 1) whose closed zone holds special buildings.
+// With the guards shut and no tent reached those buildings read unreached, so the walk's check bites; the rule reaches them only through a tent a start reaches.
+// If the generator changes and this seed no longer puts a building in the pocket, this fails with the count, and a new control seed is picked (as the start-walk control does).
+test('a special building shut in a keymaster pocket reads unreached until its tent is reached (control for the border-guard rule)', { timeout: 600000 }, () => {
+	const c = count(make('pocket3', 3, ['--bio.specialDensity', '2', '--bio.keymasterPockets', '1']));
+	const shut = unreachedBy(c, false);
+	assert.ok(shut.length >= 1, `the control seed has no special building in its pocket any more (${c.total} buildings, 0 shut in): pick another seed`);
+	assert.ok(c.M.objs.some(o => o.type === 'borderGuard') && c.M.objs.some(o => o.type === 'keymasterTent'), 'the control map has a border guard and a tent');
+	assert.deepStrictEqual(unreachedBy(c, true).map(o => o.type + o.at), [], 'with the tent reached the rule opens the pocket and every building has a door');
 });
 
 test('a named template: Coldshadow\'s Fantasy has none at 0x and on Template, and the slider sets it (S366: a number counts as On)', { timeout: 600000 }, () => {

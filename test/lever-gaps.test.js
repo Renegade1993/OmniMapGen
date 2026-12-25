@@ -13,10 +13,10 @@ const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 const sight = require('../tools/mapsight/lib/sight');
 
-function make(tag, w, extra, template = true) {
+function make(tag, w, extra, template = true, seed = 1) {
 	const out = path.join(testTmp(), `vmapgen_gaps_${tag}.vmap`);
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out, '--declaremods', '0',
-		...(template ? ['--template', "Coldshadow's Fantasy"] : []), '--w', String(w), '--h', String(w), '--players', '4', '--seed', '1',
+		...(template ? ['--template', "Coldshadow's Fantasy"] : []), '--w', String(w), '--h', String(w), '--players', '4', '--seed', String(seed),
 		'--factions', 'random,random,random,random', '--accommodate', 'size,players,humans,underground', ...extra],
 	{ encoding: 'utf8', timeout: 600000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
@@ -64,10 +64,20 @@ test('Mine guard weight: 4x guards more mines than 0x on a template map', { time
 		const M = sight.load(out);
 		return M.objs.filter(o => o.cls === 'mine' && M.monsters.some(q => q.l === o.l && Math.min(...o.entr.map(([x, y]) => Math.max(Math.abs(q.at[0] - x), Math.abs(q.at[1] - y)))) <= 2)).length;
 	};
-	const a = make('mg0', 144, ['--bio.mineGuardWeight', '0']), b = make('mg4', 144, ['--bio.mineGuardWeight', '4']);
-	const g0 = guarded(a), g4 = guarded(b);
-	drop(a); drop(b);
-	assert.ok(g4 >= g0 + 5, `0x ${g0} against 4x ${g4}`);
+	// Three seeds, not one pinned map (S037, 2026-11-26): the neutral towns of the empty starts moved one seed from 21 against 34 to 30 against 32 with the lever working
+	// the same (seeds 1 to 6, 0x against 4x: before 21/34 19/36 25/46 18/48 25/41 23/40, after 30/32 26/40 25/44 25/36 20/39 28/42). The lever is read as the mean
+	// gap over the seeds, at least 5, with no more than one seed under it.
+	let gaps = 0, under = 0;
+	const seen = [];
+	for (const seed of [1, 2, 3]) {
+		const a = make(`mg0_${seed}`, 144, ['--bio.mineGuardWeight', '0'], true, seed), b = make(`mg4_${seed}`, 144, ['--bio.mineGuardWeight', '4'], true, seed);
+		const g0 = guarded(a), g4 = guarded(b);
+		drop(a); drop(b);
+		seen.push(`${g0} against ${g4}`);
+		gaps += g4 - g0;
+		if (g4 < g0 + 5) under++;
+	}
+	assert.ok(gaps / 3 >= 5 && under <= 1, `0x against 4x on seeds 1 to 3: ${seen.join(', ')}`);
 });
 
 test('Water layout on a template map: Mediterranean puts more water in the middle than Continental does', { timeout: 1200000 }, () => {
@@ -77,9 +87,14 @@ test('Water layout on a template map: Mediterranean puts more water in the middl
 		for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) if (Math.hypot(x - M.W / 2, y - M.H / 2) / M.W < 0.2) { n++; if (!M.ground(M.idx(0, x, y))) w++; }
 		return w / n;
 	};
-	const water = ['--bio.waterContent', '1', '--bio.waterCoverage', '0.2'];
-	const med = make('wl_med', 108, [...water, '--bio.waterShape', '3']), con = make('wl_con', 108, [...water, '--bio.waterShape', '2']);
-	const cm = centre(med), cc = centre(con);
-	drop(med); drop(con);
-	assert.ok(cm > cc + 0.1, `Mediterranean ${cm} against Continental ${cc}`);
+	// the mean gap over seeds 1 to 3 (S634, 2026-12-01: on seed 1 alone the gap fell from 0.295 to 0.090 when the dragon ring turned to the starts, seeds 2 and 3
+	// stayed at 0.38 and 0.26: one pinned seed measured the draw, not the lever)
+	const water = ['--bio.waterContent', '1', '--bio.waterCoverage', '0.2'], gaps = [];
+	for (const seed of ['1', '2', '3']) {
+		const med = make('wl_med' + seed, 108, [...water, '--bio.waterShape', '3', '--seed', seed]), con = make('wl_con' + seed, 108, [...water, '--bio.waterShape', '2', '--seed', seed]);
+		gaps.push(centre(med) - centre(con));
+		drop(med); drop(con);
+	}
+	const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+	assert.ok(mean > 0.1, `Mediterranean puts ${mean} more water in the middle than Continental on average (gaps ${gaps.map(g => g.toFixed(3)).join(', ')})`);
 });

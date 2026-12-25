@@ -76,6 +76,20 @@ function roadCosts(zone, W, H, water) {
 			}
 	}
 	const cost = new Float64Array(N).fill(Infinity);
+	// S190 (K: the roads along beaches, 4 to 7 times the originals; stock's 0.18): the shore term reaches three tiles in. The zone-border discount above already
+	// makes the tile beside water dear (water counts as outside every zone), but a road still ran the beach where the land is a narrow neck. A land tile one step
+	// from water costs 40 times more, two steps 6 times, three steps 2 times (measured: beach road over coast share 1.15 -> 0.34 on Jebus 108 with water and K's
+	// Headquarters options; stock engine 0.18). Maps with no water have nothing to change.
+	const pen = [40, 6, 2], dw = new Int8Array(N).fill(-1);
+	if (water) {
+		const q = [];
+		for (let c = 0; c < N; c++) if (water[c]) { dw[c] = 0; q.push(c); }
+		for (let h = 0; h < q.length; h++) {
+			const c = q[h]; if (dw[c] >= pen.length) continue;
+			const x = c % W, y = (c / W) | 0;
+			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (dw[n] < 0) { dw[n] = dw[c] + 1; q.push(n); } }
+		}
+	}
 	for (let c = 0; c < N; c++) {
 		const s = sums.get(zoneOf(c));
 		if (!s) continue;
@@ -83,6 +97,7 @@ function roadCosts(zone, W, H, water) {
 		const t = Math.min(1, Math.max(0, (r - 20) / 10));
 		const v = 1 + 0.7 * Math.sin(Math.PI * t);
 		cost[c] = d2[c] > 1 ? v / d2[c] : v;
+		if (dw[c] >= 1 && dw[c] <= pen.length) cost[c] *= pen[dw[c] - 1];
 	}
 	return cost;
 }
@@ -333,7 +348,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 				const cellsK = k >= 0 ? zc.filter(c => piece.get(c) === k) : zc;
 				const innerK = inner.filter(c => k < 0 || piece.get(c) === k);
 				const t = require('./roadsplines').zoneTree({ W, H, open: inZone, openLoose: plan.p && plan.p.zonePlan ? null : c => holeCells.has(c) || (zone[c] === z && !(blocked[base + c] & OCCUPIED) && !lineCell(c)), /* never on a tile touching another zone: the leak trace found one there (s108p4chain_s11, 3-7) */ /* free layouts only: a template's map stays as it was (the Reviewer, Coldshadow seed 1) */ wallRetried, cost, zoneCells: cellsK.length ? cellsK : zc, inner: innerK.length ? innerK : (cellsK.length ? cellsK : zc),
-					town: townNode && k === townPiece ? townNode[0] : -1, ends, rng: rnd, existing: before || null, free: !(plan.p && plan.p.zonePlan), missed, edges: splineEdges, stub: Number(process.env.VMAPGEN_ROAD_STUB || 7) });
+					town: townNode && k === townPiece ? townNode[0] : -1, ends, rng: rnd, existing: before || null, free: !(plan.p && plan.p.zonePlan), ...(plan.p && plan.p.zonePlan ? { cost } : {}), missed, edges: splineEdges, stub: Number(process.env.VMAPGEN_ROAD_STUB || 7) });
 				if (t) for (const c of t) tree.add(c);
 			}
 			if (tree) {
@@ -569,6 +584,17 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 		for (const c of roads) if (!before || !before.has(c)) laid.add(c);
 		zonesRoaded++;
 	}
+	// a template map's roads run down the middle of a zone for as long as it goes: past 18 tiles a run takes a step (S428, roadruns.js). Roads of an earlier call, nodes, gates and doorway tiles stay
+	if (plan.p && plan.p.zonePlan) {
+		const all = new Set([...(plan.roadCells || []), ...laid]), keep = new Set([...(plan.roadCells || []), ...(standOn || [])]);
+		for (const [, list] of nodes) for (const n of list) { for (const c of n) keep.add(c); for (const g of townGates.get(n) || []) keep.add(g); }
+		const r = require('./roadruns').stepLongRuns(all, W, H, { ok: (c, from) => free(c) && zone[c] === zone[from], keep });
+		if (r.stepped || r.left) {
+			console.error(`[gen] level ${l}: road runs of more than 18 tiles: ${r.stepped} given a step, ${r.left} with no ground for one`);
+			for (const c of [...laid]) if (!all.has(c)) laid.delete(c);
+			for (const c of all) if (!(plan.roadCells && plan.roadCells.has(c))) laid.add(c);
+		}
+	}
 	// a node's own cells joined no road unless a path reached them: only the
 	// laid paths are road. A doorway's guard stands on its road, as the
 	// engine's does (the guard's tile is the link's road node), so its cell is
@@ -654,6 +680,37 @@ function pruneTails(roadCells, destinations, W, H) {
 }
 
 /**
+ * The road run that served one object taken off the map (S557, a town a squeezed spare start zone yields): from the object's door cell, a cell with at most one road
+ * neighbour goes and the one before it is looked at again, unless it is a destination (beside another object's door, a guard); a door cell on a through road stays.
+ * pruneTails' own walk, started from the one cell. Returns how many cells went.
+ */
+function pruneSpurFrom(roadCells, start, destinations, W, H) {
+	const deg = c => {
+		const x = c % W, y = (c / W) | 0;
+		let n = 0;
+		for (const [dx, dy] of DIRS4) {
+			const nx = x + dx, ny = y + dy;
+			if (nx >= 0 && ny >= 0 && nx < W && ny < H && roadCells.has(ny * W + nx)) n++;
+		}
+		return n;
+	};
+	let dropped = 0;
+	const stack = [start];
+	while (stack.length) {
+		const c = stack.pop();
+		if (!roadCells.has(c) || destinations.has(c) || deg(c) > 1) continue;
+		roadCells.delete(c);
+		dropped++;
+		const x = c % W, y = (c / W) | 0;
+		for (const [dx, dy] of DIRS4) {
+			const nx = x + dx, ny = y + dy;
+			if (nx >= 0 && ny >= 0 && nx < W && ny < H && roadCells.has(ny * W + nx)) stack.push(ny * W + nx);
+		}
+	}
+	return dropped;
+}
+
+/**
  * A link's doorway the roads never crossed. The zone's open ground did not reach the doorway when the roads were planned (a thin arm of the zone beyond it, one tile wide, that
  * the later scenery passes leave walkable: K's game 2026-11-08, seed 1219140137, Green's link door (36,92) opened on a lobe of the middle zone the wall band cut off), so the
  * doorway's road stub stood alone and was taken back as a road ending at nothing: the player had no road to the middle. Called last, when the scenery that stands is final:
@@ -685,4 +742,4 @@ function joinDoorRoads(doors, roadCells, zone, W, H, blocked, l, allow) {
 	return out;
 }
 
-module.exports = { planRoads, joinFailed, joinDoorRoads, pruneTails, roadCosts, cheapestPath };
+module.exports = { planRoads, joinFailed, joinDoorRoads, pruneTails, pruneSpurFrom, roadCosts, cheapestPath };

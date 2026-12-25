@@ -39,14 +39,23 @@ test('Stack size scales a template map\'s guards, link guards included, and 1x l
 	assert.ok(hi > one * 1.8, `3x ${hi} against 1x ${one}`);
 });
 
-test('Artifact quality moves the major and relic share of a free layout both ways', { timeout: 200000 }, () => {
-	const share = o => {
-		const a = o.filter(x => /^randomArtifact(Minor|Major|Relic|Treasure)$/.test(x.type));
-		return a.filter(x => /Major|Relic/.test(x.type)).length / a.length;
+// S484 (2026-11-26): one seed no longer measures. The larger Classic zones of 963ffaa give a 72x72 map about 19 percent fewer random artifacts (83 to 67 over seeds 2 to 9, the
+// drawn levers unchanged), seed 4 carries 16 to 18, and a share of 16 to 18 objects cannot show a gap of 0.1. The share is pooled over seeds 2 to 21 (about 150 artifacts an
+// arm: 18 of 150, 40 of 155 and 100 of 157 Major or Relic at 0, the default and 1 on 963ffaa); the bars are the same (0.1 below and above the default).
+const ART_SEEDS = Array.from({ length: 20 }, (_, i) => i + 2);
+test('Artifact quality moves the major and relic share of a free layout both ways', { timeout: 900000 }, () => {
+	const pool = extra => {
+		let major = 0, all = 0;
+		for (const s of ART_SEEDS) {
+			const a = make('art_' + s, extra, s).filter(x => /^randomArtifact(Minor|Major|Relic|Treasure)$/.test(x.type));
+			major += a.filter(x => /Major|Relic/.test(x.type)).length; all += a.length;
+		}
+		assert.ok(all >= 120, `${all} random artifacts over seeds ${ART_SEEDS[0]} to ${ART_SEEDS[ART_SEEDS.length - 1]}: too few to read a share`);
+		return major / all;
 	};
-	const lo = share(make('art_lo', ['--bio.artifactRichness', '0'], ART_SEED));
-	const one = share(make('art_one', [], ART_SEED));
-	const hi = share(make('art_hi', ['--bio.artifactRichness', '1'], ART_SEED));
+	const lo = pool(['--bio.artifactRichness', '0']);
+	const one = pool([]);
+	const hi = pool(['--bio.artifactRichness', '1']);
 	assert.ok(lo < one - 0.1, `0 ${lo} against default ${one}`);
 	assert.ok(hi > one + 0.1, `1 ${hi} against default ${one}`);
 });

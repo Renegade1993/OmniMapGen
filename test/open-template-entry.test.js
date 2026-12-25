@@ -83,3 +83,16 @@ test('Random picks from the whole list, the open layout included, and the pick f
 	assert.ok(picks.size >= 2, `six seeds gave one template: ${[...picks]}`);
 	assert.ok(![...picks].includes('Random'), 'Random picked itself');
 });
+
+test('every setting with a Template choice is locked to it for each entry that lists its Template values (S444, the obelisk setting came in without one)', () => {
+	const choice = KNOBS.filter(k => k.key !== 'specialMode' && (k.stops || []).some(([, n]) => /^template/i.test(n)));
+	assert.ok(choice.some(k => k.key === 'obelisks'));
+	for (const [name, v] of Object.entries(info)) {
+		if (!v.originalPreferences) continue;
+		for (const k of choice) {
+			const at = k.stops.find(([, n]) => /^template/i.test(n))[0];
+			assert.strictEqual(v.originalPreferences.templateChoices[k.key], at, `${name}: ${k.key} in templateChoices`);
+			assert.strictEqual(v.originalPreferences.levers[k.key], at, `${name}: ${k.key} in levers`);
+		}
+	}
+});

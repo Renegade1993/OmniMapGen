@@ -5,13 +5,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { genEnv } = require('./_vcmi');
+const { genEnv, spriteRoots, needSprites } = require('./_vcmi');
 const { declipPictures } = require('../src/biome/declip');
 const { blockingCells, footprintCells, FILL_TYPES } = require('../src/biome/content');
 const pics = require('../src/biome/pictures');
 
 const W = 14, H = 12;
-const ROOTS = [genEnv().VCMI_ROOT, process.env.VMAPGEN_SPRITE_ROOT].filter(Boolean);
+const ROOTS = spriteRoots();
 const CAVERN = { animation: 'AVMcrsn0', mask: ['VVVV', 'VVVV', 'VBAB'], visitableFrom: ['---', '+-+', '+++'] };
 const CRYSTAL = { animation: 'AVTcrys0', mask: ['VA'], visitableFrom: ['+++', '+-+', '+++'] };
 const entry = (type, x, y, template, name) => ({ instanceName: name || `${type}_${x}_${y}_0`, l: 0, x, y, type, subtype: 'object', template });
@@ -20,9 +20,11 @@ const blockedOf = plan => {
 	for (const o of plan.objects) for (const [x, y] of blockingCells(o.template, o.x, o.y)) b[y * W + x] |= 1;
 	return b;
 };
-const readable = !!(pics.spriteOf(CAVERN.animation, ROOTS) && pics.spriteOf(CRYSTAL.animation, ROOTS));
+// the counts these tests are about; the pass returns more of them since S616 (onArt), and comparing the whole return value made two tests red that no suite run ever showed: without sprites they were skipped
+const counts = r => ({ moved: r.moved, left: r.left });
+needSprites(CAVERN.animation, CRYSTAL.animation);
 
-test('a crystal under the crystal cavern\'s picture moves beside it, clear; a crystal in the open stays', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('a crystal under the crystal cavern\'s picture moves beside it, clear; a crystal in the open stays', () => {
 	const cavern = entry('mine', 6, 6, CAVERN);
 	const hidden = entry('resource', 5, 5, CRYSTAL);
 	const open = entry('resource', 11, 2, CRYSTAL);
@@ -36,10 +38,10 @@ test('a crystal under the crystal cavern\'s picture moves beside it, clear; a cr
 	assert.ok(!(blocked[5 * W + 5] & 1), 'its old tile is free');
 	assert.deepStrictEqual([open.x, open.y], [11, 2], 'a crystal in the open stays as placed');
 	// run again: nothing is half hidden any more
-	assert.deepStrictEqual(declipPictures(plan, W, H, 0, blocked, blockingCells, footprintCells, ROOTS), { moved: 0, left: 0 });
+	assert.deepStrictEqual(counts(declipPictures(plan, W, H, 0, blocked, blockingCells, footprintCells, ROOTS)), { moved: 0, left: 0 });
 });
 
-test('a guarded crystal moves only inside its guard\'s ring', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('a guarded crystal moves only inside its guard\'s ring', () => {
 	const cavern = entry('mine', 6, 6, CAVERN);
 	const hidden = entry('resource', 5, 5, CRYSTAL);
 	const guard = entry('randomMonsterLevel1', 4, 4, FILL_TYPES.creeps[0].tpl, 'guard');   // its ring (3..5, 3..5) holds the crystal's tile
@@ -49,18 +51,46 @@ test('a guarded crystal moves only inside its guard\'s ring', { skip: !readable 
 	assert.ok(Math.max(Math.abs(hidden.x - 4), Math.abs(hidden.y - 4)) <= 1, `still inside the guard's ring: (${hidden.x},${hidden.y})`);
 });
 
-test('a crystal with no free tile beside it stays; a sprite that cannot be read moves nothing', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('a guarded crystal that no hero could take without a fight does not move where one can (S048)', () => {
+	// the guard's ring (3..5, 3..5) covers every open tile beside the crystal: the ground east and south of it is shut. Round (5,4), (5,3) and (3,5) there is
+	// open ground outside the ring, and a hero takes a pickup from the tile beside it whatever guards the pickup's own tile
+	const build = () => {
+		const hidden = entry('resource', 5, 5, CRYSTAL), openMask = new Uint8Array(W * H).fill(1);
+		for (const [x, y] of [[6, 5], [6, 4], [6, 6], [7, 4], [7, 5], [3, 6]]) openMask[y * W + x] = 0;
+		return { hidden, plan: { objects: [entry('mine', 6, 6, CAVERN), hidden, entry('randomMonsterLevel1', 4, 4, FILL_TYPES.creeps[0].tpl, 'guard')], openMask } };
+	};
+	const waysOpen = ({ hidden, plan }) => {
+		const b = blockedOf(plan), out = [];
+		for (let y = hidden.y - 1; y <= hidden.y + 1; y++) for (let x = hidden.x - 1; x <= hidden.x + 1; x++) {
+			if ((x === hidden.x && y === hidden.y) || b[y * W + x] || !plan.openMask[y * W + x] || Math.max(Math.abs(x - 4), Math.abs(y - 4)) <= 1) continue;
+			out.push(`${x},${y}`);
+		}
+		return out;
+	};
+	const now = build();
+	assert.deepStrictEqual(waysOpen(now), [], 'the premise: no way in without a fight');
+	declipPictures(now.plan, W, H, 0, blockedOf(now.plan), blockingCells, footprintCells, ROOTS);
+	assert.deepStrictEqual(waysOpen(now), [], `now at (${now.hidden.x},${now.hidden.y})`);
+	process.env.VMAPGEN_DECLIP_WAYS = '0';
+	try {
+		const old = build();
+		declipPictures(old.plan, W, H, 0, blockedOf(old.plan), blockingCells, footprintCells, ROOTS);
+		assert.ok(waysOpen(old).length > 0, `the premise: the old rule moved it to (${old.hidden.x},${old.hidden.y}), open to any hero`);
+	} finally { delete process.env.VMAPGEN_DECLIP_WAYS; }
+});
+
+test('a crystal with no free tile beside it stays; a sprite that cannot be read moves nothing', () => {
 	const cavern = entry('mine', 6, 6, CAVERN);
 	const hidden = entry('resource', 5, 5, CRYSTAL);
 	const openMask = new Uint8Array(W * H);
 	openMask[5 * W + 5] = 1;
 	const plan = { objects: [cavern, hidden], openMask };
-	assert.deepStrictEqual(declipPictures(plan, W, H, 0, blockedOf(plan), blockingCells, footprintCells, ROOTS), { moved: 0, left: 1 });
+	assert.deepStrictEqual(counts(declipPictures(plan, W, H, 0, blockedOf(plan), blockingCells, footprintCells, ROOTS)), { moved: 0, left: 1 });
 	const plan2 = { objects: [entry('mine', 6, 6, CAVERN), entry('resource', 5, 5, CRYSTAL)], openMask: new Uint8Array(W * H).fill(1) };
-	assert.deepStrictEqual(declipPictures(plan2, W, H, 0, blockedOf(plan2), blockingCells, footprintCells, []), { moved: 0, left: 0 });
+	assert.deepStrictEqual(counts(declipPictures(plan2, W, H, 0, blockedOf(plan2), blockingCells, footprintCells, [])), { moved: 0, left: 0 });
 });
 
-test('a crystal with no clear tile within two moves 3 or 4 tiles by a way of free tiles; VMAPGEN_DECLIP_WIDE=0 keeps two (left-widen row 2)', { skip: !readable && 'sprites not in the suite install' }, () => {
+test('a crystal with no clear tile within two moves 3 or 4 tiles by a way of free tiles; VMAPGEN_DECLIP_WIDE=0 keeps two (left-widen row 2)', () => {
 	const build = () => {
 		const cavern = entry('mine', 6, 6, CAVERN);
 		const hidden = entry('resource', 5, 5, CRYSTAL);
@@ -79,7 +109,7 @@ test('a crystal with no clear tile within two moves 3 or 4 tiles by a way of fre
 	process.env.VMAPGEN_DECLIP_WIDE = '0';
 	try {
 		const narrow = build();
-		assert.deepStrictEqual(declipPictures(narrow.plan, W, H, 0, narrow.blocked, blockingCells, footprintCells, ROOTS), { moved: 0, left: 1 });
+		assert.deepStrictEqual(counts(declipPictures(narrow.plan, W, H, 0, narrow.blocked, blockingCells, footprintCells, ROOTS)), { moved: 0, left: 1 });
 		assert.deepStrictEqual([narrow.hidden.x, narrow.hidden.y], [5, 5]);
 	} finally { delete process.env.VMAPGEN_DECLIP_WIDE; }
 });
