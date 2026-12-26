@@ -40,9 +40,10 @@ const OPTS = {
 // dwellings back (early, prefilter, path: no change). On seeds 20 to 49 of these settings, 0.3.29: hold on 173 dwellings (32 in start zones), hold off 185 (37), 0.3.28 187. Stock
 // (98 engine maps) has 0.42 dwellings a start zone (0.33 at 108x108); ours 0.75 on 0.3.28, 0.53 with the hold, 0.62 without: the hold moves start zones toward stock. So the floor is
 // 4 a seed. The seeds stay as they were, and the bar stays 20%.
+// Since 2026-12-24 (the lead, by S055, K: "t4 and above usually require guard fights to access and flag") the bar holds for levels 4 and up on every Classic type, Open Country included; levels 1 to 3 are only told.
 const SEEDS = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
-test('K settings 108x108 two players free layout, seeds 20 to 29: dwelling fronts open under 20%, the playable gate limit', { timeout: 1200000 }, t => {
-	let open = 0, dwellings = 0;
+test('K settings 108x108 two players free layout, seeds 20 to 29: fronts of dwellings of level 4 and up open under 20%, the playable gate limit', { timeout: 1200000 }, t => {
+	let open = 0, dwellings = 0, small = 0, nSmall = 0;
 	for (const seed of SEEDS) {
 		const out = path.join(testTmp(), `vmapgen_dwfront_${process.pid}_${seed}.vmap`);
 		const args = [...Object.entries(OPTS).flatMap(([k, v]) => ['--' + k, v]), '--seed', String(seed), '--out', out];
@@ -51,12 +52,13 @@ test('K settings 108x108 two players free layout, seeds 20 to 29: dwelling front
 		try {
 			assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 			const a = runChecks(out, ['approach-open']).checks['approach-open'];
-			open += Math.round((a.nums.dwellings || 0) * (a.nums.nDwellings || 0)); dwellings += a.nums.nDwellings || 0;
+			open += Math.round((a.nums.dwellings || 0) * (a.nums.nDwellings || 0)); dwellings += a.nums.nDwellings || 0; small += a.nums.small || 0; nSmall += a.nums.nSmall || 0;
 		} finally {
 			for (const f of [out, out + '.zones.json']) try { fs.unlinkSync(f); } catch (e) { /* gone already */ }
 		}
 	}
-	t.diagnostic(`dwelling fronts open ${open} of ${dwellings} (${(100 * open / dwellings).toFixed(1)}%)`);
-	assert.ok(dwellings >= 4 * SEEDS.length, `dwellings ${dwellings}`);
+	t.diagnostic(`dwelling fronts open: level 4 and up ${open} of ${dwellings} (${(100 * open / dwellings).toFixed(1)}%), level 1 to 3 ${small} of ${nSmall}`);
+	assert.ok(dwellings + nSmall >= 4 * SEEDS.length, `dwellings ${dwellings + nSmall}`);
+	assert.ok(dwellings >= 15, `dwellings of level 4 and up ${dwellings}`);
 	assert.ok(open / dwellings < 0.2, `dwelling fronts open ${open} of ${dwellings} (${(100 * open / dwellings).toFixed(1)}%), bar 20%`);
 });

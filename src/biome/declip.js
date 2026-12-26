@@ -45,6 +45,9 @@ function openWays(plan, W, H, l, blocked, monsters, taken) {
 	};
 }
 
+/** A layout of the free kinds (Classic and the rest), not a named template's. */
+const freeLayout = plan => !(plan && plan.zoneMeta && plan.zoneMeta.some(m => m && m.spec));
+
 function declipMonsters(plan, W, H, l, blocked, blockingCells, footprintCells) {
 	const out = { moved: 0, left: 0 };
 	const base = l * W * H;
@@ -133,6 +136,16 @@ function declipMonsters(plan, W, H, l, blocked, blockingCells, footprintCells) {
 }
 
 /**
+ * What a player's town covers: the map holds a stand-in three rows high, the town the player gets is drawn six rows high over the same tiles, so a pile behind its towers counted as seen (S731, S616; 21 percent of the tiles right
+ * above a player's town had loot on 2026-12-24, the originals 2). Which town it will be nobody knows here: the game's nine, one over the other. Null when none can be read.
+ */
+const TOWN_ART = ['AVCCAST0', 'AVCRAMP0', 'AVCTOWR0', 'AVCINFT0', 'AVCNECR0', 'AVCDUNG0', 'AVCSTRO0', 'AVCFTRT0', 'AVCHFOR0'];
+function townCover(pics, x, y, roots) {
+	const all = new Map(); for (const a of TOWN_ART) { const s = pics.spriteOf(a, roots); if (!s) continue; for (const [t, rows] of pics.coverage(x, y, s)) { let u = all.get(t); if (!u) all.set(t, u = new Uint32Array(32)); for (let i = 0; i < 32; i++) u[i] |= rows[i]; } }
+	return all.size ? all : null;
+}
+
+/**
  * No pickup half hidden under another object's picture (K, 2026-10-18 via the lead: "crawling grids around instances of the shield and finding
  * cases where the art could be overlapped"). The placers leave a template's 'V' cells (drawn, walkable) free for walking (content.js
  * blockingCells), so a pickup could stand where a building, a bank, a mine, a tree or a monster drawn after it covers it: on K's map seed
@@ -160,9 +173,9 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 	const byTile = new Map();
 	for (const o of objs) {
 		if (PICKUP.test(o.type) || zOf(o)) continue;
-		const s = pics.spriteOf(o.template.animation, roots);
-		if (!s) continue;
-		const d = { o, cov: pics.coverage(o.x, o.y, s), x: o.x, y: o.y, z: 0, k: order.get(o), hero: o.type === 'hero', cls: o.type === 'hero' ? 3 : (!MON.test(o.type) && !o.template.mask.some(r => /[AT]/.test(r))) ? 0 : 1,
+		const cov = o.type === 'randomTown' ? townCover(pics, o.x, o.y, roots) : null, s = cov ? null : pics.spriteOf(o.template.animation, roots);
+		if (!s && !cov) continue;
+		const d = { o, cov: cov || pics.coverage(o.x, o.y, s), x: o.x, y: o.y, z: 0, k: order.get(o), hero: o.type === 'hero', cls: o.type === 'hero' ? 3 : (!MON.test(o.type) && !o.template.mask.some(r => /[AT]/.test(r))) ? 0 : 1,
 			cells: new Set(blockingCells(o.template, o.x, o.y).map(([a, b]) => a + ',' + b)) };
 		for (const t of d.cov.keys()) { if (!byTile.has(t)) byTile.set(t, []); byTile.get(t).push(d); }
 	}
@@ -188,7 +201,7 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 		let n = 0;
 		for (const [t, rows] of pics.coverage(x, y, s)) {
 			for (const d of byTile.get(t) || []) {
-				if (MON.test(d.o.type) || !isBld(d.o.template)) continue;
+				if (MON.test(d.o.type) || (d.o.type !== 'randomTown' && !isBld(d.o.template))) continue;   // a player's town counts by the pictures it may get (townCover)
 				const r = d.cov.get(t);
 				if (r) for (let i = 0; i < 32; i++) n += pics.pop((rows[i] & r[i]) >>> 0);
 			}
@@ -215,9 +228,16 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 	const walk = c => !(blocked[base + c] & OCCUPIED) && (!plan.openMask || plan.openMask[c]) && !(plan.p && plan.p.water && plan.p.water[c]);
 	// out to four tiles (left-widen row 2; VMAPGEN_DECLIP_WIDE=0 keeps two), nearest first
 	const REACH = process.env.VMAPGEN_DECLIP_WIDE === '0' ? 2 : 4;
-	const NEAR = [];
-	for (let dy = -REACH; dy <= REACH; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (dx || dy) NEAR.push([dx, dy]);
-	NEAR.sort((a, b) => Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])) || (a[0] * a[0] + a[1] * a[1]) - (b[0] * b[0] + b[1] * b[1]));
+	const nearOf = r => { const l2 = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx || dy) l2.push([dx, dy]); return l2.sort((a, b) => Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])) || (a[0] * a[0] + a[1] * a[1]) - (b[0] * b[0] + b[1] * b[1])); };
+	const NEAR = nearOf(REACH), FAR = 7, farther = nearOf(FAR).filter(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy)) > REACH);
+	// a pile behind a player's town with no free tile near looks as far as seven tiles: the towers hide six rows of it
+	const homes = objs.filter(o => o.type === 'randomTown'), behind = p => homes.some(t => p.x >= t.x - 7 && p.x <= t.x + 1 && p.y >= t.y - 6 && p.y < t.y);
+	// a pickup entered from some sides only (a lost wagon) is a wall from the others: it goes where a hero comes to one of its sides, and never onto the way through (S654; declipMonsters has the same rule; MapGen Dev, 2026-12-24)
+	const comesTo = p => {
+		const dirs = require('./content').allowedDirs(p.template); if (!p.template.visitableFrom || dirs.length >= 8) return () => true; let ways = null;
+		return (x, y) => { ways = ways || require('./heroways').heroWays({ W, H, C: require('./content'), objects: plan.objects.filter(o => (o.l || 0) === l), ground: c => (!plan.zone || plan.zone[c] >= 0) && !(l === 0 && plan.p && plan.p.water && plan.p.water[c]) && (!plan.openMask || plan.openMask[c]),
+			water: l === 0 && plan.p && plan.p.water ? c => !!plan.p.water[c] : null }); return dirs.some(([dx, dy]) => inMap([x + dx, y + dy]) && ways.reached((y + dy) * W + x + dx)) && !ways.loses([y * W + x]); };
+	};
 	const fought = require('./lootswap').fightMap(plan.objects, W, H, l, blocked, OCCUPIED, o => MON.test(o.type) || PICKUP.test(o.type), blockingCells);
 	const pickAt = new Set(objs.filter(o => PICKUP.test(o.type)).map(o => o.y * W + o.x)), free = openWays(plan, W, H, l, blocked, monsters, n => pickAt.has(n));
 	for (const p of objs) {
@@ -234,9 +254,9 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 		if (h0[0] < 0.5 && !newly && !art0) continue;
 		if (art0) out.onArt = (out.onArt || 0) + 1;
 		if (newly) out.r2b = (out.r2b || 0) + 1;
-		const c0 = p.y * W + p.x, guards = ringOf(c0);
+		const c0 = p.y * W + p.x, guards = ringOf(c0), may = comesTo(p);
 		let done = false;
-		for (const [dx, dy] of NEAR) {
+		for (const [dx, dy] of behind(p) ? [...NEAR, ...farther] : NEAR) {
 			const x = p.x + dx, y = p.y + dy, c = y * W + x;
 			if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
 			if (blocked[base + c] & (OCCUPIED | RESERVED) || doors.has(c) || roads.has(c) || !walk(c) || solid.has(c) || !fought(c)) continue;
@@ -257,13 +277,13 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 					if (Math.abs(cx - x) <= 1 && Math.abs(cy - y) <= 1) { via = true; break; }
 					for (let vy = -1; vy <= 1; vy++) for (let vx = -1; vx <= 1; vx++) {
 						const nx = cx + vx, ny = cy + vy, k = ny * W + nx;
-						if ((vx || vy) && inMap([nx, ny]) && !seen.has(k) && Math.abs(nx - p.x) <= REACH && Math.abs(ny - p.y) <= REACH && walk(k)) { seen.add(k); q.push([nx, ny]); }
+						if ((vx || vy) && inMap([nx, ny]) && !seen.has(k) && Math.abs(nx - p.x) <= FAR && Math.abs(ny - p.y) <= FAR && Math.max(Math.abs(nx - p.x), Math.abs(ny - p.y)) <= Math.max(REACH, Math.abs(dx), Math.abs(dy)) && walk(k)) { seen.add(k); q.push([nx, ny]); }
 					}
 				}
 				if (!via) continue;
 			}
 			const h1 = hidden(p, s, x, y);
-			if (h1[0] >= 0.25 || h1[1] >= 0.25 || onArt(s, x, y)) continue;
+			if (h1[0] >= 0.25 || h1[1] >= 0.25 || onArt(s, x, y) || !may(x, y)) continue;
 			blocked[base + c0] &= ~OCCUPIED;
 			blocked[base + c] |= OCCUPIED;
 			solid.delete(c0); solid.add(c);
@@ -278,4 +298,4 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 	return out;
 }
 
-module.exports = { declipMonsters, declipPictures, openWays };
+module.exports = { declipMonsters, declipPictures, townCover, openWays, freeLayout };

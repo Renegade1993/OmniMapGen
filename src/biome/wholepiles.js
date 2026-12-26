@@ -197,4 +197,61 @@ function shutAgain(plan, W, H, l, blocked, rng, entry) {
 	return out;
 }
 
-module.exports = { drawPiles, leanTiers, layPiles, shutAgain, TIERS };
+/**
+ * A free layout (Classic, S110, S654): a dear piece in no stack's ring that a hero takes for nothing, over open ground or over loot nothing guards, although a stack was posted on its way in: a late pass took a wall of its
+ * pile (a road's corner step, Classic 108 two players seed 3, the major at (41,81)), and the side it opened is often one a hero needs, so it cannot be shut. The piece trades places with the nearest cheap piece of its area
+ * that lies in a ring, is reached through that ring alone, and whose stack is as strong as the least guard the piece would be posted (content.js dearNeed; the lead: a major under 1,800 of gnolls is not guarded). The same tiles stay taken and no loot comes or goes. A Pandora's box and a prison stay: their
+ * guards are sized for them. A dear piece no stack is near is guardhigh.js's, which runs next. A stack whose creature the game has still to roll cannot be judged here and takes no trade: the run at the end can. VMAPGEN_OPEN_TRADE=0
+ * leaves it out, for a reading beside the rule. Returns { open, traded, left, names }, names: the pieces left open.
+ *
+ * last: the second run, by generate.js, after the passes that take something off at the end (a building too near its like, scenery over rock, a piece moved in from the edge): each can take the wall of a pile that stood closed
+ * in the first run (Classic 144 four players seed 4: the shrine at (48,32) beside the major at (49,32)). No guard pass comes after it, so a piece with no stack near trades there too, on a template map as well, and a Pandora's box trades where
+ * the stack is worth at least its reward (content.js pandoraBoxValue, S432), or for creatures and spells the kind's own median guard. The stacks are creatures by then:
+ * worth(m) is their strength, 0 when nobody knows it. A cheap piece left under a picture (plan.hiddenPickups, displacePickups) takes no part, nor
+ * does a tile the piece's own picture would leave the map from, nor an artifact a seer's hut asks for. VMAPGEN_LAST_TRADE=0 leaves this run out.
+ */
+function tradeOpen(plan, W, H, l, { last = false, worth = null } = {}) {
+	const out = { open: 0, traded: 0, left: 0, names: [] };
+	if (process.env.VMAPGEN_OPEN_TRADE === '0' || (last && process.env.VMAPGEN_LAST_TRADE === '0')) return out;
+	const { blockingCells, visitableCells, dearNeed, stackWorth, pandoraBoxValue, LOOT_GUARD_STRENGTH, REMOVABLE_TYPES } = require('./content'), pool = (plan.objectPools && plan.objectPools.guards) || [], bare = id => String(id).replace(/^core:/, '');
+	const asked = new Set(!last ? [] : plan.objects.concat(plan.huts || []).filter(o => o.type === 'seerHut').flatMap(o => (((o.options || {}).quest || {}).limiter || {}).artifacts || []).map(bare)), hidden = (last && plan.hiddenPickups) || new Set();
+	const fits = (o, x, y) => !last || (y >= o.template.mask.length - 1 && x >= Math.max(...o.template.mask.map(r => r.length)) - 1);
+	const RICH = /^(randomArtifactRelic|randomArtifactMajor|artifact|pandoraBox|prison)$/, SWAPS = /^(randomArtifactRelic|randomArtifactMajor|artifact)$/, CHEAP = /^(resource|randomResource|treasureChest|campfire)$/, MON = /^(monster|randomMonster)/;
+	const here = plan.objects.filter(o => (o.l || 0) === l && o.template && o.template.mask), stacks = here.filter(o => MON.test(o.type)), loot = here.filter(o => !MON.test(o.type) && REMOVABLE_TYPES.has(o.type));
+	const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, visits = o => visitableCells(o.template, o.x, o.y), tiles = o => [...blockingCells(o.template, o.x, o.y), ...visits(o)].filter(([x, y]) => inb(x, y)).map(([x, y]) => y * W + x);
+	const round = list => { const s = new Set(); for (const [vx, vy] of list) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inb(vx + dx, vy + dy)) s.add((vy + dy) * W + vx + dx); return s; };
+	const on = new Set(), lootAt = new Map(), ring = new Set(), water = l === 0 && plan.p && plan.p.water;
+	for (const o of here) for (const c of tiles(o)) on.add(c);
+	for (const o of loot) for (const c of tiles(o)) lootAt.set(c, o);
+	for (const m of stacks) for (const c of round(visits(m))) ring.add(c);
+	const ground = c => !on.has(c) && !(plan.openMask && !plan.openMask[c]) && !(water && water[c]) && plan.zone[c] >= 0;
+	const sides = o => { const s = round(visits(o)); for (const c of tiles(o)) s.delete(c); return [...s]; }, ringed = o => tiles(o).some(c => ring.has(c));
+	// what a hero takes for nothing: loot with an open side past every ring, then loot whose side is such loot
+	const free = () => {
+		const f = new Set(loot.filter(o => !ringed(o) && sides(o).some(c => ground(c) && !ring.has(c)))), q = [...f];
+		while (q.length) for (const c of sides(q.pop())) { const n = lootAt.get(c); if (n && !f.has(n) && !ringed(n)) { f.add(n); q.push(n); } }
+		return f;
+	};
+	// whether a stack's ring is on the way in to the loot that hangs together with o
+	const posted = o => { const s = new Set([o]), q = [o]; while (q.length) for (const c of sides(q.pop())) { const n = lootAt.get(c); if ((ring.has(c) && ground(c)) || (n && ringed(n))) return true; if (n && !s.has(n)) { s.add(n); q.push(n); } } return false; };
+	const one = o => { const b = blockingCells(o.template, o.x, o.y); return b.length === 1 && b[0][0] === o.x && b[0][1] === o.y; }, faces = o => JSON.stringify(o.template.visitableFrom || null);
+	const closed = o => { const s = sides(o).filter(ground); return s.length > 0 && s.every(c => ring.has(c)); };
+	// a template's treasure and junction lands of one kind lend each other the place where the piece's own land has none; a start's keep to themselves
+	const kin = z => { const t = plan.zoneMeta && plan.zoneMeta[z] && plan.zoneMeta[z].spec && plan.zoneMeta[z].spec.type; return t && !/Start$/.test(t) ? t : null; };
+	for (const o of loot.filter(p => RICH.test(p.type) && (p.type !== 'prison' || Number((p.options || {}).experience) >= 90000))) {   // a small prison is no dear piece
+		if (!free().has(o) || !(last || posted(o)) || (o.type === 'artifact' && asked.has(bare(o.subtype)))) continue;
+		out.open++;
+		const boxed = last && o.type === 'pandoraBox' ? pandoraBoxValue(o) || LOOT_GUARD_STRENGTH.pandoraBox : 0, need = Math.max(dearNeed(o, plan.p), boxed), sure = last ? worth || (() => 0) : m => stackWorth(m.guardCreature && pool.find(c => c.id === m.guardCreature), m.options && m.options.amount), fit = m => sure(m) >= need, far = p => Math.hypot(p.x - o.x, p.y - o.y);
+		const home = plan.zone[o.y * W + o.x], partner = near => loot.filter(p => CHEAP.test(p.type) && one(p) && near(plan.zone[p.y * W + p.x]) && faces(p) === faces(o) && ringed(p) && closed(p)
+			&& !hidden.has(p) && fits(o, p.x, p.y) && fits(p, o.x, o.y)
+			&& stacks.some(m => round(visits(m)).has(p.y * W + p.x) && fit(m))).sort((a, b) => far(a) - far(b))[0];
+		const q = !(SWAPS.test(o.type) || boxed > 0) || !one(o) ? null : partner(z => z === home) || (last && kin(home) ? partner(z => z !== home && kin(z) === kin(home)) : null);
+		if (!q) { out.left++; out.names.push(`${o.type} (${o.x},${o.y})`); continue; }
+		[o.x, o.y, q.x, q.y] = [q.x, q.y, o.x, o.y];
+		for (const p of [o, q]) { lootAt.set(p.y * W + p.x, p); p.instanceName = `${p.type}_${p.x}_${p.y}_${l}`; delete p.__walled; delete p.__guardAt; }
+		out.traded++;
+	}
+	return out;
+}
+
+module.exports = { drawPiles, leanTiers, layPiles, shutAgain, tradeOpen, TIERS };

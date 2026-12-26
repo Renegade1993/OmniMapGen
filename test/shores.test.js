@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const C = require('../src/biome/content');
 const { heroWays } = require('../src/biome/heroways');
-const { openLandings } = require('../src/biome/shores');
+const { openLandings, lastLandings } = require('../src/biome/shores');
 const { mendHarbours, waterBodies } = require('../src/biome/waterfill');
 
 const W = 24, H = 12, ALL = ['+++', '+-+', '+++'], LOW = ['---', '+-+', '+++'], at = (x, y) => y * W + x;
@@ -44,4 +44,19 @@ test('a start whose island has no boat it can walk to gets one; with one on its 
 	const run = objects => mendHarbours({ W, H, l: 0, water: sea, harbours: [], objects, playerStarts: [{ x: 3, y: 3 }], blocked: new Uint8Array(W * H), waysOver: sail => heroWays({ W, H, C, ground, water: sail, objects }), waysFrom: () => heroWays({ W, H, C, ground, objects }),
 		objectEntry: (type, x, y, l, template, subtype) => ({ type, x, y, l, template, subtype }) });
 	const bare = [town()]; assert.strictEqual(run(bare).freed, 1); assert.strictEqual(bare.filter(o => o.type === 'boat').length, 1); assert.strictEqual(run(bare).freed, undefined, 'asked again it has its boat');
+});
+test('scenery laid late leaves every piece of shore a landing place: one tile is held for the ground as a whole and for each part walked without a fight', () => {
+	// right of the sea a strip two tiles wide, x 14 and 15; a stack at (14,6) parts it in two for a hero who does not fight
+	const rocks = []; for (let y = 0; y < H; y++) for (let x = 16; x < W; x++) rocks.push(put('rock', x, y, ['B']));
+	const objects = [town(), put('monster', 14, 6, ['A'], ALL), ...rocks], held = lastLandings({ W, H, objects, ground, water, C });
+	const right = [...held].filter(c => c % W === 14).map(c => (c / W) | 0); assert.ok(right.some(y => y < 5) && right.some(y => y > 7), 'above the stack and below it: ' + right.join()); assert.ok([...held].some(c => c % W === 7), 'and one on the home shore');
+	// whatever scenery takes the other shore tiles, the strip is still landed on, from both sides of the stack
+	const all = []; for (let y = 0; y < H; y++) if (y !== 6 && !held.has(at(14, y))) all.push(put('rock', 14, y, ['B']));
+	const now = ways([...objects, ...all]); assert.ok(now.sails(at(15, 1)) && now.sails(at(15, 10)));
+	assert.strictEqual(lastLandings({ W, H, objects, ground: () => true, water: () => false, C }).size, 0, 'a dry map holds nothing');
+});
+test('the passes that lay scenery after the landings are cleared ask for them (generate.js): towns\' woods, dwelling fronts, gaps, guards to woods, clumps', () => {
+	const src = require('fs').readFileSync(require('path').join(__dirname, '../src/main/generate.js'), 'utf8'), from = src.indexOf('const landings = () =>'); assert.ok(from > src.indexOf('.openLandings('));
+	assert.strictEqual((src.slice(from).match(/[^\w.]landings\(\)/g) || []).length, 3); assert.ok(from < src.indexOf('T.leanTowns(') && from < src.indexOf('coverFronts({') && from < src.indexOf('.scatterClumps('));
+	assert.match(src.slice(src.indexOf('coverFronts({')), /spot: \(c, g\) => \{[^\n]*!shore\.has\(c\)/, 'and no stack is set on one');
 });

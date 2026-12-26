@@ -80,11 +80,15 @@ test("36x36 two players two levels Coldshadow's Fantasy seed 1099575901: the sta
 // real fairness, and one seed flips a median of eight. The bar stays the median at least 0.8. The sample is now 48 seeds: K's seed, seeds 11 to 17 (the old
 // eight) and seeds 21 to 60 (the 40 MapGen measured with take36.js). MapGen Dev's 40-seed read (seeds 21 to 60) before 37d4c9f against after: median 0.83 to
 // 0.86, p20 0.49 to 0.68, p10 0.36 to 0.51, lowest 0.26 both. The 10th percentile is reported here, not gated. This is not a regression guard for 37d4c9f: 0f81ac0 passes at 0.825, and the old 1.00 on seed 15 was the shared region, not real fairness; the test guards real fairness on this sample.
+// 2026-12-03 15:4x (MapGen Dev, S680, the lead's ruling on K's "Yes, vary them exactly like stock's, even if one start is bigger than another" and S681): the start zones now draw their
+// sizes like stock's (plan.js startSigma 0.2: the start zone's size cv across the players 0.111 to 0.186, stock 0.188), so the starts' take is no longer held to 0.8. The bar is now
+// stock's own value: the median smaller-over-larger take of the engine's 40 two-player two-level Coldshadow 144 maps (census/stock_maps, take_files.js) is 0.655 (p10 0.52, lowest 0.29),
+// so the median must be at least 0.65. On these 48 seeds the draw reads median 0.765, p10 0.41, lowest 0.18 (before it 0.853, 0.49, 0.26). The old bar was 0.8; p10 stays reported only.
 const TAKE_SEEDS = [1099575901, 11, 12, 13, 14, 15, 16, 17];
 for (let s = 21; s <= 60; s++) TAKE_SEEDS.push(s);
-test("36x36 two players two levels Coldshadow's Fantasy, K's seed, seeds 11 to 17 and seeds 21 to 60: the starts' take with no fight is even (median ratio at least 0.8 over 48 seeds)", { timeout: 3600000 }, t => {
+test("36x36 two players two levels Coldshadow's Fantasy, K's seed, seeds 11 to 17 and seeds 21 to 60: the starts' take with no fight is as even as stock's (median ratio at least 0.65, stock's 0.655, over 48 seeds)", { timeout: 3600000 }, t => {
 	const ratios = TAKE_SEEDS.map(s => { const { takes } = measure(s); return Math.min(...takes) / Math.max(...takes); }).sort((a, b) => a - b);
 	const n = ratios.length, median = (ratios[n / 2 - 1] + ratios[n / 2]) / 2, p10 = ratios[Math.floor(0.1 * (n - 1))];
 	t.diagnostic(`median ${median.toFixed(3)}, p10 ${p10.toFixed(3)} (reported), lowest ${ratios[0].toFixed(3)} over ${n} seeds`);
-	assert.ok(median >= 0.8, `median ratio ${median.toFixed(2)} over ${n} seeds (p10 ${p10.toFixed(2)}, lowest ${ratios[0].toFixed(2)})`);
+	assert.ok(median >= 0.65, `median ratio ${median.toFixed(2)} over ${n} seeds (p10 ${p10.toFixed(2)}, lowest ${ratios[0].toFixed(2)})`);
 });

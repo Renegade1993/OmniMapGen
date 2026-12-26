@@ -12,7 +12,7 @@
    "water": "coastal",
    "preferred": true,
    "caption": "Coastal, Medium 72x72: 4 players, 1 level",
-   "drawHash": "d955ab40433fff6613aec6b94e2caf2aee0df256d6da192dcbdf734d7934e8cb",
+   "drawHash": "7a225dce96a9fd41c32c5464b7d04237d08bb93baebedb0964c4fb6fe13ab475",
    "zones": 6,
    "lanes": 7,
    "portals": 0,
@@ -29,13 +29,13 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "1550e56407db272942e9822515ef9948d94e8d24892c92c52abfb7b4b02f3fcc"
+     "contentSha256": "473bbbf1b7b911d4b23acdf31063cfb67e3f3b804f6ed00ecd4185a14de4df02"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/water_coastal/01",
    "seconds": 3.0,
-   "contentSha256": "fef6e112bd75a8e83563b042300b505453bddd6185806de6478605d53cbd0084",
+   "contentSha256": "b297fb13e2790258c2bd415aa0a6696d2640a307bbf0de72505db3b7cea6e5ae",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -123,9 +123,9 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Coastal, Huge 180x180: 8 players, 1 level",
-   "drawHash": "ba2f97c0bcf8f8163be061413d52c44524fed7b0855f9147ed14d513b500a6cc",
+   "drawHash": "e7c44f2255b084c30a6bd5e3ff1d90826a40770496397807f44882896afefb4b",
    "zones": 14,
-   "lanes": 20,
+   "lanes": 21,
    "portals": 2,
    "starts": 8,
    "towns": 10,
@@ -142,13 +142,13 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "2aeebf03fb633e9dbfa6ed8317dd2abbf13d1bf21e8ebbced7e1955b6468fc33"
+     "contentSha256": "24c174d2719c32dfc5bbb82c42fb0eae7c7a53af2efb54696388aa767d2a37ac"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/water_coastal/04",
    "seconds": 3.0,
-   "contentSha256": "de42b4d6e5ac9fe517704b800206b6345e363b96ba1b3cba21308e1c9600e85b",
+   "contentSha256": "d5a0702dd446e189ac57e80a2e53a2425b12dc0f8c3007d1534cd3eb605d97a6",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -161,7 +161,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Coastal, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "61ad6248cfa49890166ad18a480205b2fd2dfe8ca8a9ebcafe404cf796f6f26a",
+   "drawHash": "af334ceaf7bb7546c8d2f7f74f707b969a4c90cbb0b179fa83bfd8773207e018",
    "zones": 18,
    "lanes": 22,
    "portals": 0,
@@ -179,13 +179,13 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "99e5bcfd5f94ff5126d7b3f37abf25c9decfc5c3258382360e06c109aa21f0ad"
+     "contentSha256": "1d2e949503d7ba14bb2d01c4d4bcbc97bf6e41e612b08c51af3c80637a6c75d3"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/water_coastal/05",
    "seconds": 3.0,
-   "contentSha256": "d07e689bf477a191345bfa6e64a7d932944e0fbd288e1053e612b713eb08b56d",
+   "contentSha256": "fc92eaade61e9a6c43cff737532160c6a1bd9a3b190a4136727b96cac975166b",
    "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
   },
   {
@@ -271,7 +271,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Coastal, Small 36x36: 4 players, 1 level",
-   "drawHash": "e6cdd98ba9b318a9d91ee955fe8004b2240dc2498a02976eb5765b11a7810416",
+   "drawHash": "95264838f68cf28c031aa5ec7cc1e70bafbb8edc2daac45a5ef6f07d514b7919",
    "zones": 6,
    "lanes": 6,
    "portals": 1,
@@ -289,13 +289,13 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "e9eaaa3895b6df343ce8086bbb524dfe137800320465544cdc34e630cb74cf63"
+     "contentSha256": "a003b7903c3a57c3a8d51fa3344e36379591709f92966673291115d882e5e2b8"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/water_coastal/08",
    "seconds": 3.0,
-   "contentSha256": "2444cd4c7026b8209945fead549d18750cac9d23d3fe2e766d459a81656c285c",
+   "contentSha256": "b3b1a2f398834a89fa7fccc010e0725bd1c789047a3936c302c9ed5b5e5b42f6",
    "legendSha256": "60a5e4ca26db61944709064bc54c42edd5e8ee14cf47b2b5593cec8abd2a5f2a"
   },
   {
@@ -308,7 +308,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Coastal, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "4de8a193c8b39e41fabf4307929275c2d99fa9894fc77669e91b5b69fb4d792a",
+   "drawHash": "313e940c1e4cc547646556025eb8d71b7130ad6cd1d87fb58371f97bb487d0c9",
    "zones": 7,
    "lanes": 5,
    "portals": 0,
@@ -388,7 +388,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Coastal, Extra Large 144x144: 3 players, 2 levels, starts on both levels",
-   "drawHash": "c6619c1878ad687a3ad19f98022ff0e46a4616c89043fdf890fba83b6a242168",
+   "drawHash": "d7e6b396f56e2305787285e89560651c16f65a557e9cd22c8b95cbcaa25dbd54",
    "zones": 20,
    "lanes": 35,
    "portals": 8,
@@ -407,18 +407,18 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "466198e3327990a05afe94c6a5147615b1b5032de59e0b5c74d673875ddd85db"
+     "contentSha256": "7f13aa9b69e7b5ca1e8d8cacd2b26b5aac127b092abbaf66c8ff1fb9447045e7"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "d8d8c0450be406d289ded7189315f7e17ebac72c3c6e4251cc3b7987c9e782ad"
+     "contentSha256": "4a5ee0c27bec25243c3656c894a8cb8d6e51f3af12f28be23f18f6052abf326b"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/water_coastal/11",
    "seconds": 3.0,
-   "contentSha256": "b5fe0066567f1621de9b0df3ac57636b7bd7992c131a36b5a338ebbf0324594b",
+   "contentSha256": "40de7143b8ae65719355825843381cfaa54af156e867bcea26f4662f5dbd8e9b",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {

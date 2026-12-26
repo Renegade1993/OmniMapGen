@@ -203,7 +203,7 @@
 	"vcmi.mapGen.subterraneanOpen.hover": "Open cave floor",
 	"vcmi.mapGen.subterraneanOpen.help": "{Open cave floor}\n\nHow much of the underground is open floor rather than solid rock. Real two-level maps leave about 57% open.",
 	"vcmi.mapGen.decorDensity.hover": "Scenery",
-	"vcmi.mapGen.decorDensity.help": "{Scenery}\n\nHow much scenery (mountains, trees, rocks) fills the inside of biomes: 1x is the usual amount, 0 none. The walls between biomes follow Border solidity.",
+	"vcmi.mapGen.decorDensity.help": "{Scenery}\n\nHow much scenery (mountains, trees, rocks) fills the inside of biomes: 1x is the usual amount. At 0 only the rocks that close the way past a guard stay. The walls between biomes follow Border solidity.",
 	"vcmi.mapGen.rivers.hover": "Rivers",
 	"vcmi.mapGen.rivers.help": "{Rivers}\n\nWhether rivers run across the land of the map. Off draws none; On draws them in the amount River amount sets.",
 	"vcmi.mapGen.rivers.stop0": "Off",

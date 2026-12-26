@@ -114,6 +114,24 @@ const dropTrailingCommas = s => s.replace(/,(\s*[}\]])/g, '$1');
  * of the game was built from fewer than half of it, and nothing said so.
  */
 let parseFailures = 0;
+/**
+ * One config node laid over another as JsonUtils::merge does it: null clears, a list or a value takes the old one's place, an object is merged key by key, and an object over a list changes the list (append, appendItems,
+ * insert@N, modify@N). A key with "#override" takes the old one's place whole. Returns the merged node.
+ */
+function mergeNode(dest, source) {
+	if (dest === null || dest === undefined || source === null || typeof source !== 'object' || Array.isArray(source)) return source;
+	const at = k => { const n = /^\w+@(\d+|last)$/.exec(k); return n ? (n[1] === 'last' ? dest.length - 1 : Number(n[1])) : -1; };
+	if (Array.isArray(dest)) {
+		for (const [k, v] of Object.entries(source)) {
+			if (k === 'append') dest.push(v); else if (k === 'appendItems') dest.push(...[].concat(v)); else if (k.startsWith('insert@') && at(k) >= 0 && at(k) <= dest.length) dest.splice(at(k), 0, v); else if (k.startsWith('modify@') && at(k) >= 0 && at(k) < dest.length) dest[at(k)] = mergeNode(dest[at(k)], v);
+		}
+		return dest;
+	}
+	if (typeof dest !== 'object') return source;
+	for (const [k, v] of Object.entries(source)) { const [name, ...flags] = k.split('#'); dest[name] = flags.includes('override') ? v : mergeNode(dest[name], v); }
+	return dest;
+}
+
 function parseJsonSafe(text) {
 	const stripped = stripJsonComments(text);
 	try { return JSON.parse(stripped); } catch { /* try harder */ }
@@ -255,16 +273,32 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 		// factions, alignments, templates (the names templates register under)}
 		obstacleSets: [],
 	};
+	const biomePatches = [];   // [set's scope, its name, the patch, the mod], in load order
 	const readBiomes = (scope, json) => {
 		for (const [name, e] of Object.entries(json || {})) {
+			// "core:autumnOakTrees" in a mod's file changes that set (ContentTypeHandler.cpp preloadModData): kept until every mod is read
+			const colon = name.indexOf(':'); if (colon >= 0) { biomePatches.push([name.slice(0, colon), name.slice(colon + 1), e, scope]); continue; }
 			if (!e || typeof e !== 'object' || !e.biome || !e.biome.objectType) continue;
 			const unscoped = s => { const v = String(s).toLowerCase(); return v.slice(v.lastIndexOf(':') + 1); };
-			index.obstacleSets.push({ scope, name, type: String(e.biome.objectType),
+			const set = { scope, name, type: String(e.biome.objectType),
 				terrains: [].concat(e.biome.terrain || []).map(unscoped),
 				level: e.biome.level ? String(e.biome.level) : null,
 				factions: [].concat(e.biome.faction || []).map(String),
 				alignments: [].concat(e.biome.alignment || []).map(String),
-				templates: (Array.isArray(e.templates) ? e.templates : []).map(String) });
+				templates: (Array.isArray(e.templates) ? e.templates : []).map(String) };
+			Object.defineProperty(set, 'raw', { value: e, enumerable: false }); index.obstacleSets.push(set);
+		}
+	};
+	// S744 (K: "IF A MOD OVERRIDES A BIOME, IT SHOULD RETAIN THE ABILITY TO DO THAT"): the patches laid on their sets as the engine lays them, in load order; one for a set nobody defines is dropped, as there. A set changed so
+	// carries the mods that changed it (patchedBy); generate.js puts it in place of the snapshot's set of that name
+	const patchBiomes = () => {
+		for (const [scope, name, patch, by] of biomePatches) {
+			const i = index.obstacleSets.findIndex(s => s.name === name && String(s.scope).toLowerCase() === scope.toLowerCase()); if (i < 0) continue;
+			const old = index.obstacleSets[i], raw = mergeNode(JSON.parse(JSON.stringify(old.raw ?? null)), patch), at = index.obstacleSets.length;
+			readBiomes(old.scope, { [name]: raw }); let set = index.obstacleSets.length > at ? index.obstacleSets.pop() : null;
+			// a set a patch has taken out stays as an empty one with what is left of its entry: the next mod's patch may give it back (MapGen Dev, 2026-12-24: it threw here)
+			if (!set) { set = { ...old, terrains: [], templates: [] }; Object.defineProperty(set, 'raw', { value: raw ?? null, enumerable: false }); }
+			set.patchedBy = [...(old.patchedBy || []), by]; index.obstacleSets[i] = set;
 		}
 	};
 	// object type -> handler, from the groups that define one; what a mod's
@@ -613,6 +647,7 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 			if (category === 'biomes') readBiomes(m.__id, json);
 		}
 	}
+	patchBiomes();
 	if (parseFailures)
 		console.error(`[gen] ${parseFailures} config file(s) could not be parsed `
 			+ 'and were skipped; the index is incomplete');

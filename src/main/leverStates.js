@@ -40,7 +40,7 @@ function defer(bio, knobs, classic, leaning, old = null) {
 		const leans = classic && leaning.has(key);
 		const below = Number.isFinite(num) && Number.isFinite(Number(knob.min)) && num < Number(knob.min);
 		const templateStop = Number.isFinite(num) && (knob.stops || []).some(([sv, label]) => /template/i.test(label) && Number(sv) === num);
-		if (w === 'template' || below || (templateStop && leans)) { handed.push(key); continue; }
+		if (w === 'template' || below || (templateStop && (leans || key === 'waterContent'))) { handed.push(key); continue; }
 		if (w === 'random') {
 			if (leans) { handed.push(key); continue; }
 			rolls.push(key);

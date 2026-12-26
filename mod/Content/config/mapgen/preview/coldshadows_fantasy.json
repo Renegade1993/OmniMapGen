@@ -1,12 +1,12 @@
 {
  "schemaVersion": 1,
  "id": "coldshadows_fantasy",
- "caption": "Coldshadow's Fantasy, Extra Large 144x144: 8 players, 2 levels",
+ "caption": "Coldshadow's Fantasy, Extra Large 144x144: 8 players, 2 levels, starts on both levels",
  "width": 144,
  "height": 144,
  "levels": 2,
  "players": 8,
  "water": null,
- "contentSha256": "a9194ac32b67c1077c205c847c9b4578816f660bcd544207dbc1464615c020a1",
+ "contentSha256": "7fcd8cd4d87eab6474432531f5cc982c95f8eb4f5023cac87764a9b76cff270a",
  "note": "frame 1 of coldshadows_fantasy.frames.json (the preferred setup)"
 }

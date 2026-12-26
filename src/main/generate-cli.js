@@ -278,7 +278,7 @@ async function main() {
 		return !tplMod.checkConstraints(tpl.raw, tplMod.resolveZones(tpl.raw), req, new Set()).violations.length;
 	}, roll);
 	const template = picked && tplMod.isOpenLayoutName(picked) ? undefined : picked;
-	let specialLean, artFeel;   // artFeel: how near stock Nostalgia the map's scenery is (S480, src/biome/artpass.js)
+	let specialLean, layoutFeel = 0, artFeel;   // artFeel: how near stock Nostalgia the map's scenery is (S480, src/biome/artpass.js)
 	// Classic follows the map's size (S320): every lever the player did not name takes the value of the band this map is in
 	if (!template) {
 		const band = classicBandsFor(W, H, underground ? 2 : 1, nPlayers, namedLevers());
@@ -289,6 +289,7 @@ async function main() {
 		const feelMod = require('../biome/classicFeel');
 		const d = feelMod.draw(Number(opt.seed) || 1, opt.feel !== undefined ? opt.feel : process.env.VMAPGEN_FEEL, Math.sqrt(W * H));
 		if (d) {
+			layoutFeel = d.group.layout === undefined ? d.f : d.group.layout;
 			const ranges = Object.fromEntries(KNOBS.filter(k => !k.cli && k.min !== undefined && k.max !== undefined).map(k => [k.key, { min: k.min, max: k.max }]));
 			const moved = feelMod.apply(d, { ...leverBase(), ...biomes }, ranges, { W, H, levels: underground ? 2 : 1, players: nPlayers, named: namedLevers() });
 			const set = Object.keys(moved).filter(k => opt['bio.' + k] === undefined);
@@ -297,6 +298,7 @@ async function main() {
 			specialLean = feelMod.specialLean(d);
 			artFeel = d.group.dressing !== undefined ? d.group.dressing : d.f;
 			const line = `feel ${d.f.toFixed(2)} (${Object.entries(d.group).filter(([g]) => feelMod.feelTable().groups[g] && Object.keys(feelMod.feelTable().groups[g]).length).map(([g, v]) => `${g} ${v.toFixed(2)}`).join(', ')})`;
+			biomes.pilesApart = require('../biome/lean').pilesApart(opt.seed, d.group.economy !== undefined ? d.group.economy : d.f);   // S727, rule 5
 			if (opt['bio.keymasterPockets'] === undefined && d.pockets) { biomes.keymasterPockets = d.pockets; roll.rolled.push(`keymaster pockets ${d.pockets}`); }
 			roll.rolled.push(line);
 			if (set.length) settingsLine += `; ${line}: ` + set.map(k => `${k} ${moved[k]}`).join(', ');
@@ -360,6 +362,32 @@ async function main() {
 	const teamGroups = opt.teams
 		? opt.teams.split(';').map(g => g.split(',').map(s => s.trim()))
 		: biomes.teams !== undefined ? teamsFromCount(biomes.teams, mapColors) : undefined;
+	// S676 (K, 2026-12-03: "All six, with these names."): Classic's layout type, drawn from the seed among those the settings allow and that are built (classicTypes.js BUILT). None is built for players now (S752).
+	if (!template) {
+		const shapes = require('../biome/water').WATER_SHAPES, sh = shapes[Math.max(0, Math.min(shapes.length - 1, Math.round(Number(biomes.waterShape)) || 0))];
+		const kind = require('../rmg/classicTypes').drawType({
+			W, H, levels: underground ? 2 : 1, players: mapColors.length, water: biomes.waterCoverage, shape: sh && sh.id,
+			cave: biomes.subterraneanOpen !== undefined ? biomes.subterraneanOpen : leverBase().subterraneanOpen, teams: teamGroups ? teamGroups.length : 0,
+		}, opt.seed || '1');
+		if (kind.type) console.log(`classic type: ${kind.type}; the settings allow ${kind.allowed.join(', ') || 'none of the six'}${kind.fallback ? '; none of those is built' : ''}`);
+		// step 4: its treasure zones are drawn among all, unless the player set Rich zones (plan.js richKeys). VMAPGEN_OPEN_RICH=0 takes the farthest from the starts
+		if (kind.type === 'Open Country' && namedLevers().richPlacement === undefined && process.env.VMAPGEN_OPEN_RICH !== '0') biomes.openRich = true;
+		// step 5: how much of the land its leading terrain takes, from the originals' own shares or, by the map's layout feel, from Nostalgia's (src/biome/leadground.js).
+		// VMAPGEN_OPEN_GROUND=0 leaves each area its own
+		if (kind.type === 'Open Country' && process.env.VMAPGEN_OPEN_GROUND !== '0') { const lg = require('../biome/leadground'); // every map of the type, whatever its feel (the lead, 2026-12-24: a map of this name that kept its lands would bring K's "I don't see much of a difference" back)
+			biomes.openGround = lg.drawGround(opt.seed || '1', 0);
+			// one field (biome/openfield.js, S728), one ground for the whole map and no walls between lands, unless the player set Border solidity
+			if (biomes.openGround.grounds) { biomes.openGround.field = true; biomes.openGround.want = 1; if (namedLevers().borderSolidity === undefined) biomes.borderSolidity = 0; } }
+		// step 3: Open Country's neutral towns are drawn for the map from the originals' own counts (src/rmg/classicTowns.js). VMAPGEN_CLASSIC_TOWNS=0 is the count by land
+		if (kind.type === 'Open Country' && process.env.VMAPGEN_CLASSIC_TOWNS !== '0') {
+			const base = Number(leverBase().townRatio) || 0.1, asked = biomes.townRatio === undefined ? base : Number(biomes.townRatio);
+			biomes.openTowns = require('../rmg/classicTowns').drawTowns({
+				seed: opt.seed || '1', players: mapColors.length, levels: underground ? 2 : 1, scale: asked / base,
+				land: W * H * (underground ? 2 : 1) * (1 - Math.max(0, Math.min(0.95, Number(biomes.waterCoverage) || 0))),
+			});
+			console.log(`neutral towns drawn: ${biomes.openTowns.above} above ground, ${biomes.openTowns.below} below (${biomes.openTowns.aStart.toFixed(2)} a start)`);
+		}
+	}
 	const startColors = require('../rmg/colorStarts').colorsToStarts(mapColors, observerColor, teamGroups, opt.seed || '1');
 	console.log('start colours (start 1 first):', startColors.join(', '));
 	roll.rolled.push('start colours ' + startColors.join(', '));

@@ -135,7 +135,12 @@ function addKeymasterPockets({ objects, plans, W, H, starts, rng, count }) {
 				if (ok && first[(y + 1) * W + x] && ownWay.every(r => r[(y + 1) * W + x])) spots.push([x, y]);
 			}
 			if (!spots.length) { why.tent = (why.tent || 0) + 1; continue; }
-			const [tx, ty] = spots[(rng() * spots.length) | 0];
+			// the tent is a wall to a hero: it takes the last way in to nothing (heroways.js; a bank at (32,3) whose one open door tile was the tent's own, Classic 72 three players, 2026-12-24)
+			const hero = require('./heroways').heroWays({ W, H, objects: objects.filter(o => (o.l || 0) === 0), C: require('./content'), ground: c => zone[c] >= 0 && !(water && water[c]) && !(openMask && !openMask[c]), water: water ? c => !!water[c] : null });
+			let at0 = (rng() * spots.length) | 0, k = 0;
+			while (k < spots.length && hero.loses([spots[at0][1] * W + spots[at0][0] - 1, spots[at0][1] * W + spots[at0][0]])) { at0 = (at0 + 1) % spots.length; k++; }
+			if (k === spots.length) { why.tent = (why.tent || 0) + 1; continue; }
+			const [tx, ty] = spots[at0];
 			// shut the pocket: a border guard on every crossing tile, the monster that stood on one taken off
 			const guard = GUARD(ci), colour = COLOURS[ci];
 			for (const c of cd.X) {

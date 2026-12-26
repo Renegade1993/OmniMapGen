@@ -276,15 +276,16 @@ function approachOpen(M) {
 	for (const o of M.objs) if (o.pickup || o.cls === 'bank' || o.cls === 'dwelling') for (const [x, y] of o.cells) if (M.inb(x, y)) loot.set(M.idx(o.l, x, y), o);
 	const open = o => M.approach(o).some(i => M.ground(i) && !M.blocked[i] && !ring.has(i) && (!loot.has(i) || loot.get(i) === o));
 	const rows = k => M.objs.filter(o => o.cls === k && M.approach(o).length);
-	const dw = rows('dwelling'), hi = rows('high');
+	// levels 1 to 3 stand open as often as they come (S055, K: "t4 and above usually require guard fights to access and flag"; the lead, 2026-12-24): told, held to no bar. One whose level is not known counts with the high ones
+	const tier = new Map(sight.census(M).map(r => [r.o, r.tier])), low = o => tier.get(o) >= 1 && tier.get(o) <= 3, all = rows('dwelling'), dw = all.filter(o => !low(o)), small = all.filter(low), hi = rows('high');
 	const dOpen = dw.filter(open), hOpen = hi.filter(open);
 	const sd = dw.length ? dOpen.length / dw.length : 0, sh = hi.length ? hOpen.length / hi.length : 0;
-	if (dw.length + hi.length === 0) return { skipped: 'no dwellings or dear piles' };
+	if (all.length + hi.length === 0) return { skipped: 'no dwellings or dear piles' };
 	// a share of a handful of objects swings on one (a 36x36 map holds 4 to 7 dwellings): limits count from 10 dwellings and 20 piles
-	return verdict((dw.length < 10 || sd <= LIMITS.openDwelling) && (hi.length < 20 || sh <= LIMITS.openHigh), `dwellings ${dOpen.length} of ${dw.length} (${(100 * sd).toFixed(1)}%), dear piles ${hOpen.length} of ${hi.length} (${(100 * sh).toFixed(1)}%)`,
+	return verdict((dw.length < 10 || sd <= LIMITS.openDwelling) && (hi.length < 20 || sh <= LIMITS.openHigh), `dwellings of level 4 and up ${dOpen.length} of ${dw.length} (${(100 * sd).toFixed(1)}%), of level 1 to 3 ${small.filter(open).length} of ${small.length}, dear piles ${hOpen.length} of ${hi.length} (${(100 * sh).toFixed(1)}%)`,
 		`dwellings <= ${100 * LIMITS.openDwelling}%, dear piles <= ${100 * LIMITS.openHigh}%`,
 		[...dOpen.slice(0, 4).map(o => `${o.type}:${o.subtype} ${at(o)} has an open approach tile`), ...hOpen.slice(0, 4).map(o => `${o.type} ${at(o)} has an open approach tile`)],
-		{ dwellings: sd, piles: sh, nDwellings: dw.length, nPiles: hi.length });
+		{ dwellings: sd, piles: sh, nDwellings: dw.length, small: small.filter(open).length, nSmall: small.length, nPiles: hi.length });
 }
 
 /**

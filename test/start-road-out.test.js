@@ -80,3 +80,29 @@ test('a gate whose other end is in another start\'s zone is no way out while ano
 	assert.deepStrictEqual([b.r.roadOut, b.r.roadOutFallback, b.r.noRoadOut], [['green'], ['green'], []]);
 	assert.ok(joined(b.R, at(5, 6), at(4, 12)), 'never left without its road');
 });
+
+// S277-GUARD: on published 0.3.38 (5SB0b, five players, seed 1) the road took the trees beside a guard and three starts met without a fight. A wall of trees across the zone, with a door in it at x 3
+const walled = door => { const l = []; for (let x = 0; x < 20; x++) if (!door || x !== 3) l.push(tree(x, 12)); return l; };
+const stack = (x, y) => ({ type: 'randomMonster', l: 0, x, y, template: { mask: ['A'], visitableFrom: all } });
+const shutEast = () => { const l = []; for (let y = 0; y < H; y++) l.push({ type: 'house', l: 0, x: 19, y, template: { mask: ['B'] } }); return l; };   // nothing goes round by the zone next door
+
+test('the road goes under the guard of a door, and the trees beside him stay', () => {
+	const { r, R, plan } = run([town(16, 5, 'green'), portal(16, 18), stack(3, 12), ...walled(true).filter(t => t.x < 19), ...shutEast()], [at(16, 6)], []);
+	assert.deepStrictEqual([r.roadOut, r.guarded, r.cleared], [['green'], [], 0]);
+	assert.ok(R.has(at(3, 12)), 'through the door');
+	assert.strictEqual(plan.objects.filter(o => o.type === 'oakTrees').length, 18);
+});
+
+test('a start walled in by scenery with no guard in the wall is let out', () => {
+	const { r } = run([town(16, 5, 'green'), portal(16, 18), ...walled(false).filter(t => t.x < 19), ...shutEast()], [at(16, 6)], []);
+	assert.deepStrictEqual([r.roadOut, r.guarded, r.cleared], [['green'], [], 1]);
+});
+
+test('scenery inside the guard\'s ring may go for the road: a hero still meets him there', () => {
+	// houses over the door: no road goes straight through it
+	const house = (x, y) => ({ type: 'house', l: 0, x, y, template: { mask: ['B'] } });
+	const { r, plan } = run([town(16, 5, 'green'), portal(16, 18), stack(3, 13), ...walled(true).filter(t => t.x < 19), ...shutEast(), house(2, 11), house(3, 11)], [at(16, 6)], []);
+	assert.deepStrictEqual([r.roadOut, r.cleared], [['green'], 1]);
+	const left = plan.objects.filter(o => o.type === 'oakTrees').map(o => o.x);
+	for (let x = 5; x < 19; x++) assert.ok(left.includes(x), `the tree at ${x}, out of his ring, stays`);
+});

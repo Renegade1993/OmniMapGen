@@ -57,7 +57,8 @@ test('approach tiles are guarded or closed, roads pass objects, towns have road 
 	// Loot counts as shut only while a stack guards it or nothing free lies beside it: a chest a hero takes for nothing is an open way in to the relic behind it (the lead's dear_chain.js, the same day; the engine's maps have none)
 	const loot = M.objs.filter(o => o.pickup), lootAt = new Map(), free = new Set(), q = [];
 	for (const o of loot) for (const [x, y] of o.cells) lootAt.set(M.idx(o.l, x, y), o);
-	const beside = o => { const own = new Set(o.cells.map(([x, y]) => M.idx(o.l, x, y))), s = new Set(); for (const [x, y] of o.cells) for (const [dx, dy] of N8) if (M.inb(x + dx, y + dy)) { const i = M.idx(o.l, x + dx, y + dy); if (!own.has(i)) s.add(i); } return [...s]; };
+	// A prison is a way in only by its own door (2026-12-24): it is two tiles wide and is entered at one of them, and its other tile beside open ground was read as an open way to the boxes behind it (seed 3: four of six named)
+	const beside = o => { if (o.type === 'prison') return M.approach(o); const own = new Set(o.cells.map(([x, y]) => M.idx(o.l, x, y))), s = new Set(); for (const [x, y] of o.cells) for (const [dx, dy] of N8) if (M.inb(x + dx, y + dy)) { const i = M.idx(o.l, x + dx, y + dy); if (!own.has(i)) s.add(i); } return [...s]; };
 	const inRing = o => o.cells.some(([x, y]) => ringed[M.idx(o.l, x, y)]), stand = i => M.ground(i) && !M.blocked[i] && !pick[i] && !ringed[i];
 	for (const o of loot) if (!inRing(o) && beside(o).some(stand)) { free.add(o); q.push(o); }
 	while (q.length) for (const i of beside(q.pop())) { const n = lootAt.get(i); if (n && !free.has(n) && !inRing(n)) { free.add(n); q.push(n); } }

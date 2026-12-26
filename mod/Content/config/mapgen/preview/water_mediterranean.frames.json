@@ -12,7 +12,7 @@
    "water": "mediterranean",
    "preferred": true,
    "caption": "Mediterranean, Medium 72x72: 4 players, 1 level",
-   "drawHash": "e1a1257be25cb4d6b34273db143b1373fab1f943edd98e96ebc3b48ce1e1ded4",
+   "drawHash": "63d3d75e78feb8606da5d076a646ae174431df6217159dffa4608e2d589a6c9f",
    "zones": 6,
    "lanes": 6,
    "portals": 0,
@@ -29,13 +29,13 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "4d32b89e15b4fb77914bcf3e56149281d2e1e9d193187144f85527f2263ecdaa"
+     "contentSha256": "2c93015c3483a55a888ff15ed52e83ef0c4eab096f5c487d58549559843baed1"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/water_mediterranean/01",
    "seconds": 3.0,
-   "contentSha256": "687e2da3d12ce01fa5e72301e4c091c504642cb02c5cfb3e5bfbbd5cb98f5e5d",
+   "contentSha256": "dd1444a091355e0e4c24f107bc77743961d568861aebc15fac43c9e6f59638a1",
    "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
   },
   {
@@ -161,7 +161,7 @@
    "water": "mediterranean",
    "preferred": false,
    "caption": "Mediterranean, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "c1ffe00c49f96070e52c0342e39343427c55365085c0b5ed2cb712f1b21eb5e7",
+   "drawHash": "31e54342e26c627b74663fd1b9d9efc5a8d51b6d582fb70d79a080c8fe029a1e",
    "zones": 17,
    "lanes": 23,
    "portals": 2,
@@ -180,13 +180,13 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "5528efae1ba772530e174512a2396e172c5e95ca957bbadc9e54f6e7554143c4"
+     "contentSha256": "22c59ddd77a668ad535aed67cbfc993d41a8fb236fa9c3cea340a8b5e1a2d871"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/water_mediterranean/05",
    "seconds": 3.0,
-   "contentSha256": "017e027f2cd083e92ce5ab85f42aed47afccdf6a9e2b913d1e313a4401e0485a",
+   "contentSha256": "ee9b30e2858011ce4de912b8f6122c97a73133014f29ddc9f09c86f84e0b0258",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -273,7 +273,7 @@
    "water": "mediterranean",
    "preferred": false,
    "caption": "Mediterranean, Small 36x36: 4 players, 1 level",
-   "drawHash": "2e0e3659db10914ec19917a9945e9cb4cb494a38767cba726753089061565a5d",
+   "drawHash": "06b66049d3db813bd8db4e0475ad382c9b7d43ad0f691990eec2b581e56fe2b3",
    "zones": 6,
    "lanes": 6,
    "portals": 1,
@@ -291,13 +291,13 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "ea421b7bfc698273291aef115dd3242565c1f7afa91dec19ad81e186b9c56ec9"
+     "contentSha256": "fe0687fa4cc8a4ba7f7e6855ed7fbe927bf1b7f35f6949bd05272022426ebef8"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/water_mediterranean/08",
    "seconds": 3.0,
-   "contentSha256": "29aa7f0090f6e6fb57b7ba34da196ad05a7ebc8f2afc7ba5e5cdc5f4e644a679",
+   "contentSha256": "9545302a15636fa5d5971f7de2593c3a69efc11650bb8afa773eb325dcfa5f9a",
    "legendSha256": "60a5e4ca26db61944709064bc54c42edd5e8ee14cf47b2b5593cec8abd2a5f2a"
   },
   {
@@ -310,7 +310,7 @@
    "water": "mediterranean",
    "preferred": false,
    "caption": "Mediterranean, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "6235e5022ea61c363ae4ebf94c990cce0cb770cbb3287a5812a50eea04061aae",
+   "drawHash": "ea9bcd5c99d6cb09c576a5b7cbf7b743127bfd9ced2fad4dfa0612ff7767c0c5",
    "zones": 7,
    "lanes": 7,
    "portals": 1,
@@ -329,7 +329,7 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "c59a8b4ce4ed1f19552ecdb54afaabfa647e66772bf1b38d2e6b21118f1ab8ca"
+     "contentSha256": "99bc526cba4a663a36177b394aa9f470ceb3e1c6673619be9b978b0b7fd1988e"
     },
     {
      "file": "09-underground.png",
@@ -340,7 +340,7 @@
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/water_mediterranean/09",
    "seconds": 3.0,
-   "contentSha256": "6726d486f32a675c9e20a5b616d52bfc9e23686eb0be32a325c15b6923a555ff",
+   "contentSha256": "d12498d0906e33d398571b2f3082f77dbf821decf0057fc50c12d5d5348672e6",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -353,7 +353,7 @@
    "water": "mediterranean",
    "preferred": false,
    "caption": "Mediterranean, Large 108x108: 6 players, 1 level",
-   "drawHash": "a30543af06e0aa1bc4c1e173c18ecf6d215ae1240b19057133bc9610d9a6937a",
+   "drawHash": "638587d5b36f6bacb71ed30a0ffa8e2ee85da013d9b0c337a9fa8804ba612346",
    "zones": 10,
    "lanes": 11,
    "portals": 1,
@@ -372,13 +372,13 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "2f0832819ba9fc2e43870f462df4e65957ece3f30b3679b2402a296c620a4f62"
+     "contentSha256": "eb94117a1e91e860a363127de77dc436b0b75d70c04a757ba5957fecd3437e3b"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/water_mediterranean/10",
    "seconds": 3.0,
-   "contentSha256": "a87aeb8c46633100433cd175424e015cce86a386e641b874c56729a080de5439",
+   "contentSha256": "267ca8fcbae11cb71bd5fbd2fa16ea20b8a616bc00881089f95a875cab23423d",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {
@@ -391,9 +391,9 @@
    "water": "mediterranean",
    "preferred": false,
    "caption": "Mediterranean, Extra Large 144x144: 3 players, 2 levels, starts on both levels",
-   "drawHash": "dfd3539dee83245e5de269037a3ae52db605b6a09ed0a616d0a541c9a24374ec",
+   "drawHash": "0d04cff67f314a8450fa512a93a2ddad35d8f0807e70791cc9beee8a48453626",
    "zones": 19,
-   "lanes": 31,
+   "lanes": 30,
    "portals": 8,
    "starts": 3,
    "towns": 15,
@@ -410,18 +410,18 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "dd426b7107a40daca54e5311a77b977187bc0fe3604def7bfdae47a6784ee3c7"
+     "contentSha256": "0e37a8e8ef294342fb91c2339a40998f72a76c680bae54bd9759cc15580b1ee1"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "b18ef166e02dafe678a555471eba26725055800a0cc58ce859b26c3de30f3d2f"
+     "contentSha256": "b99121344c978014dab97074e803f9344379c4c5e2ae4f2f104f9d2cbde3f490"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/water_mediterranean/11",
    "seconds": 3.0,
-   "contentSha256": "8f0e22041493731256792ac1d376c53aa7a6f6541d1754cf4dec8d537d7f49c7",
+   "contentSha256": "1a88c30c69ad164e7b84529104624d4c9ac2f9529b92e428ab29b766b2b8a9d3",
    "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
   },
   {

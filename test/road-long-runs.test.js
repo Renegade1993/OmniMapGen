@@ -44,3 +44,9 @@ test('stepLateRuns: a run made longer by a later join gets its step on the finis
 	// stacks all along the road: every tile of it stays
 	const held = go([...Array(9)].map((_, i) => thing('monster', 19, 7 + 3 * i))); assert.strictEqual(held.r.stepped, 0); assert.strictEqual(held.longest, 25);
 });
+
+test('a run between woods takes a step where scenery alone stands beside it, and names the tiles (S746, S428)', () => {
+	const { stepLateRuns } = require('../src/biome/roadruns'), W = 60, H = 20, at = (x, y) => y * W + x, tpl = { mask: ['B'] }, objects = []; for (let x = 1; x < 59; x++) for (const y of [8, 9, 11, 12]) objects.push({ type: 'mountain', l: 0, x, y, template: tpl });
+	const run = clear => { const roadCells = new Set(); for (let x = 2; x < 58; x++) roadCells.add(at(x, 10)); const r = stepLateRuns({ roadCells, zone: new Int16Array(W * H), objects, p: {} }, W, H, 0, { blockingCells: (t, x, y) => [[x, y]], visitableCells: () => [], clear }); let most = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let n = 0; while (roadCells.has(at(x + n, y)) && x + n < W) n++; most = Math.max(most, n); } return [r, most, roadCells]; };
+	const [a, long] = run(null); assert.deepStrictEqual([a.stepped, long, a.cleared.length], [0, 56, 0]); const [b, now, roads] = run(() => true); assert.ok(b.stepped >= 2 && now <= 18, `${now} tiles`); assert.ok(b.cleared.length >= 12 && b.cleared.every(c => roads.has(c)));
+});

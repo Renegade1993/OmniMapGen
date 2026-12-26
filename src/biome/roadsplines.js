@@ -227,7 +227,7 @@ function zoneTree(opts) {
 		const [gx, gy] = xy(opts.town), L = Math.hypot(mean[0] - gx, mean[1] - gy) || 1, stub = opts.stub ?? 7;
 		const want = [gx + (mean[0] - gx) * Math.min(1, stub / L), gy + (mean[1] - gy) * Math.min(1, stub / L)];
 		const fromTown = reach(opts.town);
-		T = zoneCells.filter(c => open(c) && fromTown.has(c)).reduce((b, c) => { const [x, y] = xy(c), e = (x - want[0]) ** 2 + (y - want[1]) ** 2; return !b || e < b.e ? { c, e } : b; }, null);
+		T = zoneCells.filter(c => open(c) && fromTown.has(c)).reduce((b, c) => { const [x, y] = xy(c), e = (x - want[0]) ** 2 + (y - want[1]) ** 2 + (opts.cost && opts.cost(c) > 2 ? 400 : 0); return !b || e < b.e ? { c, e } : b; }, null);   // no junction at a town's wall
 		T = T ? T.c : opts.town;
 		const s = routeEdge(opts.town, [T], { ...opts, ctrl: null });
 		if (s) s.forEach(c => roads.add(c));
@@ -328,4 +328,29 @@ function breakLoops(roads, W, H, keep = null, MAXLOOP = 30, zoneOf = null, strai
 	return cut;
 }
 
-module.exports = { routeEdge, zoneTree, bezier, thinSafe, breakLoops };
+/**
+ * How long the shortest way is from a cell to the goal over the ground routeEdge walks, for every cell at once: a function cell -> number of cells
+ * with both ends, Infinity where there is no way. One flood from the goal. routeEdge returns null exactly where it says Infinity, after a search of
+ * the whole ground: a road piece of some hundred tiles with no way to the zone's tree asked from each of its tiles, up to three times over, and
+ * Headquarters 144x144, four players, seed 3 had made no map after 300 seconds (the Opus Reviewer, 2026-12-24). most: no longer way is wanted.
+ */
+function waysTo(goal, { W, H, open, most = Infinity }) {
+	const far = new Int32Array(W * H).fill(-1), q = [];
+	for (const c of goal) if (c >= 0 && c < W * H && far[c] < 0) { far[c] = 0; q.push(c); }
+	for (let h = 0; h < q.length; h++) {
+		const c = q[h], x = c % W, y = (c / W) | 0;
+		if (far[c] + 2 >= most) break;
+		for (const [dx, dy] of DIRS) {
+			const u = x + dx, v = y + dy, m = v * W + u;
+			if (u < 0 || v < 0 || u >= W || v >= H || far[m] >= 0 || !open(m)) continue;
+			far[m] = far[c] + 1; q.push(m);
+		}
+	}
+	return c => {
+		const x = c % W, y = (c / W) | 0; let best = Infinity;
+		for (const [dx, dy] of DIRS) { const u = x + dx, v = y + dy, m = v * W + u; if (u >= 0 && v >= 0 && u < W && v < H && far[m] >= 0 && far[m] + 2 < best) best = far[m] + 2; }
+		return best <= most ? best : Infinity;
+	};
+}
+
+module.exports = { routeEdge, waysTo, zoneTree, bezier, thinSafe, breakLoops };

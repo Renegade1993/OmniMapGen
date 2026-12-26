@@ -54,15 +54,19 @@ function stepLongRuns(roads, W, H, { ok, keep = null, limit = LIMIT } = {}) {
 /**
  * The step once more on the finished roads of a level: a join laid after planRoads made a run longer than it left it (Coldshadow 200 seed 2: 25 tiles from (179,41), in one map of 24). A road tile moves only onto
  * ground nothing stands on, in its own zone; one beside a building's entry or within a stack's reach stays. plan: { zone, roadCells, objects, openMask, p.water }.
+ * refuse(c): a tile the step keeps off too (a town's wall, townwalls.js). clear(c): scenery alone stands on the tile and may go for the road; the caller takes it off (a road between woods along the map's edge ran 68 tiles
+ * straight, 72x72 seed 7064). Returns { stepped, left, cleared: the tiles a step took from scenery }.
  */
-function stepLateRuns(plan, W, H, l, { blockingCells, visitableCells }) {
+function stepLateRuns(plan, W, H, l, { blockingCells, visitableCells, refuse = () => false, clear = null }) {
 	const roads = plan.roadCells, taken = new Uint8Array(W * H), keep = new Set(), water = l === 0 && plan.p && plan.p.water, mark = (x, y, r, f) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (x + dx >= 0 && y + dy >= 0 && x + dx < W && y + dy < H) f((y + dy) * W + x + dx); };
 	for (const o of plan.objects || []) {
 		if ((o.l || 0) !== l || !o.template || !o.template.mask) continue;
 		for (const [x, y] of blockingCells(o.template, o.x, o.y)) mark(x, y, 0, c => { taken[c] = 1; });
 		if (!/^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|spellScroll|pandoraBox)/.test(o.type)) for (const [x, y] of visitableCells(o.template, o.x, o.y)) mark(x, y, 1, c => { if (roads.has(c)) keep.add(c); });
 	}
-	return stepLongRuns(roads, W, H, { ok: (c, from) => !taken[c] && !(water && water[c]) && !(plan.openMask && !plan.openMask[c]) && plan.zone[c] === plan.zone[from], keep });
+	const was = clear ? new Set(roads) : null, open = c => !taken[c] || !!(clear && clear(c));
+	const out = stepLongRuns(roads, W, H, { ok: (c, from) => open(c) && !refuse(c) && !(water && water[c]) && !(plan.openMask && !plan.openMask[c]) && plan.zone[c] === plan.zone[from], keep });
+	out.cleared = was ? [...roads].filter(c => !was.has(c) && taken[c]) : []; return out;
 }
 
 module.exports = { stepLongRuns, stepLateRuns, LIMIT };

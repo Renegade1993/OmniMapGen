@@ -313,6 +313,22 @@ function drawnBeforeR2b(a, b) {
 
 /** Where sprites are read: the generator's user folder and install, and VMAPGEN_SPRITE_ROOT, a folder holding the game's Data for a run whose
  * install has none (the suite's test install: setting its user folder would load that folder's mods into every test). */
+/**
+ * The share of blossom colors (blue, purple, pink) in the first frames of a set's pieces, 0 where none can be read. S744: Tides of War's orchard, a set of trees by its entry, has 0.115 and is a set of flowering bushes to the eye;
+ * no other set of trees on land comes over 0.012, the game's red and yellow autumn trees 0.000.
+ */
+function blossomShare(animations, roots) {
+	let all = 0, hit = 0;
+	for (const a of animations) {
+		const s = spriteOf(a, roots); if (!s || !s.pal) continue;
+		for (const i of s.px) {
+			if (i < 8) continue; all++; const r = s.pal[3 * i], g = s.pal[3 * i + 1], b = s.pal[3 * i + 2], top = Math.max(r, g, b), d = top - Math.min(r, g, b); if (top < 50 || d / top < 0.2) continue;
+			const h = 60 * (top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4); if (h >= 200 && h < 345) hit++;
+		}
+	}
+	return all ? hit / all : 0;
+}
+
 const spriteRoots = () => [process.env.VCMI_USER_DIR, process.env.VCMI_ROOT, process.env.VMAPGEN_SPRITE_ROOT].filter(Boolean);
 
-module.exports = { decodeDef, spriteOf, spriteOfInZip, coverage, origin, feetTile, pop, drawnBefore, drawnBeforeR2b, spriteRoots, modIndex, zipIndex, modOrder, pickCopy };
+module.exports = { blossomShare, decodeDef, spriteOf, spriteOfInZip, coverage, origin, feetTile, pop, drawnBefore, drawnBeforeR2b, spriteRoots, modIndex, zipIndex, modOrder, pickCopy };

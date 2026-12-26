@@ -184,7 +184,16 @@ function registerModSet(terrain, objectType, set) {
 	const byType = MOD_SETS[terrain] || (MOD_SETS[terrain] = {});
 	(byType[objectType] || (byType[objectType] = [])).push(set);
 }
-function clearModSets() { MOD_SETS = {}; }
+/** The game's own sets a mod's patch changed, by name (S744): in place of the snapshot's set of that name. terrains: short codes; none, and the set is gone. */
+let CHANGED = new Map();
+function changeCoreSet(name, { type, terrains, factions, templates }) { CHANGED.set(name, { type, terrains: new Set(terrains), set: { name, factions, templates } }); }
+function coreSets(terrain) {
+	const own = SETS[terrain]; if (!CHANGED.size) return own;
+	const out = {}; for (const [t, l] of Object.entries(own || {})) { const left = l.filter(s => !CHANGED.has(s.name)); if (left.length) out[t] = left; }
+	for (const c of CHANGED.values()) if (c.terrains.has(terrain) && c.set.templates.length) (out[c.type] = out[c.type] || []).push(c.set);
+	return Object.keys(out).length ? out : own && {};
+}
+function clearModSets() { MOD_SETS = {}; CHANGED = new Map(); }
 /** H3's own obstacle templates by def name (lowercase), from the core sets' snapshot: what a mod's set may name. */
 function coreSetTemplates() {
 	const out = new Map();
@@ -196,7 +205,7 @@ function coreSetTemplates() {
 	return out;
 }
 function setsFor(terrain) {
-	const core = SETS[terrain], mods = MOD_SETS[terrain];
+	const core = coreSets(terrain), mods = MOD_SETS[terrain];
 	if (!mods) return core;
 	const out = {};
 	for (const t of new Set([...Object.keys(core || {}), ...Object.keys(mods)]))
@@ -215,6 +224,8 @@ function setsOrPieces(terrain) {
 
 const nextInt = (lo, hi, rng) => lo + ((rng() * (hi - lo + 1)) | 0);   // inclusive, as vstd::RNG
 const nextItem = (arr, rng) => arr[(rng() * arr.length) | 0];
+/** One of some sets, each as likely as it has pieces: so every piece is as likely as the next, whoever brought it (K, S744: "INCLUDED AT THE SAME PROBABILITY OF APPEARANCE"). size(set): how many it has. */
+const bySize = (sets, rng, size = s => (s.templates || []).length || 1) => { let v = rng() * sets.reduce((a, s) => a + size(s), 0); for (const s of sets) if ((v -= size(s)) < 0) return s; return sets[sets.length - 1]; };
 
 /**
  * One zone's obstacle templates, drawn the way ObstacleProxy::prepareBiome
@@ -234,18 +245,18 @@ function zoneTemplates(terrain, rng) {
 	const open = list => (list || []).filter(s => !s.factions || !s.factions.length);
 	const chosen = [];
 	const mountains = open(S.mountain);
-	if (mountains.length) chosen.push(nextItem(mountains, rng));
+	if (mountains.length) chosen.push(bySize(mountains, rng));
 	const trees = open(S.tree);
 	for (let i = 0, n = Math.min(trees.length, nextInt(1, 2, rng)); i < n; i++)
-		chosen.push(nextItem(trees, rng));
+		chosen.push(bySize(trees, rng));
 	const large = [...open(S.lake), ...open(S.crater)];
-	if (large.length) chosen.push(nextItem(large, rng));
+	if (large.length) chosen.push(bySize(large, rng));
 	const rocks = open(S.rock);
 	const rockCount = Math.min(rocks.length, nextInt(1, 2, rng));
-	for (let i = 0; i < rockCount; i++) chosen.push(nextItem(rocks, rng));
+	for (let i = 0; i < rockCount; i++) chosen.push(bySize(rocks, rng));
 	const plants = open(S.plant);
 	for (let i = 0, n = Math.min(plants.length, nextInt(1, Math.max(3 - rockCount, 2), rng)); i < n; i++)
-		chosen.push(nextItem(plants, rng));
+		chosen.push(bySize(plants, rng));
 	const maxSmall = Math.min(5, Math.max(3, 9 - chosen.length));
 	let small = nextInt(3, maxSmall, rng);
 	const smallSets = shuffle([...open(S.structure), ...open(S.animal)], rng);
@@ -269,12 +280,12 @@ function zoneTemplates(terrain, rng) {
  *   blockingCells(tpl, x, y) -> [[x, y], ...]
  *   entry(type, x, y, l, tpl) -> a new object
  *
- * Cells a functional object also blocks stay with that object. A cell no set
+ * water: the level's water mask, whose tiles are never covered. Cells a functional object also blocks stay with that object. A cell no set
  * can cover without leaving its zone keeps the original piece that covered it,
  * so the blocked set after is exactly the blocked set before.
  */
 function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
-	blockingCells, entry }) {
+	blockingCells, entry, water = null }) {
 	const N = W * H;
 	const keep = new Uint8Array(N), allowed = new Uint8Array(N);
 	const scenery = [], rest = [];
@@ -286,7 +297,8 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 	};
 	for (const o of rest) if ((o.l || 0) === l) mark(o, keep);
 	for (const o of scenery) mark(o, allowed);
-	for (let c = 0; c < N; c++) if (keep[c]) allowed[c] = 0;
+	// a piece that hung a tile over the shore: the water stays bare, no one-tile land piece is laid on it (S192)
+	for (let c = 0; c < N; c++) if (keep[c] || (water && water[c])) allowed[c] = 0;
 
 	const region = Int32Array.from(zone);
 	// A zone draws its obstacle sets once per DECOR_SET_AREA tiles (VMAPGEN_DECOR_SET_AREA, 2500): the engine draws once
@@ -493,4 +505,4 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 }
 
 module.exports = { retile, retileLevel, zoneTemplates, sizeGroups, blockedOffsets,
-	registerModSet, clearModSets, coreSetTemplates, setsFor, setsOrPieces };
+	registerModSet, changeCoreSet, clearModSets, coreSetTemplates, setsFor, setsOrPieces, bySize };

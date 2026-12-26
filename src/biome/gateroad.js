@@ -43,9 +43,11 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 	// opts.overGuards false: the run never crosses a guard (a mine's road, laid by chance, ran under the guard at a town's door: K's XL underground
 	// seed 1594927107, red's second town (30,95) and the sawmill (31,100))
 	if (opts.overGuards !== false)
-		for (const o of plan.objects) if ((o.l || 0) === l && /^(randomMonster|monster)/.test(o.type)) guard.add(o.y * W + o.x);
+		for (const o of plan.objects) if ((o.l || 0) === l && /^(randomMonster|monster)/.test(o.type)) { const [mx, my] = require('./content').stackTile(o); guard.add(my * W + mx); }
 	const floor = c => !(water && water[c]) && (!om || om[c]);
-	const free = c => floor(c) && (!(blocked[base + c] & OCCUPIED) || guard.has(c));
+	// opts.offPictures: the run keeps off the ground under a portal's picture (a mine's road, S754P)
+	const pics = opts.offPictures ? portalPictures(plan, W, H, l) : null;
+	const free = c => floor(c) && !(pics && pics.has(c)) && (!(blocked[base + c] & OCCUPIED) || guard.has(c));
 	// a pickup vanishes when taken, so a road may lie under it; used only when no run over bare floor reaches a road (a pocket whose
 	// mouth is its loot, 4p 72x72 seed 3: the monolith in a pile's pocket, Opus Map Vision 14:13)
 	const pick = new Set();
@@ -441,7 +443,27 @@ function cornerSteps(path, W, bl, base, OCCUPIED) {
 	return n;
 }
 
-function joinBareTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly = false, blockingCells = null, opts = {}) {
+/** The tiles of level l that lie under a gate's or a monolith's picture, its door's tile aside, and carry no road: ground a new road keeps off while there is another way (S754P). */
+function portalPictures(plan, W, H, l) {
+	const out = new Set(), R = plan.roadCells;
+	for (const o of plan.objects) {
+		if ((o.l || 0) !== l || !o.template || !o.template.mask || !/^(subterraneanGate|monolith)/.test(o.type)) continue;
+		const m = o.template.mask;
+		for (let i = 0; i < m.length; i++) for (let j = 0; j < m[i].length; j++) {
+			if (!/[VB]/.test(m[i][j])) continue;
+			const x = o.x - (m[i].length - 1 - j), y = o.y - (m.length - 1 - i);
+			if (x >= 0 && y >= 0 && x < W && y < H && !(R && R.has(y * W + x))) out.add(y * W + x);
+		}
+	}
+	return out;
+}
+/** A town with no road is joined off the portals' pictures first, then as it can be. */
+function joinBareTowns(plan, W, H, l, blocked, OCCUPIED, ...rest) {
+	const shut = Uint8Array.from(blocked); for (const c of portalPictures(plan, W, H, l)) shut[l * W * H + c] |= OCCUPIED;
+	const a = joinTowns(plan, W, H, l, shut, OCCUPIED, ...rest); if (!a.left) return a;
+	const b = joinTowns(plan, W, H, l, blocked, OCCUPIED, ...rest); return { ...a, ...b, joined: a.joined + b.joined };
+}
+function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly = false, blockingCells = null, opts = {}) {
 	const out = { joined: 0, left: 0 };
 	// a pickup vanishes when taken and a hero fights through a monster, so a road may lie under either (gateroad's teleportRoads does the same): the way a town
 	// shut in by loot and its guards needs (K's XL map, 2026-10-06: a neutral town whose front tile had 2 pickups between it and a road 9 tiles off)
@@ -828,13 +850,14 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 			for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < W && fy < H) walkers.add(fy * W + fx);
 	const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
 	const onLine = c => { if (!zone) return false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = at((c % W) + dx, ((c / W) | 0) + dy); if (n >= 0 && zone[n] !== zone[c]) return true; } return false; };
-	const walk = c => c >= 0 && !(water && water[c]) && (!om || om[c]) && (!(blocked[base + c] & OCCUPIED) || walkers.has(c));
+	// d.off: ground no road is laid on (the portals' pictures, S754P, S449); a hero walks there all the same
+	const off = d.off || new Set(), stand = c => c >= 0 && !(water && water[c]) && (!om || om[c]) && (!(blocked[base + c] & OCCUPIED) || walkers.has(c)), walk = c => stand(c) && !off.has(c);
 	// the scenery on a tile that no road may cross: all of it decor, and clearing it opens no walk from one zone into another (each piece in one zone,
 	// and none of its tiles on a zone line beside a tile of the other zone a hero stands on); null when something else stands there. The first rule
 	// refused every piece touching a zone line, and a tree group one tile from a line kept a staircase round a cathedral's corner (K's road map seed
 	// 2090106454, (55,28) to (58,25), the Opus Reviewer's R27)
 	const sceneryOn = c => {
-		if (!d.clearScenery || !d.isDecor || c < 0 || (water && water[c]) || (om && !om[c]) || !(blocked[base + c] & OCCUPIED)) return null;
+		if (!d.clearScenery || !d.isDecor || c < 0 || off.has(c) || (water && water[c]) || (om && !om[c]) || !(blocked[base + c] & OCCUPIED)) return null;
 		const on = plan.objects.filter(q => (q.l || 0) === l && q.template && q.template.mask && blockingCells(q.template, q.x, q.y).some(([a, b]) => at(a, b) === c));
 		if (!on.length || !on.every(d.isDecor)) return null;
 		if (d.finalClear) return on;
@@ -850,7 +873,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 				if (!onLine(t)) continue;
 				for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
 					const n = at((t % W) + dx, ((t / W) | 0) + dy);
-					if (n >= 0 && zone[n] !== zone[t] && walk(n)) return true;
+					if (n >= 0 && zone[n] !== zone[t] && stand(n)) return true;
 				}
 			}
 		}
@@ -1176,7 +1199,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 					const inBlock = (u, cut) => { const ux = u % W, uy = (u / W) | 0; for (const [bx, by] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const cs = [at(ux + bx, uy + by), at(ux + bx + 1, uy + by), at(ux + bx, uy + by + 1), at(ux + bx + 1, uy + by + 1)]; if (cs.every(v => rockAt(v, cut))) return true; } return false; };
 					const leavesSpike = t => D8.some(([ex, ey]) => { const u = at((t % W) + ex, ((t / W) | 0) + ey); return u >= 0 && rockAt(u, t) && !(water && water[u]) && inBlock(u, -1) && !inBlock(u, t); });
 					const carveSafe = t => { const tx = t % W, ty = (t / W) | 0; if (tx < 1 || ty < 1 || tx >= W - 1 || ty >= H - 1 || zone[n] !== zc) return false; for (const [ex, ey] of D8) { const u = at(tx + ex, ty + ey); if (u >= 0 && om[u] && !(water && water[u]) && zone[u] !== zc) return false; } return process.env.VMAPGEN_ROAD_DIAG_CARVE_SPIKE === '0' || !leavesSpike(t); };
-					const t = [s1, s2].find(t => t >= 0 && !om[t] && !(water && water[t]) && !(blocked[base + t] & OCCUPIED) && carveSafe(t));
+					const t = [s1, s2].find(t => t >= 0 && !off.has(t) && !om[t] && !(water && water[t]) && !(blocked[base + t] & OCCUPIED) && carveSafe(t));
 					if (t !== undefined) { om[t] = 1; pick = t; out.carved = (out.carved || 0) + 1; }
 					// the last call: where digging the tile would leave a spike of rock, the spike is dug with it, when every open tile round each spike is of
 					// the step's own zone and the two together leave no other spike (tb144x2 seeds 7408, 7409 and 7412 on the 114 panel cases: a road beside
@@ -1187,7 +1210,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 						const blockOut = (v, S) => { const vx = v % W, vy = (v / W) | 0; for (const [bx, by] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const cs = [at(vx + bx, vy + by), at(vx + bx + 1, vy + by), at(vx + bx, vy + by + 1), at(vx + bx + 1, vy + by + 1)]; if (cs.every(w => rockOut(w, S))) return true; } return false; };
 						const spikesOf = S => { const sp = new Set(); for (const s of S) for (const [ex, ey] of D8) { const v = at((s % W) + ex, ((s / W) | 0) + ey); if (rockOut(v, S) && !(water && water[v]) && blockOut(v, new Set()) && !blockOut(v, S)) sp.add(v); } return sp; };
 						for (const t0 of [s1, s2]) {
-							if (t0 < 0 || om[t0] || !zoneOk(t0)) continue;
+							if (t0 < 0 || off.has(t0) || om[t0] || !zoneOk(t0)) continue;
 							const S = new Set([t0, ...spikesOf(new Set([t0]))]);
 							if (S.size > 3 || [...S].some(u => !zoneOk(u)) || spikesOf(S).size) continue;
 							for (const u of S) om[u] = 1;
@@ -1215,7 +1238,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 						return nb.every(u => seen.has(u));
 					};
 					const fillSafe = t => { const tx = t % W, ty = (t / W) | 0; if (tx < 1 || ty < 1 || tx >= W - 1 || ty >= H - 1 || zone[n] !== zc || wetObj.has(t) || (blocked[base + t] & OCCUPIED)) return false; for (const [ex, ey] of D8) { const u = at(tx + ex, ty + ey); if (u >= 0 && !water[u] && zone[u] !== zc && (!om || om[u])) return false; } return seaKeeps(t); };
-					const t = [s1, s2].find(t => t >= 0 && water[t] && fillSafe(t));
+					const t = [s1, s2].find(t => t >= 0 && !off.has(t) && water[t] && fillSafe(t));
 					if (t !== undefined) { water[t] = 0; if (zone[t] !== zc) zone[t] = zc; pick = t; out.filled = (out.filled || 0) + 1; }
 				}
 				if (pick === undefined && d.allowBlock && process.env.VMAPGEN_ROAD_DIAG_BLOCK !== '0' && !sceneryOn(s1) && !sceneryOn(s2)) {
@@ -1527,6 +1550,9 @@ function forbiddenSideRoads(plan, W, H, l, visitableCells, allowedDirs, free = n
  * A pair is picked whole, by a hash of the seed and the pair's key, so a door with a road always has a partner with one. Each portal object gets
  * _roadWanted true or false (teleportRoads skips the false ones); _pair is set by planMap before the pair ids go.
  * VMAPGEN_PORTAL_ROAD_SHARE=1 wants every portal (the earlier rule), a number in 0..1 sets one share for every kind. Returns { pairs, wanted }.
+ * Of the gates 9.3 in 100 are picked. A few portals carry a road beside the picked ones (_roadStays: a start's way out, a cave road over the picture with no way round it): generate.js sets that mark after the picks of a map,
+ * so the count of them below takes effect only for marks that stand already, in the tests and in a pick run again. On December 23rd they were 7.3 percent of the gates and the share was set to 0.01 (S733); since the roads go
+ * round the pictures (S754P) they are about 1, and 4 of 280 gates on 52 Classic maps had a road (2026-12-25). Count the gates on made maps after a change to the roads. A template's link decides for its own portals, as in the engine.
  */
 const PORTAL_ROAD_SHARE = { gate: 0.093, twoWay: 0.098, oneWay: 0.034 };
 function hash32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
@@ -1540,6 +1566,8 @@ function pickPortalRoads(plans, seed) {
 		if (!groups.has(k)) groups.set(k, []);
 		groups.get(k).push(o);
 	}
+	const gates = [...groups.values()].filter(list => /^subterraneanGate/.test(list[0].type)), stay = gates.filter(list => list.some(o => o._roadStays)).length;
+	const gateShare = gates.length > stay ? Math.max(0, (PORTAL_ROAD_SHARE.gate * gates.length - stay) / (gates.length - stay)) : 0;
 	for (const [k, list] of groups) {
 		// a road that has to stay on one door (a start's way out, S295; a road over the picture that no way round could replace): the pair carries one, whatever was picked, so the other door gets its own (S046)
 		if (list.some(o => o._roadStays)) { for (const o of list) o._roadWanted = true; out.pairs++; out.wanted++; continue; }
@@ -1547,7 +1575,7 @@ function pickPortalRoads(plans, seed) {
 		const known = list.find(o => o._roadWanted !== undefined);
 		if (known && list.every(o => o._roadWanted !== undefined)) continue;
 		const t = list[0].type, link = list.find(o => o._linkRoad !== undefined);   // a template's link decides, not the share
-		const share = link ? (link._linkRoad ? 1 : 0) : env !== undefined && env !== '' ? Number(env) : /^subterraneanGate/.test(t) ? PORTAL_ROAD_SHARE.gate : /OneWay/.test(t) ? PORTAL_ROAD_SHARE.oneWay : PORTAL_ROAD_SHARE.twoWay;
+		const share = link ? (link._linkRoad ? 1 : 0) : env !== undefined && env !== '' ? Number(env) : /^subterraneanGate/.test(t) ? gateShare : /OneWay/.test(t) ? PORTAL_ROAD_SHARE.oneWay : PORTAL_ROAD_SHARE.twoWay;
 		const on = known ? known._roadWanted : share >= 1 || hash32(`${seed}|${k}`) < share;
 		for (const o of list) if (o._roadWanted === undefined) o._roadWanted = on;
 		out.pairs++; if (on) out.wanted++;
@@ -1719,4 +1747,4 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 	return out;
 }
 
-module.exports = { pickPortalRoads, settlePortalPairs, portalPictureRoads, roadlessGoals, teleportRoads, closeRoadGaps, trimRoadStubs, lonePieces, joinBareTowns, openTownFronts, roadsPastObjects, thinRoadBlocks, closeDiagonalSteps, roadNubs, sideDoorStubs, forbiddenSideRoads };
+module.exports = { portalPictures, pickPortalRoads, settlePortalPairs, portalPictureRoads, roadlessGoals, teleportRoads, closeRoadGaps, trimRoadStubs, lonePieces, joinBareTowns, openTownFronts, roadsPastObjects, thinRoadBlocks, closeDiagonalSteps, roadNubs, sideDoorStubs, forbiddenSideRoads };

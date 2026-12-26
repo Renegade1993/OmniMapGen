@@ -524,7 +524,8 @@ function buildZonePlan(raw, zones, req, accommodations) {
 			[order[i], order[j]] = [order[j], order[i]];
 		}
 		for (const z of order) {
-			const l = perLevel[1].length < perLevel[0].length ? 1 : 0;
+			// a zone forced to the surface stays there (Golems Aplenty's Tower land, S730)
+			const l = z.forcedLevel !== 'surface' && perLevel[1].length < perLevel[0].length ? 1 : 0;
 			perLevel[l].push(z);
 		}
 	} else {
@@ -557,6 +558,8 @@ function finishZonePlan(raw, zones, req, perLevel) {
 
 	resolveRoadOptions(zones, connections, req.seed || 1);
 	if (process.env.VMAPGEN_ROAD_TRACE) console.error('[roads] template links with a road: ' + connections.map(c => `${c.a}-${c.b}:${c.road ? 'R' : '-'}`).join(' '));
+
+	onePassageAPair(connections);
 
 	// the median zone's treasure mass is the unit loot multipliers compare to
 	const masses = zones.map(zoneTreasureMass).sort((a, b) => a - b);
@@ -617,6 +620,19 @@ function resolveRoadOptions(zones, connections, seed) {
 			if (roads.length === 1) { roads[0].road = false; changed = true; }
 		}
 	}
+}
+
+/**
+ * A template may link two zones more than once (26 of the 199 installed ones; 8XM12 sixteen times), one of the links with a road and the others
+ * without. Stock makes a passage of each. Ours makes one doorway, or one pair of portals, of all the plain links between two zones of one level
+ * (plan.js templateConnections) and read the road off the link named last, so 8XM12 lost settled roads and its towns fell apart into several road
+ * nets (S277). The one passage carries a road when one of its links does. Not touched: wide links (never a road), forced portals and links between
+ * two levels (a passage each already), fictive and repulsive ones (no passage).
+ */
+function onePassageAPair(connections) {
+	const road = new Set(), key = c => (c.type === 'guarded' && c.a !== c.b && c.aRef && c.bRef && c.aRef.l === c.bRef.l ? `${Math.min(c.a, c.b)}-${Math.max(c.a, c.b)}` : null);
+	for (const c of connections) if (c.road === true && key(c)) road.add(key(c));
+	for (const c of connections) if (road.has(key(c))) c.road = true;
 }
 
 /**
@@ -894,5 +910,5 @@ function mirrorTemplate(raw, req) {
 module.exports = {
 	mirrorTemplate, canMirror, isOpenLayoutName, openLayoutNames, templateInfoFile, loadTemplate, listTemplates, resolveZones, checkConstraints, buildZonePlan, assignLevels, addStartZones,
 	guardToLevel, zoneTreasureMass, lootScale, pileRate, pileLoot, ZONE_CLASS, MONSTER_BAND,
-	MINE_SUBTYPE, parseSizeCode, parseRange, fitZonesToMap, templateSettings,
+	MINE_SUBTYPE, parseSizeCode, parseRange, fitZonesToMap, templateSettings, onePassageAPair,
 };

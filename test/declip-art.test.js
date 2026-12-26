@@ -6,7 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { genEnv, spriteRoots, needSprites } = require('./_vcmi');
-const { declipPictures } = require('../src/biome/declip');
+const { declipPictures, townCover } = require('../src/biome/declip');
 const { blockingCells, footprintCells, FILL_TYPES } = require('../src/biome/content');
 const pics = require('../src/biome/pictures');
 
@@ -112,4 +112,20 @@ test('a crystal with no clear tile within two moves 3 or 4 tiles by a way of fre
 		assert.deepStrictEqual(counts(declipPictures(narrow.plan, W, H, 0, narrow.blocked, blockingCells, footprintCells, ROOTS)), { moved: 0, left: 1 });
 		assert.deepStrictEqual([narrow.hidden.x, narrow.hidden.y], [5, 5]);
 	} finally { delete process.env.VMAPGEN_DECLIP_WIDE; }
+});
+
+test('a pile behind the towers of a player\'s town moves clear, though the stand-in on the map is only three rows high (S731)', () => {
+	const town = entry('randomTown', 8, 9, { animation: 'AVTOWN', mask: ['VBBBV', 'BBBBB', 'BBABB'], visitableFrom: ['---', '+-+', '+++'] }), pile = entry('resource', 6, 6, CRYSTAL), away = entry('resource', 12, 3, CRYSTAL);
+	const plan = { objects: [town, pile, away], openMask: new Uint8Array(W * H).fill(1) }, r = declipPictures(plan, W, H, 0, blockedOf(plan), blockingCells, footprintCells, ROOTS);
+	assert.deepStrictEqual([r.moved, r.left], [1, 0]); const under = (x, y) => { const c = townCover(pics, 8, 9, ROOTS); let n = 0; for (const [t, rows] of pics.coverage(x, y, pics.spriteOf(CRYSTAL.animation, ROOTS))) { const u = c.get(t); if (u) for (let i = 0; i < 32; i++) n += pics.pop((rows[i] & u[i]) >>> 0); } return n; };
+	assert.ok(under(6, 6) > 200 && under(pile.x, pile.y) * 4 < under(6, 6),   // the pass's own rule: less than a quarter hidden
+		 `still behind a tower: (${pile.x},${pile.y}), ${under(pile.x, pile.y)} pixels, ${under(6, 6)} before`); assert.deepStrictEqual([away.x, away.y], [12, 3]); assert.strictEqual(plan.objects.length, 3, 'no pile vanishes');
+});
+
+test('a wagon, entered from the sides and below alone, is never moved from under a picture onto the one way through (S654; declipMonsters has the rule since a64eef54)', () => {
+	const dot = { animation: 'none', mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] }, put = visitableFrom => {
+		const openMask = new Uint8Array(W * H); for (let y = 0; y < H; y++) openMask[y * W + 4] = 1; openMask[5 * W + 5] = 1; const pile = entry('treasureChest', 5, 5, { ...CRYSTAL, visitableFrom });
+		const plan = { objects: [entry('town', 4, 0, dot), entry('mine', 4, 11, dot), entry('mine', 6, 6, CAVERN), pile], openMask }; declipPictures(plan, W, H, 0, blockedOf(plan), blockingCells, footprintCells, ROOTS); return pile; };
+	const chest = put(['+++', '+-+', '+++']), wagon = put(['---', '+-+', '+++']);
+	assert.strictEqual(chest.x, 4, 'the premise: a chest, taken from every side, goes onto the way'); assert.deepStrictEqual([wagon.x, wagon.y], [5, 5]);
 });

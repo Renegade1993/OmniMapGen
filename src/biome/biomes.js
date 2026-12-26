@@ -200,6 +200,8 @@ const BIOME_DEFAULTS = {
  * denser interior (VMAPGEN_RIM=0 still forces that for A/B work).
  */
 function rimModeOf(p) {
+	// one field (openfield.js, S728) has no walls, and its woods come after every object: the denser interior of the wall-less mode took the room first, 2,700 tiles a map of 72, and a fifth of the mines and buildings with it
+	if (p && p.openGround && p.openGround.field) return process.env.VMAPGEN_RIM !== '0';
 	return process.env.VMAPGEN_RIM !== '0'
 		&& !(p && Number.isFinite(p.borderSolidity) && p.borderSolidity < 0.5);
 }
@@ -668,6 +670,49 @@ function zonesWholeOnce(zone, W, H, seeds) {
 		moved += pc.cells.length;
 	}
 	return moved;
+}
+
+/**
+ * A zone in one piece that only the map's outermost ring of tiles holds together is two zones to a hero: no pass opens that ring (the cave's carver, joinZoneWaysIn and
+ * the rim rows leave it shut). The links of such a zone could get their doorways on the part its body never reaches: 72x72 two levels, two players, seed 610084796
+ * (2026-12-22), red's cave zone lay along two edges of the map, 698 tiles and 155 beyond the bottom row, and three of its four doorways stood out of red's reach;
+ * 659 tiles of the cave, two neutral towns and 312 objects were cut off. Each part but the one with the zone's seed (else the largest) goes to the neighbour it shares the
+ * most border with, as zonesWhole does with a fragment; the ring's tiles go with the part they touch. Mutates zone; returns the tiles moved. A map with no such zone is left as it is.
+ */
+function zonesWholeInside(zone, W, H, seeds) {
+	const N = W * H, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+	const ring = c => { const x = c % W, y = (c / W) | 0; return x < 1 || y < 1 || x >= W - 1 || y >= H - 1; };
+	const near = c => D4.map(([dx, dy]) => [c % W + dx, ((c / W) | 0) + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H).map(([x, y]) => y * W + x);
+	let total = 0;
+	for (let round = 0; round < 4; round++) {
+		const part = new Int32Array(N).fill(-1), parts = [];
+		for (let c = 0; c < N; c++) {
+			if (zone[c] < 0 || part[c] >= 0 || ring(c)) continue;
+			const id = parts.length, cells = [c];
+			part[c] = id;
+			for (let k = 0; k < cells.length; k++) for (const m of near(cells[k])) if (part[m] < 0 && !ring(m) && zone[m] === zone[c]) { part[m] = id; cells.push(m); }
+			parts.push({ z: zone[c], cells });
+		}
+		// the ring's tiles, from the parts outward: each goes with the first part of its zone that reaches it
+		const q = [];
+		for (let c = 0; c < N; c++) if (part[c] >= 0) q.push(c);
+		for (let k = 0; k < q.length; k++) for (const m of near(q[k])) if (part[m] < 0 && zone[m] === zone[q[k]]) { part[m] = part[q[k]]; parts[part[m]].cells.push(m); q.push(m); }
+		const keep = new Map();
+		parts.forEach((pt, id) => { const k = keep.get(pt.z); if (k === undefined || parts[k].cells.length < pt.cells.length) keep.set(pt.z, id); });
+		(seeds || []).forEach((s, i) => { const c = s.y * W + s.x; if (s.player && c >= 0 && c < N && zone[c] === i && part[c] >= 0) keep.set(i, part[c]); });
+		let moved = 0;
+		for (const id of parts.map((_, i) => i).filter(i => keep.get(parts[i].z) !== i).sort((a, b) => parts[a].cells.length - parts[b].cells.length)) {
+			const pt = parts[id], border = new Map();
+			for (const c of pt.cells) if (!ring(c)) for (const m of near(c)) if (!ring(m) && zone[m] >= 0 && zone[m] !== pt.z) border.set(zone[m], (border.get(zone[m]) || 0) + 1);
+			if (!border.size) continue;
+			const to = [...border].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+			for (const c of pt.cells) zone[c] = to;
+			moved += pt.cells.length;
+		}
+		total += moved;
+		if (!moved) break;
+	}
+	return total;
 }
 
 function partitionSeeded(W, H, seeds, weights, rng, params) {
@@ -1845,6 +1890,6 @@ function ensureConnected(edges, connections, seedCount, params, rng, joined = []
 
 module.exports = { startExits, farPortals, portalShare, PORTAL_FAR, openEnclosedStarts, middleBiome, BIOME_CLASS, BIOME_DEFAULTS, partitionBiomes, partitionSeeded, wobbleWaves,
 	layoutZoneSeeds, symmetricEigen, spectralCoords, fitSimilarity, assignClasses, zoneDistances, physZoneDistances,
-	biomeEdges, assignConnections, familyConnections, ensureConnected, valueNoise, zonesWhole,
+	biomeEdges, assignConnections, familyConnections, ensureConnected, valueNoise, zonesWhole, zonesWholeInside,
 	rimModeOf, rimLobeScale, bordersOff, nearestLand, massOf,
 	REF_ZONES, portalGateScale, portalScale, MAX_START_SHARE, startOfOwner };

@@ -80,16 +80,7 @@ function roadCosts(zone, W, H, water) {
 	// makes the tile beside water dear (water counts as outside every zone), but a road still ran the beach where the land is a narrow neck. A land tile one step
 	// from water costs 40 times more, two steps 6 times, three steps 2 times (measured: beach road over coast share 1.15 -> 0.34 on Jebus 108 with water and K's
 	// Headquarters options; stock engine 0.18). Maps with no water have nothing to change.
-	const pen = [40, 6, 2], dw = new Int8Array(N).fill(-1);
-	if (water) {
-		const q = [];
-		for (let c = 0; c < N; c++) if (water[c]) { dw[c] = 0; q.push(c); }
-		for (let h = 0; h < q.length; h++) {
-			const c = q[h]; if (dw[c] >= pen.length) continue;
-			const x = c % W, y = (c / W) | 0;
-			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (dw[n] < 0) { dw[n] = dw[c] + 1; q.push(n); } }
-		}
-	}
+	const shore = shoreTerm(water, W, H, [40, 6, 2]);
 	for (let c = 0; c < N; c++) {
 		const s = sums.get(zoneOf(c));
 		if (!s) continue;
@@ -97,9 +88,22 @@ function roadCosts(zone, W, H, water) {
 		const t = Math.min(1, Math.max(0, (r - 20) / 10));
 		const v = 1 + 0.7 * Math.sin(Math.PI * t);
 		cost[c] = d2[c] > 1 ? v / d2[c] : v;
-		if (dw[c] >= 1 && dw[c] <= pen.length) cost[c] *= pen[dw[c] - 1];
+		if (shore) cost[c] *= shore[c];
 	}
 	return cost;
+}
+
+/** What a tile near water costs a road, times its own cost: pen[0] on the tile beside the water, pen[1] one farther in, and so on; 1 elsewhere. Null on a map with no water (S190). */
+function shoreTerm(water, W, H, pen) {
+	if (!water) return null;
+	const N = W * H, dw = new Int8Array(N).fill(-1), q = [];
+	for (let c = 0; c < N; c++) if (water[c]) { dw[c] = 0; q.push(c); }
+	for (let h = 0; h < q.length; h++) {
+		const c = q[h]; if (dw[c] >= pen.length) continue;
+		const x = c % W, y = (c / W) | 0;
+		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (dw[n] < 0) { dw[n] = dw[c] + 1; q.push(n); } }
+	}
+	return Float64Array.from(dw, d => (d >= 1 && d <= pen.length ? pen[d - 1] : 1));
 }
 
 /**
@@ -256,7 +260,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 			+ `${(plan.roadNodes || []).length} gate/monolith node(s); nodes by zone `
 			+ [...nodes].map(([z, list]) => `${z}:${list.length}`).join(' '));
 	}
-	const costs = roadCosts(zone, W, H, plan.p && plan.p.water);
+	const costs = roadCosts(zone, W, H, l === 0 && plan.p && plan.p.water);
 	// On a spline cave the road rides the tunnels' centre lines (K, 2026-09-27: roads "build off splines early on, not
 	// to be broken up by things placed around them"): a step along a spline costs SPINE_COST of an ordinary step.
 	// VMAPGEN_ROAD_SPINE=0 ignores the splines.
@@ -277,6 +281,10 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 		for (let c = 0; c < W * H; c++) if (Number.isFinite(costs[c])) costs[c] *= Math.max(0.15, 1 - wander / 2 + wander * n(c % W, (c / W) | 0));
 	}
 	const cost = c => costs[c];
+	// a road leaves a gate straight and keeps off the town's walls (townwalls.js, S727), on a template too (S174, S748: a road half hidden behind the towers of 21 of 177 towns on Coldshadow, 17 of 80 on Golems Aplenty)
+	const walls = require('./townwalls').wallCost(towns.filter(t => (t.l || 0) === l).flatMap(t => t.gates || []), W, H);
+	// the free layout's own cost is one a tile, with no shore in it: with lakes its roads took a coast tile 1.55 times as often as any other land, the originals 0.33 (S190, back with S727's walls; the Opus Reviewer, 2026-12-24)
+	const shoreFree = plan.p && plan.p.zonePlan ? null : shoreTerm(l === 0 && plan.p && plan.p.water, W, H, [8, 3, 1.5]);
 	// each zone's open tiles, for the curves' control points (below)
 	const zoneCellsOf = new Map();
 	const zoneCells = z => {
@@ -348,7 +356,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 				const cellsK = k >= 0 ? zc.filter(c => piece.get(c) === k) : zc;
 				const innerK = inner.filter(c => k < 0 || piece.get(c) === k);
 				const t = require('./roadsplines').zoneTree({ W, H, open: inZone, openLoose: plan.p && plan.p.zonePlan ? null : c => holeCells.has(c) || (zone[c] === z && !(blocked[base + c] & OCCUPIED) && !lineCell(c)), /* never on a tile touching another zone: the leak trace found one there (s108p4chain_s11, 3-7) */ /* free layouts only: a template's map stays as it was (the Reviewer, Coldshadow seed 1) */ wallRetried, cost, zoneCells: cellsK.length ? cellsK : zc, inner: innerK.length ? innerK : (cellsK.length ? cellsK : zc),
-					town: townNode && k === townPiece ? townNode[0] : -1, ends, rng: rnd, existing: before || null, free: !(plan.p && plan.p.zonePlan), ...(plan.p && plan.p.zonePlan ? { cost } : {}), missed, edges: splineEdges, stub: Number(process.env.VMAPGEN_ROAD_STUB || 7) });
+					town: townNode && k === townPiece ? townNode[0] : -1, ends, rng: rnd, existing: before || null, free: !(plan.p && plan.p.zonePlan), ...(plan.p && plan.p.zonePlan ? { cost: c => cost(c) + walls[c] } : { cost: c => (1 + walls[c]) * (shoreFree ? shoreFree[c] : 1) }), missed, edges: splineEdges, stub: Number(process.env.VMAPGEN_ROAD_STUB || 7) });
 				if (t) for (const c of t) tree.add(c);
 			}
 			if (tree) {
@@ -742,4 +750,4 @@ function joinDoorRoads(doors, roadCells, zone, W, H, blocked, l, allow) {
 	return out;
 }
 
-module.exports = { planRoads, joinFailed, joinDoorRoads, pruneTails, pruneSpurFrom, roadCosts, cheapestPath };
+module.exports = { shoreTerm, planRoads, joinFailed, joinDoorRoads, pruneTails, pruneSpurFrom, roadCosts, cheapestPath };

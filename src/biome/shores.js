@@ -40,4 +40,26 @@ function openLandings({ W, H, objects, ground, water, C, held = () => false }) {
 	return out;
 }
 
-module.exports = { openLandings };
+/**
+ * The landing places a late pass that lays scenery keeps free: one tile for every piece of ground and every piece of sea a boat lands from, the ground taken once with its stacks beaten and once walked without a fight. A pass
+ * that keeps the ground joined and these tiles free leaves every shore that can be landed on so (the Reviewer, 2026-12-25, F1: towns' woods and an open field's clumps asked only whether the ground still joined).
+ *   lastLandings({ W, H, objects, ground, water, C }) -> Set of tiles
+ */
+function lastLandings({ W, H, objects, ground, water, C }) {
+	const N = W * H, ways = heroWays({ W, H, objects, ground, water, C }), on = new Uint8Array(N), ring = new Uint8Array(N), out = new Set();
+	const beside = c => D8.map(([dx, dy]) => [c % W + dx, ((c / W) | 0) + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H).map(([x, y]) => y * W + x);
+	for (const o of objects) {
+		if (!o.template || !o.template.mask) continue;
+		const own = C.visitableCells(o.template, o.x, o.y); for (const [x, y] of C.blockingCells(o.template, o.x, o.y).concat(own)) if (x >= 0 && y >= 0 && x < W && y < H) on[y * W + x] = 1;
+		if (/^(monster|randomMonster)/.test(o.type)) for (const [x, y] of own.length ? own : [[o.x, o.y]]) { ring[y * W + x] = 1; for (const c of beside(y * W + x)) ring[c] = 1; }
+	}
+	const pieces = ok => { const of = new Int32Array(N).fill(-1); let n = 0; for (let s = 0; s < N; s++) { if (of[s] >= 0 || !ok(s)) continue; const q = [s]; of[s] = n; for (let h = 0; h < q.length; h++) for (const c of beside(q[h])) if (of[c] < 0 && ok(c)) { of[c] = n; q.push(c); } n++; } return of; };
+	const sea = pieces(c => water(c) && !ground(c) && ways.sails(c));
+	for (const land of [pieces(c => ways.goes(c)), pieces(c => ways.goes(c) && !ring[c])]) {
+		const at = new Map(); for (let c = 0; c < N; c++) if (land[c] >= 0 && !on[c]) for (const k of new Set(beside(c).map(n => sea[n]).filter(k => k >= 0))) { const key = land[c] + ',' + k; if (!at.has(key)) at.set(key, []); at.get(key).push(c); }
+		for (const list of at.values()) if (!list.some(c => out.has(c))) out.add(list[list.length >> 1]);
+	}
+	return out;
+}
+
+module.exports = { openLandings, lastLandings };

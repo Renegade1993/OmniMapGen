@@ -23,13 +23,16 @@ function* combinations(items, k, start = 0, chosen = []) {
  * positions: Map zone id -> {x, y} for the start zones to choose from, owners: Map zone id -> its owner number.
  * Returns the chosen zone ids (n of them, by owner) or null when there is nothing to choose.
  */
-function pickSpread(positions, owners, n) {
+function pickSpread(positions, owners, n, levelOf = null) {
 	const ids = [...positions.keys()].sort((a, b) => owners.get(a) - owners.get(b));
 	if (ids.length <= n) return null;
 	let best = null;
 	for (const set of combinations(ids, n)) {
 		let min = Infinity, sum = 0, k = 0;
 		for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) {
+			// S684 (K, 2026-12-03: Coldshadow's starts may land on either level; M69 stays "as far apart as possible", scored on each level): with levelOf (zone id -> level) a pair on
+			// different levels is no pair, two starts on one level are scored by their distance. Without it every start is on the surface and all pairs count, as before.
+			if (levelOf && levelOf.get(set[i]) !== levelOf.get(set[j])) continue;
 			const a = positions.get(set[i]), b = positions.get(set[j]);
 			const d = Math.hypot(a.x - b.x, a.y - b.y);
 			min = Math.min(min, d); sum += d; k++;

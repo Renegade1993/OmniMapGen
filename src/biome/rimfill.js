@@ -347,26 +347,42 @@ function fillRimRows(plan, W, H, l, blocked, rng, objectEntry, isScenery) {
 	shuffle(cand, rng);
 	cand.sort((a, b) => cd[b] - cd[a]);
 	let total = 0;
+	const layAt = c => {
+		if (blocked[base + c] & OCCUPIED) return false;
+		if (rowsOf[c].some(i => have[i] >= target[i])) { why.full++; return false; }
+		if ((owners.get(c) || []).some(i => open[i] < 2)) { why.approach++; return false; }
+		const piece = pieceAt(c);
+		if (!piece) return false;
+		for (const k of piece.cells) {
+			blocked[base + k] |= OCCUPIED;
+			scen[k] = 1;
+			for (const i of owners.get(k) || []) open[i]--;
+			for (const i of rowsOf[k]) have[i]++;
+		}
+		// a mod's piece keeps its own subtype (the engine refuses "spruces::object")
+		plan.objects.push(objectEntry(piece.type, piece.ax, piece.ay, l, piece.tpl, piece.subtype || 'object'));
+		total += piece.cells.length;
+		return true;
+	};
+	// Round the buildings first (S727, rule 5; lean.js): on the originals two thirds of the tiles round a building are scenery, ours had under half with as much scenery on the map. Each building of the free layout draws
+	// how far it leans, and what the rows are still short of goes behind those that fall short of it. The rows' shares stay as they are: the same amount, in another place.
+	if (!plan.zoneMeta) {
+		const LEAN = require('./lean'), short = [];
+		for (const o of plan.objects) {
+			const kind = (o.l || 0) === l && o.template && o.template.mask && LEAN.kindOf(o.type);
+			if (!kind || !visitableCells(o.template, o.x, o.y).length) continue;
+			const ring = LEAN.ringOf(o.template, { blockingCells, visitableCells, allowedDirs }), lean = () => LEAN.leanAt(ring, o.x, o.y, W, H, c => !!scen[c]), want = LEAN.drawLean(kind, rng);
+			if (lean() < want) short.push({ lean, want, cells: ring.map(([dx, dy]) => [o.x + dx, o.y + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H).map(([x, y]) => y * W + x).filter(c => rowsOf[c] && !keep[c]) });
+		}
+		shuffle(short, rng);
+		for (const b of short) for (const c of shuffle(b.cells, rng)) { if (b.lean() >= b.want) break; layAt(c); }
+	}
 	// the engine repeats until nothing changes: a cell refused because its
 	// neighbour was still open can qualify once that neighbour fills
 	for (let sweep = 0; sweep < 8; sweep++) {
 		let placed = 0;
 		for (const c of cand) {
-			if (blocked[base + c] & OCCUPIED) continue;
-			if (rowsOf[c].some(i => have[i] >= target[i])) { why.full++; continue; }
-			if ((owners.get(c) || []).some(i => open[i] < 2)) { why.approach++; continue; }
-			const piece = pieceAt(c);
-			if (!piece) continue;
-			for (const k of piece.cells) {
-				blocked[base + k] |= OCCUPIED;
-				scen[k] = 1;
-				for (const i of owners.get(k) || []) open[i]--;
-				for (const i of rowsOf[k]) have[i]++;
-			}
-			// a mod's piece keeps its own subtype (the engine refuses "spruces::object")
-			plan.objects.push(objectEntry(piece.type, piece.ax, piece.ay, l, piece.tpl, piece.subtype || 'object'));
-			placed++;
-			total += piece.cells.length;
+			if (layAt(c)) placed++;
 		}
 		if (!placed) break;
 	}

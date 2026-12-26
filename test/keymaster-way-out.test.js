@@ -51,3 +51,15 @@ test('with a way of its own to the middle the same start keeps the area beside i
 	const tent = m.objects.find(o => o.type === 'keymasterTent');
 	assert.strictEqual(m.plans[0].zone[tent.y * W + tent.x], 3);
 });
+
+test('the tent never takes the last way in to a building', () => {
+	// two places for the tent, every other tile a road: at (30,20) its body lies on the one tile the bank at (31,19) is entered from
+	const free = (x, y) => (x >= 28 && x <= 30 && y >= 19 && y <= 21) || (x >= 36 && x <= 38 && y >= 30 && y <= 32), spots = new Set();
+	for (let seed = 1; seed <= 20; seed++) {
+		const m = map(true); let s = seed * 7919; m.rng = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
+		for (let c = 0; c < W * H; c++) if (!free(c % W, (c / W) | 0)) m.plans[0].roadCells.add(c);
+		m.objects.push({ l: 0, x: 31, y: 19, type: 'creatureBank', subtype: 'object', template: { animation: 'b', mask: ['A'], visitableFrom: ['---', '---', '+++'] } }, ...[[31, 20], [32, 20]].map(([x, y]) => ({ l: 0, x, y, type: 'rock', subtype: 'object', template: { animation: 'r', mask: ['B'] } })));
+		addKeymasterPockets(m); const t = m.objects.find(o => o.type === 'keymasterTent'); assert.ok(t, `seed ${seed}: the area is made`); spots.add(t.x + ',' + t.y);
+	}
+	assert.deepStrictEqual([...spots], ['38,31']);
+});

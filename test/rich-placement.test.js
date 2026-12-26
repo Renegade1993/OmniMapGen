@@ -43,6 +43,25 @@ test('Rich zones Between: treasure zones sit more evenly between their two neare
 	assert.ok(between + 2 < far, `mean |d2 - d1|: Between ${between.toFixed(1)}, Far ${far.toFixed(1)}`);
 });
 
+test('Classic\'s Open Country (S676 step 4): the treasure zones are drawn among all, so on eight start maps the middle one is no treasure zone on many', () => {
+	const w = 72, st = [[12, 10], [36, 9], [61, 11], [62, 36], [60, 61], [36, 62], [11, 60], [10, 35]].map(([x, y]) => ({ x, y })), N = 40;
+	const middleRich = open => {
+		let n = 0;
+		for (let s = 1; s <= N; s++) {
+			const { zone, seeds } = partitionBiomes(w, w, st, 12, xorshift(s * 7919), {}, null, 0.55 * w * w / 8);
+			const p = { highLootRatio: 0.25, townRatio: 0, lowLootRatio: 0.25, richPlacement: 0, openRich: open };
+			const rk = richKeys(p, zone, w, w, st, seeds.map((_, i) => i), null, s), cl = assignClasses(seeds, p, xorshift(s), physZoneDistances(zone, w, w, st), rk.key);
+			let mid = -1, bd = Infinity;
+			for (let c = 0; c < w * w; c++) if (zone[c] >= 8) { const d = (c % w - w / 2) ** 2 + (((c / w) | 0) - w / 2) ** 2; if (d < bd) { bd = d; mid = zone[c]; } }
+			assert.strictEqual(cl.filter(c => c === BIOME_CLASS.HIGH_LOOT).length, 1, `seed ${s}: as many treasure zones as the setting asks for`);
+			if (cl[mid] === BIOME_CLASS.HIGH_LOOT) n++;
+		}
+		return n;
+	};
+	const far = middleRich(false), drawn = middleRich(true);
+	assert.ok(drawn >= 4 && drawn <= 0.5 * N && drawn + 10 < far, `the middle a treasure zone on ${drawn} of ${N}, with the farthest zone rule on ${far}`);
+});
+
 test('Rich zones Far draws exactly the old classes (no key)', () => {
 	const { zone, seeds } = partitionBiomes(W, H, starts, 16, xorshift(11), {}, null, 1152);
 	const p = { highLootRatio: 0.25, townRatio: 0.1, lowLootRatio: 0.25, richPlacement: 0 };

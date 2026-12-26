@@ -205,7 +205,7 @@ const KNOBS = [
 
 	// ---- scenery
 	{ key: 'decorDensity', page: 'scenery', label: 'Scenery',
-		help: 'How much scenery (mountains, trees, rocks) fills the inside of biomes: 1x is the usual amount, 0 none. The walls between biomes follow Border solidity.',
+		help: 'How much scenery (mountains, trees, rocks) fills the inside of biomes: 1x is the usual amount. At 0 only the rocks that close the way past a guard stay. The walls between biomes follow Border solidity.',
 		min: 0, max: 2, step: 0.1, unit: 'x' },
 	{ key: 'rivers', page: 'scenery', label: 'Rivers', cli: 'rivers',
 		help: 'Whether rivers run across the land of the map. Off draws none; On draws them in the amount River amount sets.',
@@ -239,11 +239,9 @@ const KNOBS = [
 	{ key: 'roadCobblestone', page: 'map', stock: true, label: 'Cobblestone road',
 		help: 'Allows cobblestone roads. Roads take the best type allowed, cobblestone first, as in the game\'s own generator; with none allowed there are no roads.',
 		min: 0, max: 1, step: 1, stops: [[0, 'Off'], [1, 'On']], default: 1 },
-	// None by default: the default amount is 0%, and Normal beside it read as
-	// water on a map that had none (DMB Dev, 2026-09-27)
 	{ key: 'waterContent', page: 'map', stock: true, label: 'Water content',
-		help: 'None makes a dry map. Normal lays the water as this page sets it, Islands as islands; with Amount of water at 0%, either one uses 20% water. Random rolls one of the three.',
-		min: -1, max: 2, step: 1, stops: [[0, 'None'], [1, 'Normal'], [2, 'Islands'], [-1, 'Random']], default: 0 },
+		help: 'None makes a dry map. Normal lays the water as this page sets it, Islands as islands; with Amount of water at 0%, either one uses 20% water. Random rolls one of the three. Template places the water as the template does.',
+		min: -1, max: 3, step: 1, stops: [[0, 'None'], [1, 'Normal'], [2, 'Islands'], [-1, 'Random'], [3, 'Template']], default: 3 },   // rests on Template (K, S385, S387); a lobby without the button sends nothing, which is dry
 
 	// ---- water
 	{ key: 'waterCoverage', page: 'water', label: 'Amount of water',

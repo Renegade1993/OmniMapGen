@@ -102,7 +102,7 @@
 					"roadDirt": 1,
 					"roadGravel": 1,
 					"roadCobblestone": 1,
-					"waterContent": 0,
+					"waterContent": 3,
 					"waterCoverage": 0,
 					"waterShape": 8,
 					"waterAccess": 2,
@@ -112,6 +112,7 @@
 				"templateChoices": {
 					"guardPortals": 2,
 					"undergroundStarts": 4,
+					"waterContent": 3,
 					"waterShape": 8,
 					"obelisks": 0
 				},
@@ -2821,7 +2822,7 @@
 					"roadDirt": 1,
 					"roadGravel": 1,
 					"roadCobblestone": 1,
-					"waterContent": 0,
+					"waterContent": 3,
 					"waterCoverage": 0,
 					"waterShape": 8,
 					"islandShape": 1,
@@ -2834,6 +2835,7 @@
 				"templateChoices": {
 					"guardPortals": 2,
 					"undergroundStarts": 4,
+					"waterContent": 3,
 					"waterShape": 8,
 					"obelisks": 0
 				},
@@ -5642,7 +5644,7 @@
 					"roadDirt": 1,
 					"roadGravel": 1,
 					"roadCobblestone": 1,
-					"waterContent": 0,
+					"waterContent": 3,
 					"waterCoverage": 0,
 					"waterShape": 8,
 					"islandShape": 1,
@@ -5655,6 +5657,7 @@
 				"templateChoices": {
 					"guardPortals": 2,
 					"undergroundStarts": 4,
+					"waterContent": 3,
 					"waterShape": 8,
 					"obelisks": 0
 				},

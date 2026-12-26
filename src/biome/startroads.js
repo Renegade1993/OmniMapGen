@@ -12,6 +12,7 @@
  * and still has no road after this is an error: the map is not written (VMAPGEN_START_ROAD_FAIL=0 only logs).
  */
 'use strict';
+const { stackTile } = require('./content');
 
 const { route, addElbows, DIRS8 } = require('./roadnet');
 
@@ -62,6 +63,42 @@ function touched(R, st, W, H) {
 }
 
 /**
+ * Which scenery may go for a road: a piece that keeps two grounds apart stays. Two grounds are apart where a hero walks from one to the other only through a fight (every stack's ring shut): scenery beside a doorway's
+ * guard, taken for the road, let a hero walk past the guard (Coldshadow 144 sea seed 6, 123,45; the first form, 2026-12-22). A ground under 12 tiles with nothing in it is no ground of its own. Returns joins(pieces): do they, gone together, join two.
+ * pastGuard: only grounds a hero comes to from one another by a fight count. Two that no way at all joins have no guard to walk past, and a start walled in by scenery alone has to be let out.
+ */
+function groundRule({ W, H, d, solid, decor, ring, goods, decorOf, pastGuard = false }) {
+	const N = W * H;
+	const of = new Int32Array(N).fill(-1), big = [];
+	for (let s = 0; s < N; s++) {
+		if (of[s] >= 0 || solid[s] || decor[s] || ring[s]) continue;
+		const q = [s], id = big.length; let rich = false; of[s] = id;
+		for (let h = 0; h < q.length; h++) { const x = q[h] % W, y = (q[h] / W) | 0; if (goods[q[h]]) rich = true; for (const [dx, dy] of D8) { const u = x + dx, v = y + dy, n = v * W + u; if (u >= 0 && v >= 0 && u < W && v < H && of[n] < 0 && !solid[n] && !decor[n] && !ring[n]) { of[n] = id; q.push(n); } } }
+		big.push(rich || q.length >= 12);
+	}
+	// by a fight: the pieces of ground with every stack beaten
+	const wide = pastGuard ? new Int32Array(N).fill(-1) : null;
+	if (wide) for (let s = 0, id = 0; s < N; s++) {
+		if (wide[s] >= 0 || solid[s] || decor[s]) continue;
+		const q = [s]; wide[s] = id;
+		for (let h = 0; h < q.length; h++) { const x = q[h] % W, y = (q[h] / W) | 0; for (const [dx, dy] of D8) { const u = x + dx, v = y + dy, n = v * W + u; if (u >= 0 && v >= 0 && u < W && v < H && wide[n] < 0 && !solid[n] && !decor[n]) { wide[n] = id; q.push(n); } } }
+		id++;
+	}
+	const at = new Map(); if (wide) for (let c = 0; c < N; c++) if (of[c] >= 0 && !at.has(of[c])) at.set(of[c], wide[c]);
+	return pieces => {
+		const gone = new Set(pieces), open = new Set(), seen = new Set();
+		for (const o of gone) for (const [x, y] of d.blockingCells(o.template, o.x, o.y)) { const c = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && !solid[c] && !ring[c] && (decorOf.get(c) || []).every(k => gone.has(k))) open.add(c); }
+		for (const s of open) {
+			if (seen.has(s)) continue;
+			const q = [s], met = new Set(); seen.add(s);
+			for (let h = 0; h < q.length; h++) for (const [dx, dy] of D8) { const x = q[h] % W + dx, y = ((q[h] / W) | 0) + dy, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || seen.has(n)) continue; if (of[n] >= 0 && big[of[n]]) { met.add(of[n]); continue; } if (open.has(n) || of[n] >= 0) { seen.add(n); q.push(n); } }
+			if (met.size > 1 && (!wide || new Set([...met].map(k => at.get(k))).size < met.size)) return true;
+		}
+		return false;
+	};
+}
+
+/**
  * Check and repair. d: { blockingCells, visitableCells, isDecor, clearScenery, blocked (the plan's blocked array) } .
  * Returns { starts, pieces, joined, tiles, cleared, noWalk: [colour], left: [colour], network }.
  */
@@ -77,17 +114,19 @@ function joinStartRoads(plan, W, H, l, d) {
 	const water = l === 0 && plan.p && plan.p.water, om = plan.openMask;   // water lies on the surface only
 	// ground the road may not use at all (a building, a mine, a town, a gate: anything that is not scenery, a pickup or a stack) and
 	// scenery that may go for it
-	const hard = new Uint8Array(N), decor = new Uint8Array(N), decorOf = new Map();
+	const hard = new Uint8Array(N), decor = new Uint8Array(N), decorOf = new Map(), goods = new Uint8Array(N);   // goods: the tiles something stands on or is entered from (groundRule)
 	for (let c = 0; c < N; c++) if ((water && water[c]) || (om && !om[c])) hard[c] = 1;
 	for (const o of plan.objects || []) {
 		if ((o.l || 0) !== l || !o.template || !o.template.mask) continue;
-		if (/^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|spellScroll|pandoraBox|randomMonster|monster)/.test(o.type)) continue;
+		if (/^(randomMonster|monster)/.test(o.type)) continue;
+		if (/^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|spellScroll|pandoraBox)/.test(o.type)) { for (const [x, y] of d.blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < W && y < H) goods[y * W + x] = 1; continue; }
 		const cells = d.blockingCells(o.template, o.x, o.y).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H);
 		const scen = d.isDecor && d.isDecor(o) && !d.visitableCells(o.template, o.x, o.y).length;
 		for (const [x, y] of cells) {
 			if (scen) { decor[y * W + x] = 1; if (!decorOf.has(y * W + x)) decorOf.set(y * W + x, []); decorOf.get(y * W + x).push(o); }
 			else hard[y * W + x] = 1;
 		}
+		if (!scen) for (const [x, y] of d.visitableCells(o.template, o.x, o.y)) for (const [dx, dy] of D8) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) goods[v * W + u] = 1; }
 	}
 	// route() reads (blocked[l * N + c] & 1) as occupied: a level-offset array of this pass's own
 	// S647 (Opus Map Vision on Headquarters 144x144 four players: 2 passages a map between zones the template does not link, stock 0; 31 of 34 carry a road): the
@@ -132,7 +171,7 @@ function joinStartRoads(plan, W, H, l, d) {
 	const ringOf = new Uint8Array(N);
 	for (const o of plan.objects || []) {
 		if ((o.l || 0) !== l || !/^(monster|randomMonster)/.test(o.type)) continue;
-		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = o.x + dx, v = o.y + dy; if (u >= 0 && v >= 0 && u < W && v < H) ringOf[v * W + u] = 1; }
+		const [mx, my] = stackTile(o); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = mx + dx, v = my + dy; if (u >= 0 && v >= 0 && u < W && v < H) ringOf[v * W + u] = 1; }
 	}
 	const portals = [];
 	for (const o of plan.objects || []) {
@@ -145,7 +184,7 @@ function joinStartRoads(plan, W, H, l, d) {
 	// The way to a portal end may now pass the ring of a stack within two tiles of the end (its guard: a hero fights it there). Always on.
 	const nearPortal = new Uint8Array(N);
 	const monAt = new Set();   // a stack standing ON a portal's visiting tile still shuts it (K, S294)
-	for (const o of plan.objects || []) if ((o.l || 0) === l && /^(monster|randomMonster)/.test(o.type)) monAt.add(o.y * W + o.x);
+	for (const o of plan.objects || []) if ((o.l || 0) === l && /^(monster|randomMonster)/.test(o.type)) { const [mx, my] = stackTile(o); monAt.add(my * W + mx); }
 	for (const p of portals) { const px = p % W, py = (p / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = px + dx, v = py + dy; if (u >= 0 && v >= 0 && u < W && v < H) nearPortal[v * W + u] = 1; } }
 	const portalOut = t => {
 		if (!portals.length || process.env.VMAPGEN_START_PORTAL_OUT === '0') return false;
@@ -170,7 +209,26 @@ function joinStartRoads(plan, W, H, l, d) {
 	};
 	out.portal = [];
 	for (const t of towns) if (portalOut(t)) out.portal.push(colour(t));
+	// S277-GUARD (2026-12-22): this pass took scenery beside a guard for its road, and a hero walked past him: on published 0.3.38 (5SB0b, five players, seed 1) three of five starts met without a fight.
+	// Scenery that keeps two grounds apart stays (groundRule), as in joinLinkRoads: the road looks for another way, under a doorway's guard if need be, which stops no road. A start with no such way
+	// goes without, and is named (out.guarded)
+	let rule = null, told = new Map();
+	const stays = new Set(), shut = c => (decorOf.get(c) || []).some(o => { if (!told.has(o)) told.set(o, rule([o])); return stays.has(o) || told.get(o); });
 	const search = (seeds, goal, fr, frD) => {
+		if (!rule) { rule = groundRule({ W, H, d, solid: hard, decor, ring: ringOf, goods, decorOf, pastGuard: true }); told = new Map(); }
+		const open = route(seeds, goal, W, H, fr, l, R, D4);
+		if (open) return { path: open, withScenery: false };
+		for (let turn = 0; turn < 12; turn++) {
+			const b = frD.slice(); for (let c = 0; c < N; c++) if (decor[c] && !b[l * N + c] && !R.has(c) && shut(c)) b[l * N + c] = 1;
+			const r = any(seeds, goal, fr, b), taken = r.path ? [...new Set(r.path.filter(c => !R.has(c)).flatMap(c => decorOf.get(c) || []))] : [];
+			if (!r.path) r.guarded = !!any(seeds, goal, fr, frD).path;
+			if (!taken.length || !rule(taken)) return r;
+			for (const o of taken) stays.add(o);   // several pieces that open a way past a guard only together all stay
+		}
+		return { path: null, withScenery: false, guarded: true };
+	};
+	out.guarded = [];   // starts whose only way for a road opens a way past a guard: none is laid
+	const any = (seeds, goal, fr, frD) => {
 		let path = route(seeds, goal, W, H, fr, l, R, D4);
 		let withScenery = false;
 		if (!path) { path = route(seeds, goal, W, H, frD, l, R, D4); withScenery = !!path; }
@@ -197,6 +255,7 @@ function joinStartRoads(plan, W, H, l, d) {
 				const gone = new Set(decorOf.get(c) || []);
 				if (gone.size && d.clearScenery) {
 					d.clearScenery(plan, l, W, H, d.blocked, { gone });
+					rule = null;   // the grounds are others now
 					out.cleared += gone.size;
 					for (const [k, v] of [...decorOf]) {
 						const keep = v.filter(o => !gone.has(o));
@@ -241,16 +300,16 @@ function joinStartRoads(plan, W, H, l, d) {
 			// the grid with the other starts' zones shut
 			const keepOff = b => { for (let c = 0; c < N; c++) if (others.has(zl[c])) b[l * N + c] = 1; return b; };
 			const goal = goals(fronts, leads);
-			let path = line ? search(seeds, goal, keepOff(mk(false, true)), keepOff(mk(true, true))).path : null, f = fronts;
+			let path = line ? search(seeds, goal, keepOff(mk(false, true)), keepOff(mk(true, true))).path : null, f = fronts, guarded = false;
 			if (!path) ({ path } = search(seeds, goal, keepOff(mk(false)), keepOff(mk(true))));
 			if (!path) {
 				out.roadOutFallback.push(colour(t));
 				if ([...own].some(k => leadsAny(P.list[k]))) continue;   // its road leads into another start's zone, and nothing better can be laid
 				const any = goals(anyFront, leadsAny); f = anyFront;
 				path = line ? search(seeds, any, mk(false, true), mk(true, true)).path : null;
-				if (!path) ({ path } = search(seeds, any, mk(false), mk(true)));
+				if (!path) ({ path, guarded } = search(seeds, any, mk(false), mk(true)));
 			}
-			if (!path) { out.noRoadOut.push(colour(t)); continue; }
+			if (!path) { out.noRoadOut.push(colour(t)); if (guarded) out.guarded.push(colour(t)); continue; }
 			lay(path);
 			const end = path[path.length - 1];
 			if (f.has(end)) { const q = f.get(end); if (!R.has(q)) { R.add(q); out.tiles++; } if (portalAt.has(q)) out.portals.push(portalAt.get(q)); }
@@ -283,10 +342,11 @@ function joinStartRoads(plan, W, H, l, d) {
 			const seeds = seedsOf(t, src);
 			const find = (fr, frD) => search(seeds, goal, fr, frD);
 			// first a way that keeps off every zone line with an unlinked zone, then the old way when none exists (a start is never left without its road for it)
-			let { path, withScenery } = line ? find(freeS, freeDecorS) : { path: null, withScenery: false };
+			let guarded = false, { path, withScenery } = line ? find(freeS, freeDecorS) : { path: null, withScenery: false };
 			const strict = !!path;
-			if (!path) ({ path, withScenery } = find(free, freeDecor));
+			if (!path) ({ path, withScenery, guarded } = find(free, freeDecor));
 			if (!path) {
+				if (guarded) out.guarded.push(colour(t));
 				if (walkTo(src, goal)) out.left.push(colour(t)); else out.noWalk.push(colour(t));
 				continue;
 			}
@@ -320,7 +380,7 @@ function joinLinkRoads(plan, W, H, l, d) {
 	for (let c = 0; c < N; c++) if ((water && water[c]) || (om && !om[c])) hard[c] = solid[c] = 1;
 	for (const o of plan.objects || []) {
 		if ((o.l || 0) !== l || !o.template || !o.template.mask) continue;
-		if (/^(randomMonster|monster)/.test(o.type)) { for (const [dx, dy] of [[0, 0], ...D8]) { const x = o.x + dx, y = o.y + dy; if (x >= 0 && y >= 0 && x < W && y < H) ring[y * W + x] = 1; } continue; }
+		if (/^(randomMonster|monster)/.test(o.type)) { const [mx, my] = stackTile(o); for (const [dx, dy] of [[0, 0], ...D8]) { const x = mx + dx, y = my + dy; if (x >= 0 && y >= 0 && x < W && y < H) ring[y * W + x] = 1; } continue; }
 		if (/^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|spellScroll|pandoraBox)/.test(o.type)) { for (const [x, y] of d.blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < W && y < H) loot[y * W + x] = goods[y * W + x] = 1; continue; }
 		const cells = d.blockingCells(o.template, o.x, o.y).filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H);
 		const scen = d.isDecor && d.isDecor(o) && !d.visitableCells(o.template, o.x, o.y).length;
@@ -333,30 +393,7 @@ function joinLinkRoads(plan, W, H, l, d) {
 		if (/^(monolith|subterraneanGate)/.test(o.type)) o.template.mask.forEach((r, i) => [...r].forEach((k, j) => { const x = o.x - (r.length - 1 - j), y = o.y - (o.template.mask.length - 1 - i), c = y * W + x; if (k !== '0' && x >= 0 && y >= 0 && x < W && y < H && !R.has(c)) hard[c] = 1; }));
 	}
 	const MAX = 400;
-	/**
-	 * Which scenery may go for a road: a piece that keeps two grounds apart stays. Two grounds are apart where a hero walks from one to the other only through a fight (every stack's ring shut): scenery beside a doorway's
-	 * guard, taken for the road, let a hero walk past the guard (Coldshadow 144 sea seed 6, 123,45; the first form, 2026-12-22). A ground under 12 tiles with nothing in it is no ground of its own. Returns joins(pieces): do they, gone together, join two.
-	 */
-	const grounds = () => {
-		const of = new Int32Array(N).fill(-1), big = [];
-		for (let s = 0; s < N; s++) {
-			if (of[s] >= 0 || solid[s] || decor[s] || ring[s]) continue;
-			const q = [s], id = big.length; let rich = false; of[s] = id;
-			for (let h = 0; h < q.length; h++) { const x = q[h] % W, y = (q[h] / W) | 0; if (goods[q[h]]) rich = true; for (const [dx, dy] of D8) { const u = x + dx, v = y + dy, n = v * W + u; if (u >= 0 && v >= 0 && u < W && v < H && of[n] < 0 && !solid[n] && !decor[n] && !ring[n]) { of[n] = id; q.push(n); } } }
-			big.push(rich || q.length >= 12);
-		}
-		return pieces => {
-			const gone = new Set(pieces), open = new Set(), seen = new Set();
-			for (const o of gone) for (const [x, y] of d.blockingCells(o.template, o.x, o.y)) { const c = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && !solid[c] && !ring[c] && (decorOf.get(c) || []).every(k => gone.has(k))) open.add(c); }
-			for (const s of open) {
-				if (seen.has(s)) continue;
-				const q = [s], met = new Set(); seen.add(s);
-				for (let h = 0; h < q.length; h++) for (const [dx, dy] of D8) { const x = q[h] % W + dx, y = ((q[h] / W) | 0) + dy, n = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || seen.has(n)) continue; if (of[n] >= 0 && big[of[n]]) { met.add(of[n]); continue; } if (open.has(n) || of[n] >= 0) { seen.add(n); q.push(n); } }
-				if (met.size > 1) return true;
-			}
-			return false;
-		};
-	};
+	const grounds = () => groundRule({ W, H, d, solid, decor, ring, goods, decorOf });
 	for (const [a, b] of d.links) {
 		out.pairs++;
 		const P = roadPieces(R, W, H);
@@ -444,8 +481,7 @@ function joinTownNets(plans, l, W, H, d) {
 	const pl = plans[l], out = { before: 0, after: 0, joined: 0, tiles: 0, cleared: 0, leftWhy: [] };
 	// a player who sets fewer passages with road keeps them away: below the template's own weight (every template's is the default) templateConnections takes roads off links, and this pass laid them again (Coldshadow 108 seed 1 at
 	// 0.02: 875 road tiles without it, 1,069 with it; road-share.test.js). The value asked is the settled one, plan.p, after "Template" and "Random", by templateConnections' own sum (plan.js)
-	const { BIOME_DEFAULTS: B0 } = require('./biomes'), q = pl.p || {}, share = q.openPathRoad / (q.openPathNoRoad + q.openPathRoad || 1);
-	if (share < B0.openPathRoad / (B0.openPathNoRoad + B0.openPathRoad)) return out;
+	if (fewerRoads(pl.p)) return out;
 	let now = townNets(plans, W, H, d);
 	out.before = out.after = now.nets;
 	if (now.nets <= 1 || !pl.zone || !pl.roadCells) return out;
@@ -489,4 +525,15 @@ function joinTownNets(plans, l, W, H, d) {
 	return out;
 }
 
-module.exports = { joinStartRoads, joinLinkRoads, joinTownNets, townNets, roadPieces, startTowns };
+/** Whether the player asks for fewer passages with road than the default: templateConnections' own sum (plan.js), on the settled value. The lobby's slider goes in steps of 0.05 and the default is 0.26: its first notch towards more road gives 0.25, so a weight less than half a notch from the default is the default (S754, 2026-12-26). */
+function fewerRoads(p) {
+	const { BIOME_DEFAULTS: B0 } = require('./biomes'), q = p || {}, road = Math.abs(q.openPathRoad - B0.openPathRoad) < 0.025 ? B0.openPathRoad : q.openPathRoad;
+	return road / (q.openPathNoRoad + road || 1) < B0.openPathRoad / (B0.openPathNoRoad + B0.openPathRoad);
+}
+/** The linked pairs of a level's lands whose roads joinLinkRoads makes one, [[a, b], ...]: every opening but a portal; where the player asks for fewer passages with road, not one that has none, or the pass laid again what the setting had taken away (Coldshadow 108, S754, 2026-12-26). */
+function linkPairs(openings, p) {
+	const few = fewerRoads(p), k = new Set((openings || []).filter(o => o.kind !== 'portal' && !(few && o.kind === 'openNoRoad')).map(o => Math.min(o.a, o.b) * 100000 + Math.max(o.a, o.b)));
+	return [...k].map(c => [Math.floor(c / 100000), c % 100000]);
+}
+
+module.exports = { linkPairs, joinStartRoads, joinLinkRoads, joinTownNets, townNets, roadPieces, startTowns };

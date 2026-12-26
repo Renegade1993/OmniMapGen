@@ -113,7 +113,7 @@ test('--classic: the stock background, the rows inside its bands, every text the
 	assert.strictEqual(under[0].setting, 'persistent:mapGen/map/underground', 'the two-level toggle heads its page');
 	assert.strictEqual(under[0].type, 'toggleButton', 'a toggle, as stock');
 	const water = pageItems('water').filter(i => i.setting);
-	assert.deepStrictEqual(water[0].values, [0, 1, 2, -1], 'water content heads its page: none, normal, islands, Random');
+	assert.deepStrictEqual(water[0].values, [3, 0, 1, 2, -1], 'water content heads its page: Template (S387), none, normal, islands, Random');
 	for (const r of ['roadDirt', 'roadGravel', 'roadCobblestone'])
 		assert.strictEqual(pageItems('borders').find(i => i.setting === `persistent:mapGen/params/${r}`).type, 'toggleButton', `${r}: its own toggle, as stock`);
 });
@@ -228,7 +228,8 @@ test('the layout carries a reset block: open layout, random size, Random on ever
 	assert.strictEqual(tab.reset.map.template, '', 'no template: the open layout');
 	assert.strictEqual(tab.reset.map.size, -1, 'a random size');
 	assert.strictEqual(tab.reset.map.humans, -1);
-	assert.strictEqual(tab.reset.params.waterContent, 0, 'None, as a fresh settings file (K, 2026-10-06: Reset equals a fresh start)');
+	assert.strictEqual(tab.reset.params.waterContent, 3, 'Template, as a fresh settings file (K, S387; 2026-10-06: Reset equals a fresh start)');
+	assert.strictEqual(tab.defaults.params.waterContent, 3, 'the word DMB looks for: the lobby stores and sends Template at rest');
 	assert.strictEqual(tab.reset.params.compOnly, -1);
 	assert.strictEqual(tab.reset.params.undergroundStarts, 4, 'Template preference (K, 2026-10-05: default player spawns to template, Reset too)');
 	assert.strictEqual(tab.defaults.params.undergroundStarts, 4);

@@ -72,3 +72,33 @@ test('where one stack cannot hold every step, two stand with a tile between them
 	for (const a of s) for (const b of s) if (a !== b) assert.ok(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) > 1, `(${a.x},${a.y}) beside (${b.x},${b.y})`);
 	assert.ok(!crosses(plan.objects.concat(s), plan.zone));
 });
+
+// The lists as the generator hands them over (generate.js; the Reviewer, 2026-12-25): `objects`, to be written, was gathered from the plans before the road passes and still holds the piece they cleared; the plan has a new
+// list without it. The guard was given the first and posted none on 134 maps
+const fs = require('fs'), path = require('path'), { standing, noting, reopened } = require('../src/biome/linefill');
+// a whole wall on x 7, one piece of it two tiles wide, (7,7) and (8,7); behind it, in zone 1, a road that meets at a corner, (8,6) and (9,7), with a hut on the other side of the step
+const exported = () => {
+	const { plan, blocked } = level(); blocked.fill(0); plan.objects = plan.objects.filter(o => !/^(rock|hut)/.test(o.instanceName)); const put = (instanceName, x, y, template) => plan.objects.push({ instanceName, l: 0, x, y, type: instanceName === 'hut' ? 'faerieRing' : 'rock', subtype: 'object', template });
+	for (let y = 0; y < H; y++) if (y !== 7) put(`rock${y}`, 7, y, ROCK); put('wide', 8, 7, { animation: 'rock', mask: ['BB'] }); put('hut', 9, 6, HUT); plan.roadCells = new Set([5 * W + 8, 6 * W + 8, 7 * W + 9, 7 * W + 10]);
+	for (const o of plan.objects) for (const [x, y] of blockingCells(o.template, o.x, o.y)) blocked[y * W + x] |= OCCUPIED;
+	const objects = plan.objects.slice(), gathered = new Set(objects), takenOff = []; assert.ok(!crosses(objects, plan.zone), 'the wall is whole');
+	closeDiagonalSteps(plan, W, H, 0, blocked, OCCUPIED, blockingCells, { allowBlock: true, clearScenery: noting(takenOff, clearScenery), isDecor: o => !o.template.visitableFrom, visitOf: visitableCells, dirsOf: allowedDirs, finalClear: true });
+	return { plan, objects, gathered, takenOff };
+};
+const post = (plan, list) => guardBreaches({ W, H, l: 0, objects: list, zone: plan.zone, closed: () => false, breaches: plan.roadBreaches || [], cellsOf });
+
+test('the guard is posted on a line a cleared piece opened, its road on it, from the lists of the export', () => {
+	const { plan, objects, gathered } = exported(); assert.ok(objects.some(o => o.instanceName === 'wide') && !plan.objects.some(o => o.instanceName === 'wide'), 'the piece is still on the list to write');
+	assert.strictEqual(post(plan, objects).posted.length, 0, 'the fault: asked of that list the wall still stands');
+	const here = standing(objects, [plan], gathered), r = post(plan, here); assert.ok(crosses(here, plan.zone), 'the premise: a real way'); assert.ok(r.posted.length >= 1); assert.strictEqual(r.open, 0); assert.ok(!crosses(here.concat(r.posted), plan.zone));
+});
+test('where the road is gone again the line is closed first, and no stack is posted on it', () => {
+	const { plan, objects, gathered, takenOff } = exported(); plan.roadCells.delete(7 * W + 8);
+	const here = standing(objects, [plan], gathered), hard = new Set(here.flatMap(o => blockingCells(o.template, o.x, o.y).map(([x, y]) => y * W + x))), tiles = takenOff.flatMap(o => blockingCells(o.template, o.x, o.y).map(([x, y]) => y * W + x)).filter(c => !plan.roadCells.has(c));
+	for (const c of reopened({ W, H, tiles, walks: c2 => !hard.has(c2), zone: plan.zone })) { const o = { instanceName: `again${c}`, l: 0, x: c % W, y: (c / W) | 0, type: 'rock', subtype: 'object', template: ROCK }; objects.push(o); plan.objects.push(o); }
+	const now = standing(objects, [plan], gathered); assert.ok(!crosses(now, plan.zone), 'closed'); assert.strictEqual(now.length, new Set(now).size, 'nothing twice'); assert.strictEqual(post(plan, now).posted.length, 0);
+});
+test('generate.js closes the lines without a road, then gives the guard what stands', () => {
+	const g = fs.readFileSync(path.join(__dirname, '../src/main/generate.js'), 'utf8'), at = g.indexOf('.guardBreaches({'), before = g.lastIndexOf('\n\tcloseLines();', at); assert.ok(before > 0);
+	assert.match(g.slice(at, at + 260), /objects: require\('\.\.\/biome\/linefill'\)\.standing\(objects, plans, gathered\)/); assert.ok(g.indexOf('\n\tcloseLines();', at) > at, 'and once more after the later passes');
+});

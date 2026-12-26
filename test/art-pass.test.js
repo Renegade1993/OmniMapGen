@@ -47,11 +47,13 @@ test('the blocked tiles are the same, and everything that is not scenery is wher
 	}
 });
 
+const LAYERS = require('../src/biome/artstyles.json').originals.layers;
 test('the pictures on a tile come near what the map drew from the originals', () => {
 	const off = [];
-	for (let seed = 1; seed <= 12; seed++) { const r = run(seed); off.push(r.stats.layers - r.style.layers); assert.ok(r.style.layers >= 2 && r.style.layers <= 3.8, `drawn ${r.style.layers}`); }
+	// 36 seeds: twelve moved the median by 0.18 (0.54 on seeds 1 to 12, 0.36 on 60)
+	for (let seed = 1; seed <= 36; seed++) { const r = run(seed); off.push(r.stats.layers - r.style.layers); assert.ok(LAYERS.includes(r.style.layers), `drawn ${r.style.layers}, no original has it`); }
 	off.sort((a, b) => a - b);
-	assert.ok(off[6] > -0.35 && off[6] < 0.5, `off by ${off.map(v => v.toFixed(2)).join(' ')}`);
+	assert.ok(off[18] > -0.35 && off[18] < 0.5, `off by ${off.map(v => v.toFixed(2)).join(' ')}`);
 });
 
 test('the kinds follow the drawn row: trees and mountains lead, lakes and craters are few on grass', () => {
@@ -108,4 +110,24 @@ test('a mod\'s ground that names no sets is laid with its loose pieces, one set 
 		const rng = stream(4), objects = level(), r = layArt({ W, H, objects, ground: () => 'zq', line, setsOf: setsOrPieces, isScenery: o => /crater|rock/.test(o.type) && !visits(o).length, blocks: feet, visits, pixels, style: drawStyle(rng, 0), rng, entry: (type, x, y, template, subtype) => ({ type, subtype, l: 0, x, y, template }) });
 		assert.ok(!r.objects.some(o => o.template.animation === 'old'), 'the old pieces are gone'); assert.strictEqual(grid(r.objects), grid(objects));
 	} finally { clearTerrainDecor(); }
+});
+
+test('animals a mod adds to a ground where the game has no such pieces are a few among its stones (S744)', () => {
+	const { registerModSet, clearModSets, setsOrPieces } = require('../src/biome/retile'); clearModSets(); let pigs = 0, stones = 0;
+	registerModSet('gr', 'animal', { name: 'fixture:farm', factions: [], templates: ['fxPig', 'fxHen', 'fxCock'].map(a => ({ type: 'pig', animation: a, mask: ['B'] })) });
+	try {
+		for (let seed = 1; seed <= 12; seed++) {
+			const rng = stream(seed), r = layArt({ W, H, objects: level(), ground: () => 'gr', line, setsOf: setsOrPieces, isScenery: o => /crater|rock/.test(o.type) && !visits(o).length, blocks: feet, visits, pixels, style: { from: 'test', wooded: 0, layers: 2.5, shares: () => ({ tree: 30, dead: 0, mountain: 30, lake: 0, hill: 0, rock: 10, plant: 0, other: 30 }) }, rng, entry: (type, x, y, template, subtype) => ({ type, subtype, l: 0, x, y, template }) });
+			for (const o of r.objects) if (/^fx/.test(o.template.animation)) pigs++; else if (/rock|outcropping|mound|boulder/i.test(o.type)) stones++;
+		}
+	} finally { clearModSets(); }
+	assert.ok(stones > 10 && pigs * 2 < stones, `${pigs} animals, ${stones} stones`);
+});
+
+test('a mountain kept at a river\'s end wears the ground it stands on (S746)', () => {
+	const dirt = setsFor('dt').mountain.flatMap(s => s.templates), snow = new Set(setsFor('sn').mountain.flatMap(s => s.templates.map(t => t.animation))), t = dirt.find(q => !snow.has(q.animation) && q.mask.join('').replace(/[^B]/g, '').length >= 4), rng = stream(3);
+	const at = [12, 12], end = { type: 'mountain', subtype: 'object', l: 0, x: at[0], y: at[1], template: { animation: t.animation, mask: t.mask } }, on = feet(end)[0], river = c => c === on[1] * W + on[0];
+	const far = level().filter(o => visits(o).length && Math.max(Math.abs(o.x - 12), Math.abs(o.y - 12)) > 6), r = layArt({ W, H, objects: [...far, end], ground: () => 'sn', line: river, river, setsOf: setsFor, isScenery: o => !visits(o).length, blocks: feet, visits, pixels, style: drawStyle(rng, 0), rng, entry: (type, x, y, template, subtype) => ({ type, subtype, l: 0, x, y, template }) });
+	const kept = r.objects.filter(o => !visits(o).length && o.type !== 'rock'), all = new Set(setsFor('sn') && Object.values(setsFor('sn')).flat().flatMap(s => s.templates.map(t => t.animation))); assert.ok(kept.length); for (const o of r.objects) if (!visits(o).length && o.template.animation !== 'old') assert.ok(all.has(o.template.animation), `${o.template.animation} on snow`);
+	 const now = new Set(r.objects.flatMap(o => feet(o).map(String))); for (const f of feet(end)) assert.ok(now.has(String(f)), `${f} open`);
 });

@@ -7,6 +7,6 @@
  "levels": 1,
  "players": 4,
  "water": "mediterranean",
- "contentSha256": "687e2da3d12ce01fa5e72301e4c091c504642cb02c5cfb3e5bfbbd5cb98f5e5d",
+ "contentSha256": "dd1444a091355e0e4c24f107bc77743961d568861aebc15fac43c9e6f59638a1",
  "note": "frame 1 of water_mediterranean.frames.json (the preferred setup)"
 }

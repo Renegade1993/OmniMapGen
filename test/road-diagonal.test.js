@@ -60,3 +60,7 @@ test('scenery on the tile is cleared when nothing free joins the step, other obj
 	assert.deepStrictEqual(gone, [tree]);
 	assert.ok(p.roadCells.has(cell(5, 3)));
 });
+test('a tile under a portal\'s picture is no way to close a step: the other side is taken, or the step stays (S754P, S449)', () => {
+	for (const under of [[5, 3], [4, 4]]) { const p = plan([[4, 3], [5, 4]]); assert.strictEqual(run(p, new Uint8Array(W * H), { off: new Set([cell(...under)]) }).closed, 1); assert.ok(!p.roadCells.has(cell(...under))); assert.strictEqual(steps(p), 0); }
+	const p = plan([[4, 3], [5, 4]]); run(p, new Uint8Array(W * H), { off: new Set([cell(5, 3), cell(4, 4)]) }); assert.ok(!p.roadCells.has(cell(5, 3)) && !p.roadCells.has(cell(4, 4)));
+});

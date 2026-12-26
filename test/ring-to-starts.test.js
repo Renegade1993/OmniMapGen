@@ -57,20 +57,22 @@ test('starts already beside the order the ring had: nothing moves', () => {
 });
 
 // the layout pick on K's own game: the kept layout has every seated start's way (its door link and the link on to a junction) on a shared border, and no start zone starved
-test('K\'s 200x200 six-player game (seed 829015609), layout only: the kept layout has no chain link missing and no start zone starved', { timeout: 300000 }, () => {
+// seeds 4 and 5: the draw with the fewest links missing parts a start from its way, another one with as many does not (S754, 2026-12-25)
+for (const [seed, name] of [['829015609', 'K\'s 200x200 six-player game (seed 829015609)'], ['4', '200x200 six players, seed 4'], ['5', '200x200 six players, seed 5']]) test(`${name}, layout only: the kept layout has no chain link missing and no start zone starved`, { timeout: 300000 }, () => {
 	const { spawnSync } = require('child_process');
 	const path = require('path');
 	const { genEnv } = require('./_vcmi');
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--layout', '1', '--w', '200', '--h', '200', '--players', '6', '--humans', '3',
-		'--seed', '829015609', '--template', "Coldshadow's Fantasy", '--out', path.join(require('os').tmpdir(), `vmapgen_ring_${process.pid}.vmap`)],
+		'--seed', seed, '--template', "Coldshadow's Fantasy", '--out', path.join(require('os').tmpdir(), `vmapgen_ring_${process.pid}.vmap`)],
 	{ encoding: 'utf8', timeout: 280000, cwd: path.join(__dirname, '..'), windowsHide: true, env: { ...genEnv(), VMAPGEN_LAYOUT_TRACE: '1' } });
 	const err = r.stderr || '';
 	const kept = /zone layout (\d+) of (\d+) kept, (\d+) of 22 template links/.exec(err);
 	assert.ok(kept, 'no layout line: ' + err.slice(-600));
-	const lines = err.split(/\r?\n/).filter(l => /^\[layout\] L0 k\d+ .* chain \d+ start-starved \d+/.test(l));
-	const mine = lines.slice(-Number(kept[2])).find(l => new RegExp(`^\\[layout\\] L0 k${Number(kept[1]) - 1} `).test(l));
-	assert.ok(mine, `the kept layout's trace line is missing (${lines.length} chain lines)`);
-	assert.match(mine, / chain 0 start-starved 0 /, mine.slice(0, 160));
+	// up to three size draws are laid and any of them may be kept (plan.js chooseTemplateLayout): the generator says which; the last 32 lines of the trace are the last draw's (a false red on 09a394f7, S754)
+	const mine = err.split(/\r?\n/).filter(l => /^\[layout\] L0 kept size draw \d of \d made /.test(l)).pop();
+	assert.ok(mine, 'the trace does not say which size draw was kept');
+	assert.ok(mine.includes(`: k${Number(kept[1]) - 1} lost 0 missing ${kept[3]} `), `${mine} is not the layout the map takes: ${kept[0]}`);
+	assert.match(mine, / chain 0 start-starved 0$/, mine);
 	assert.ok(/the dragon ring turned to the starts it serves/.test(err), 'the ring turned to the starts');
 });
 

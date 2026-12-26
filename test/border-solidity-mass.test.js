@@ -33,7 +33,9 @@ test('Solid carries more blocked ground than Band on the free layout, without lo
 	assert.ok(solid.objects >= band.objects * 0.97, 'objects ' + band.objects + ' to ' + solid.objects);
 });
 
-test('VMAPGEN_MASS=0 gives the earlier maps: Solid and Band carry about the same blocked ground', () => {
-	const band = make(0.5, { VMAPGEN_MASS: '0' }), solid = make(1, { VMAPGEN_MASS: '0' });
-	assert.ok(Math.abs(solid.share - band.share) < 0.04, 'Band ' + band.share.toFixed(3) + ' Solid ' + solid.share.toFixed(3));
+test('the interior row is what VMAPGEN_MASS=0 takes away: at Solid less ground is blocked without it, at Band there is none to take', () => {
+	// the rim lobes are full at Solid and absent at Band, so the two differ without the row too: by 0.032 to 0.068 on six seeds of a7719115 (2026-12-23), where this test once asked for less than 0.04
+	const solid = make(1), without = make(1, { VMAPGEN_MASS: '0' });
+	assert.ok(solid.share >= without.share + 0.02, 'Solid ' + solid.share.toFixed(3) + ', without the row ' + without.share.toFixed(3));
+	assert.strictEqual(make(0.5, { VMAPGEN_MASS: '0' }).share, make(0.5).share);
 });

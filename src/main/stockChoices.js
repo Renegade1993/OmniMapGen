@@ -187,7 +187,16 @@ function randomTemplate(names, fits, roll) {
  * has no underground, so every start is on the surface whatever is chosen.
  * Returns {mode: 0|1|2 as assignLevels takes it, label, note: a log line when the choice could not be kept, or null}.
  */
-function resolveUndergroundStarts(value, { seed = 1, hasTemplate = false, templateForcesStarts = false, levels = 2 } = {}) {
+// S684 (K, 2026-12-03, Decisions tab, on the underground-starts question): "YES, COLDSHADOWS HAS NO REASON TO HAVE ANY RESTRICTION, AND THE TEMPLATE IS BASED OFF THE RICH DRAGON ZONES WHICH
+// CAN BIND PRETTY WELL TO MOST IF NOT ALL MAP CRITERIA WITH THE ADAPTATION PARAMETERS I HAVE GIVEN (OVERWORLD IF NO UNDERGROUND, MULTIPLE SMALL ISLANDS OR A LARGE ONE IN THE MIDDLE OF ANY WATER
+// TEMPLATE)". The templates whose starts may land on either level by default, the engine's own level order (stock's Coldshadow: a median 0.33 of start towns underground, 19 of 20 two-level maps with
+// at least one; ours 0 of 60). Template preference reads Mixed for them, as for a template that forces start levels; a map with one level keeps every start on the surface. Other templates keep
+// All Overworld. VMAPGEN_STARTS_ANY_LEVEL=0 keeps the old default.
+const STARTS_ANY_LEVEL = new Set(["coldshadow's fantasy"]);
+function templateStartsAnyLevel(name) {
+	return process.env.VMAPGEN_STARTS_ANY_LEVEL !== '0' && STARTS_ANY_LEVEL.has(String(name || '').trim().toLowerCase());
+}
+function resolveUndergroundStarts(value, { seed = 1, hasTemplate = false, templateForcesStarts = false, templateStartsAnyLevel = false, levels = 2 } = {}) {
 	const NAMES = ['All Overworld', 'Mixed', 'All Underground'];
 	let v = Number(value);
 	if (value === undefined || value === null || value === '' || !Number.isFinite(v)) v = 4;
@@ -196,7 +205,7 @@ function resolveUndergroundStarts(value, { seed = 1, hasTemplate = false, templa
 	let how = '';
 	if (v === 4) {
 		how = 'template preference';
-		if (hasTemplate) { v = templateForcesStarts ? 1 : 0; how += templateForcesStarts ? ' (the template forces some starts to a level)' : ' (the template has no start-level rule)'; }
+		if (hasTemplate) { const anyLevel = templateForcesStarts || templateStartsAnyLevel; v = anyLevel ? 1 : 0; how += templateForcesStarts ? ' (the template forces some starts to a level)' : templateStartsAnyLevel ? ' (the template lets its starts land on either level)' : ' (the template has no start-level rule)'; }
 		else { v = 3; how += ' (open template: random)'; }
 	}
 	if (v === 3) {
@@ -239,6 +248,8 @@ function isRandomLever(v) {
 	return typeof v === 'string' && v.trim().toLowerCase() === 'random';
 }
 function randomLever(knob, seed) {
+	// the Water content has a Random of its own, which draws the amount too (K, S278); a roll in its range would also give Template, or Random again
+	if (knob.key === 'waterContent') return -1;
 	let h = 2166136261;
 	for (const ch of String(knob.key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
 	const r = roller(((Number(seed || 1) >>> 0) ^ h) >>> 0 || 1);
@@ -251,5 +262,5 @@ function randomLever(knob, seed) {
 	return Math.round((lo + r.next() * (hi - lo)) * 1e6) / 1e6;
 }
 
-module.exports = { isRandomLever, randomLever, isRandomSize, randomSize, resolveUndergroundStarts, roller, rangeTakes, playerCounts, applyWaterContent, applyMonsterStrength, roadFromToggles,
+module.exports = { isRandomLever, randomLever, isRandomSize, randomSize, resolveUndergroundStarts, templateStartsAnyLevel, roller, rangeTakes, playerCounts, applyWaterContent, applyMonsterStrength, roadFromToggles,
 	isRandomTemplate, randomTemplate, ROAD_CODES, RANDOM, RANDOM_STRENGTH };

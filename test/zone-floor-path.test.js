@@ -37,3 +37,12 @@ test('without the path rule the zone stays empty', () => {
 	process.env.VMAPGEN_ZONE_FLOOR_PATH = '0';
 	try { assert.strictEqual(run().length, 0); } finally { delete process.env.VMAPGEN_ZONE_FLOOR_PATH; }
 });
+
+test('no pile is laid in a hollow the scenery shut, where no hero comes; the same ground with a way in gets its pile (S754: wood in a hollow of 18 tiles, Headquarters 108x108, 2026-12-25)', () => {
+	const W = 40, H = 24, tpl = pileTemplate('randomResource'), rock = { animation: 'rock', mask: ['B'] }, laid = open => {
+		const blocked = new Uint8Array(W * H), objects = [{ type: 'town', subtype: 'castle', x: 6, y: 12, l: 0, template: { animation: 'town', mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] } }, { type: 'resource', subtype: 'wood', x: 3, y: 3, l: 0, template: tpl }];
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x === 24 || x === 39 || (x > 24 && (y === 0 || y === 23))) && !(open && x === 24 && y === 12)) { objects.push({ type: 'rock', subtype: 'object', x, y, l: 0, template: rock }); blocked[y * W + x] |= OCCUPIED; }
+		const pl = { zone: new Int16Array(W * H), objects, roadCells: new Set(), p: {} }; fillBareWindows(pl, 0, W, H, blocked, {}); return pl.objects.filter(o => o.type === 'resource' && o.x > 24).length;
+	};
+	assert.ok(laid(true) > 0, 'with a way in'); assert.strictEqual(laid(false), 0, 'shut');
+});

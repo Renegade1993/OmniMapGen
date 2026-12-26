@@ -98,3 +98,9 @@ test('zone draw follows the engine: one mountain set per zone', () => {
 		assert.ok(mountainArt.size <= 1, `zone mixed mountain sets: ${[...mountainArt]}`);
 	}
 });
+
+test('a piece that hung over the shore leaves the water bare (S192)', () => {
+	const W = 12, H = 12, water = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 6; x < W; x++) water[y * W + x] = 1; const feet = (tpl, x, y) => { const o = []; tpl.mask.forEach((r, i) => [...r].forEach((k, j) => { if (k === 'B') o.push([x - (r.length - 1 - j), y - (tpl.mask.length - 1 - i)]); })); return o; };
+	const objects = [[6, 4], [7, 8], [5, 11]].map(([x, y]) => ({ type: 'mountain', l: 0, x, y, template: { animation: 'old', mask: ['BBB', 'BBB'] } })), run = w => retileLevel({ objects, zone: new Int16Array(W * H), biomeTerrain: ['gr'], W, H, l: 0, rng: xorshift(5), isScenery: () => true, blockingCells: feet, entry: (type, x, y, l, template) => ({ type, l, x, y, template }), water: w }).objects.flatMap(o => feet(o.template, o.x, o.y));
+	assert.ok(run(null).some(([x, y]) => water[y * W + x]), 'the premise'); const now = run(water); assert.ok(now.length && !now.some(([x, y]) => water[y * W + x])); for (const o of objects) for (const [x, y] of feet(o.template, o.x, o.y)) if (!water[y * W + x]) assert.ok(now.some(([u, v]) => u === x && v === y), `${x},${y} open`);
+});

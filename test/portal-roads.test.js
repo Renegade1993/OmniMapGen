@@ -39,6 +39,14 @@ test('pairs are picked whole and the share is the originals\'', () => {
 	assert.deepStrictEqual(again[0].objects.map(o => o._roadWanted), plans[0].objects.map(o => o._roadWanted));
 });
 
+test('nine in a hundred gates carry a road, as the originals\': as many are picked as those that carry one anyway leave open (S733; 1.4 in a hundred on the merged line of 2026-12-25)', () => {
+	const mk = stays => { const plans = [{ objects: [] }, { objects: [] }]; for (let i = 0; i < 4000; i++) for (const l of [0, 1]) plans[l].objects.push({ type: 'subterraneanGate', l, x: i, y: 1, template: MONO, _pair: `gate_${i}_1`, ...(l && i % 1000 < stays ? { _roadStays: true } : {}) }); return plans; };
+	const none = pickPortalRoads(mk(0), 7), some = pickPortalRoads(mk(73), 7);
+	const many = pickPortalRoads(mk(150), 7);
+	for (const r of [none, some]) assert.ok(r.wanted / r.pairs > 0.08 && r.wanted / r.pairs < 0.105, `with a road ${r.wanted / r.pairs}`);
+	assert.strictEqual(many.wanted / many.pairs, 0.15, 'where more than that carry one anyway none is picked');
+});
+
 test('a template\'s link decides whether its portals carry a road, both ends alike, whatever the share; a road that has to stay comes first', () => {
 	const mk = (i, l, link, more = {}) => ({ type: l ? 'subterraneanGate' : 'monolithTwoWay', l, x: i, y: 1, template: MONO, _pair: `p${i}`, ...(link === null ? {} : { _linkRoad: link }), ...more });
 	const plans = [{ objects: [] }, { objects: [] }];

@@ -30,6 +30,9 @@ function freeReach(bands) {
 	return Math.max(16, 81 * (worth > 250 ? 0.6 + Math.max(0, 600 - worth) / 350 * 0.4 : 1));
 }
 
+/** The least part of a land cut off by water that gets loot and scenery like the rest, in tiles (plan.js CUT_OFF_TILES says the same of a part cut off). */
+const CUT_PART = 40;
+
 /** Whether a level's scenery goes down after its loot: a template's zones on open ground. */
 const appliesTo = plan => !plan.openMask && !!(plan.zoneMeta && plan.zoneMeta.some(m => m && m.spec));
 
@@ -91,6 +94,10 @@ function liftScenery(plan, l, W, H, blocked, isDecor, rng = () => 0.5) {
 			const prev = new Map(g.map(c => [c, -1])), q = g.slice(); let hit = -1;
 			for (let h = 0; h < q.length && hit < 0; h++) for (const [dx, dy] of D8) { const x = q[h] % W + dx, y = ((q[h] / W) | 0) + dy, n = y * W + x; if (!inb(x, y) || prev.has(n) || !own.has(n)) continue; if (way.has(n)) { hit = q[h]; break; } prev.set(n, q[h]); q.push(n); }
 			if (hit >= 0) { run++; for (let n = hit; n >= 0; n = prev.get(n)) if (!way.has(n)) { way.add(n); if (i >= old || !g.includes(n)) ways[n] = 1; } }
+			// the search read this whole part of the land and met no way: the water has cut it off from the rest (six tiles in a hundred of a land had all the ways, the other part none). Its first node is its way, and the
+			// others join that one; without it the whole part was far ground, shut while the loot goes down and given back bare (Golems Aplenty 72x72 with lakes, seed 2: 649 tiles; the Opus Reviewer, 2026-12-24).
+			// A dry map's part without a way is a sealed pocket and stays shut, and so does a small one here
+			else if (water && i >= old && q.length >= CUT_PART) { way.add(g[0]); ways[g[0]] = 1; run++; }
 			if (i < old) for (const c of g) way.add(c);   // a new node with no way to the others is far ground, as the engine blocks it
 		});
 		for (const c of way) paint(near, c, lim);

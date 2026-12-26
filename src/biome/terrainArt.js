@@ -175,11 +175,12 @@ const kinOf = short => (KIN.get(short) || {}).short || null;
  * After placement, an object on a mod ground takes its kin's art where that art has the same footprint (mask and visitableFrom), so
  * nothing moves and no other draw changes (the Reviewer, 2026-11-03: drawn during placement, the kin moved 2,491 of 2,846 objects on
  * K's seed). objects: the map's list; groundAt(o) -> the two-letter ground under its visiting tile; mineArt(subtype, kin) -> the
- * mine template the table gives the kin. Returns the number swapped.
+ * mine template the table gives the kin. painted(o) -> the core ground laid under it after it was placed (a town's patch in an open field, S728: snow pits and
+ * sawmills stood white on grass), or null. Returns the number swapped.
  */
-function kinSwap(objects, groundAt, mineArt, freeTile = null) {
+function kinSwap(objects, groundAt, mineArt, freeTile = null, painted = null) {
 	let n = 0;
-	if (!KIN.size) return 0;
+	if (!KIN.size && !painted) return 0;
 	// the cells that block or are visited, counted from the bottom-right corner as the game anchors a picture; drawn-only cells ('V') may differ,
 	// since they move nothing (the rough gold mine and crystal cavern are one drawn row taller than the grass ones; K item 22). VMAPGEN_KIN_FULL_MASK=1
 	// asks for the whole mask as before.
@@ -210,7 +211,7 @@ function kinSwap(objects, groundAt, mineArt, freeTile = null) {
 	const movePickup = (q, keepOut) => {
 		if (!freeTile || process.env.VMAPGEN_KIN_MOVE_PICKUP === '0') return false;
 		// a pickup a stack guards keeps that stack within a tile of it (no free loot made by the move)
-		const MON = /^(monster|randomMonster)/, near = (m, x, y) => Math.max(Math.abs(m.x - x), Math.abs(m.y - y)) <= 1;
+		const MON = /^(monster|randomMonster)/, near = (m, x, y) => { const [mx, my] = require('./content').stackTile(m); return Math.max(Math.abs(mx - x), Math.abs(my - y)) <= 1; };
 		const guards = objects.filter(m => m && (m.l || 0) === (q.l || 0) && MON.test(String(m.type)) && near(m, q.x, q.y));
 		for (let r = 1; r <= Number(process.env.VMAPGEN_KIN_MOVE_R || 3); r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
 			if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -226,7 +227,7 @@ function kinSwap(objects, groundAt, mineArt, freeTile = null) {
 	};
 	for (const o of objects) {
 		if (!o || !o.template || !o.template.animation || /[/]/.test(String(o.template.animation))) continue;
-		const g = groundAt(o), k = g && !CORE[g] ? kinOf(g) : null;
+		const g = groundAt(o), k = g && !CORE[g] ? kinOf(g) : g && painted && painted(o) && CORE[g] ? g : null;
 		if (!k) continue;
 		let cand = null;
 		if (o.type === 'mine') {

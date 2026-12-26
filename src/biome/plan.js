@@ -20,7 +20,7 @@ const {
 	BIOME_CLASS, BIOME_DEFAULTS,
 	partitionBiomes, partitionSeeded, layoutZoneSeeds,
 	assignClasses, zoneDistances, physZoneDistances, biomeEdges,
-	assignConnections, ensureConnected, rimModeOf, nearestLand, zonesWhole,
+	assignConnections, ensureConnected, rimModeOf, nearestLand, zonesWhole, zonesWholeInside,
 	portalGateScale, MAX_START_SHARE, startOfOwner,
 } = require('./biomes');
 const { settleZonesOnLand } = require('./water');
@@ -300,21 +300,24 @@ function straightFront(tpl, x, y, l, W, H, blocked, pl = null) {
 /**
  * Whether a template at (x, y) would cover every free straight front of a town, gate or monolith already on level l: the door is then met at a
  * corner only (pw_079: the conflux at (20,102) on the factory's one straight front (19,100)). VMAPGEN_GATE_STRAIGHT=0 off.
+ * Of a mine, a dwelling or a shipyard, the last way in from any side, one under loot counted (the Reviewer, 2026-12-25, F4: a town set down again asked for towns, gates and monoliths alone).
  */
 function takesLastFront(tpl, x, y, l, W, H, blocked, objects) {
 	if (gateStraightOff(W, H) || !objects) return false;
-	const mine = new Set(blockingCells(tpl, x, y).map(([a, b]) => b * W + a));
+	const mine = new Set(blockingCells(tpl, x, y).map(([a, b]) => b * W + a)), loot = new Set();
+	for (const o of objects) if ((o.l || 0) === l && o.template && o.template.mask && REMOVABLE_TYPES.has(o.type) && Math.abs(o.x - x) <= 12 && Math.abs(o.y - y) <= 12) for (const [a, b] of blockingCells(o.template, o.x, o.y)) loot.add(b * W + a);
 	for (const o of objects) {
-		if ((o.l || 0) !== l || !o.template || !o.template.mask || !/^(town|randomTown|subterraneanGate|monolith)/.test(o.type)) continue;
+		const door = /^(town|randomTown|subterraneanGate|monolith)/.test(o.type);
+		if ((o.l || 0) !== l || !o.template || !o.template.mask || !(door || /^(mine$|abandonedMine$|creatureGenerator|randomDwelling|shipyard$)/.test(o.type))) continue;
 		if (Math.abs(o.x - x) > 8 || Math.abs(o.y - y) > 8) continue;
 		const own = new Set(blockingCells(o.template, o.x, o.y).map(([a, b]) => b * W + a));
-		const dirs = allowedDirs(o.template).filter(([dx, dy]) => !dx !== !dy);
+		const dirs = allowedDirs(o.template).filter(([dx, dy]) => !door || !dx !== !dy);
 		const free = [];
 		for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [dx, dy] of dirs) {
 			const nx = vx + dx, ny = vy + dy;
 			if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
 			const c = ny * W + nx;
-			if (!own.has(c) && !(blocked[l * W * H + c] & OCCUPIED)) free.push(c);
+			if (!own.has(c) && (!(blocked[l * W * H + c] & OCCUPIED) || (!door && loot.has(c)))) free.push(c);
 		}
 		if (free.length && free.every(c => mine.has(c))) return true;
 	}
@@ -587,8 +590,10 @@ function splitLevels(p) {
  * The ground a game is played on when a level is in several pieces (splitLevels): every walkable region that holds
  * the most of some zone's open cells, or a player start. mainComponent's one region would leave every other
  * piece's towns, mines and gates with no room.
+ * ways: tiles whose region counts too, the ways latescenery.js runs in a part of a land the water has cut off. A zone's own piece alone is the larger part, and the other had ways and no loot
+ * (Golems Aplenty 72x72 with lakes, seed 2; the Opus Reviewer, 2026-12-24).
  */
-function zonePieces(W, H, levelIndex, blocked, zone, playerStarts) {
+function zonePieces(W, H, levelIndex, blocked, zone, playerStarts, ways = null) {
 	const base = levelIndex * W * H;
 	const label = new Int32Array(W * H).fill(-1);
 	const regions = [];
@@ -618,6 +623,7 @@ function zonePieces(W, H, levelIndex, blocked, zone, playerStarts) {
 		for (const [z, n] of per) if (!most.has(z) || most.get(z)[1] < n) most.set(z, [id, n]);
 	});
 	for (const [, [id]] of most) keep.add(id);
+	if (ways) for (let c = 0; c < W * H; c++) if (ways[c] && label[c] >= 0) keep.add(label[c]);
 	for (const s of playerStarts || [])
 		for (let dy = -3; dy <= 3; dy++)
 			for (let dx = -3; dx <= 3; dx++) {
@@ -1260,7 +1266,7 @@ function displacePickups(plans, W, H, blocked, opts = {}) {
 	const pics = require('./pictures'), roots = pics.spriteRoots(), seenArt = new Map();
 	const readable = tpl => { const k = String(tpl.animation).toLowerCase(); if (!seenArt.has(k)) { let ok = false; try { ok = !!pics.spriteOf(tpl.animation, roots); } catch (e) { ok = false; } seenArt.set(k, ok); } return seenArt.get(k); };
 	plans.forEach((pl, l) => {
-		const base = l * W * H, objs = opts.keep ? pl.objects.filter(opts.keep) : pl.objects;
+		const base = l * W * H, objs = opts.keep ? pl.objects.filter(opts.keep) : pl.objects, hidden = pl.hiddenPickups = new Set();   // hidden: what stays under a picture, for the last trade (wholepiles.js tradeOpen)
 		const mons = objs.filter(o => (o.l || 0) === l && o.template && o.template.mask && /^(monster|randomMonster)/.test(o.type));
 		const cov = new Map(), add = (c, rows) => { let u = cov.get(c); if (!u) { u = new Uint32Array(32); cov.set(c, u); } for (let i = 0; i < 32; i++) u[i] |= rows[i]; };
 		const stand = mons.map(m => { const v = visitableCells(m.template, m.x, m.y)[0] || [m.x, m.y]; return v[1] * W + v[0]; });
@@ -1356,7 +1362,7 @@ function displacePickups(plans, W, H, blocked, opts = {}) {
 			r.seen++;
 			const w = watchers(p), cand = [], figs = figureTiles();
 			// a pickup in no stack's ring that covers the side of a dear thing stays: a hero could stand where it lay and take what is beside it without a fight (S654, S166; 13 of 41 dear piles open to a flyer on 32 maps)
-			if (!w && objs.some(q => q !== o && (q.l || 0) === l && q.template && /^(randomArtifactMajor|randomArtifactRelic|artifact|pandoraBox|prison)$/.test(q.type) && Math.max(Math.abs(q.x - o.x), Math.abs(q.y - o.y)) <= 1)) { r.left++; continue; }
+			if (!w && objs.some(q => q !== o && (q.l || 0) === l && q.template && /^(randomArtifactMajor|randomArtifactRelic|artifact|pandoraBox|prison)$/.test(q.type) && Math.max(Math.abs(q.x - o.x), Math.abs(q.y - o.y)) <= 1)) { r.left++; hidden.add(o); continue; }
 			// a dear pile goes nowhere a flyer could take it from that it could not before: a tile beside it a hero stands on outside every
 			// stack's ring (the suite's 24 small seeds: dear piles open 101 -> 121 of 731 when the piles moved off ground the earlier passes closed)
 			const dear = /^(randomArtifact|artifact|pandoraBox|spellScroll|prison)/.test(o.type);
@@ -1397,7 +1403,7 @@ function displacePickups(plans, W, H, blocked, opts = {}) {
 				});
 				if (over.length === 1 && stepStack(over[0], mons.indexOf(over[0]))) { cov.clear(); build(); buildB(); r.moved++; r.stacks = (r.stacks || 0) + 1; continue; }
 			}
-			if (to < 0) { r.left++; if (process.env.VMAPGEN_PICKUP_TRACE) console.error(`[gen] level ${l}: ${o.type} (${o.x},${o.y}) stays: ${cand.length} candidate(s) refused by the join or reach test`); continue; }
+			if (to < 0) { r.left++; hidden.add(o); if (process.env.VMAPGEN_PICKUP_TRACE) console.error(`[gen] level ${l}: ${o.type} (${o.x},${o.y}) stays: ${cand.length} candidate(s) refused by the join or reach test`); continue; }
 			o.x = to % W; o.y = (to / W) | 0;
 			blocked[base + to] |= OCCUPIED;
 			r.moved++;
@@ -2071,6 +2077,7 @@ function makeCalmLoss(pl, l, W, H, blocked) {
 	};
 }
 
+const { homeLands } = require('./openfield');
 function guardZoneJoins(pl, l, W, H, blocked, p, seed, linkGuardsOff, opts = {}) {
 	const out = { crossings: 0, posted: 0, left: 0 };
 	const zone = pl.zone, N = W * H, base = l * N;
@@ -2102,6 +2109,10 @@ function guardZoneJoins(pl, l, W, H, blocked, p, seed, linkGuardsOff, opts = {})
 	const door = townDoorCells(pl.objects, l, W, H, blocked);
 	// and off the ways from a start to its zone's other towns (36x36 eight players a36p8: two towns of a start behind such a guard)
 	for (const c of startWayCells(pl, l, W, H, blocked)) door.add(c);
+	// One field (openfield.js, S728): the lands of a start, and every land it walks to by a link with no guard, are closed to the rest as on any map. Two lands no start walks to stay open to each other, as the originals' do:
+	// a guard at each of those steps made 16.4 stacks per 1,000 tiles, theirs have 13.3. Their loot still costs the fight on the way in.
+	const homes = l === 0 && p && p.openGround && p.openGround.field ? homeLands({ starts: pl.objects.filter(o => (o.l || 0) === l && o.template && /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner)
+		.map(o => { const v = visitableCells(o.template, o.x, o.y)[0]; return v ? zone[v[1] * W + v[0]] : -1; }), openings: pl.openings }) : null;
 	const roads = pl.roadCells || new Set();
 	const crossings = () => {
 		const list = [];
@@ -2113,6 +2124,7 @@ function guardZoneJoins(pl, l, W, H, blocked, p, seed, linkGuardsOff, opts = {})
 				if (u < 0 || v < 0 || u >= W || v >= H) continue;
 				const n = v * W + u;
 				if (!walkOn[n] || ring[n] || zone[n] === zone[c] || zone[n] < 0 || zone[c] < 0 || free.has(key(zone[c], zone[n]))) continue;
+				if (homes && !homes.has(zone[c]) && !homes.has(zone[n])) continue;
 				// a diagonal step between two blocked side tiles is still a step (heroes walk eight ways)
 				list.push([c, n]);
 			}
@@ -2182,6 +2194,7 @@ function guardZoneJoins(pl, l, W, H, blocked, p, seed, linkGuardsOff, opts = {})
 			// 4dea8bc: the pw_017 kind, a start shut in, would show in the grid's logs)
 			if (allowCrowd === 'last') console.error(`[gen] level ${l}: zone join guard with no other way to close its step at (${best % W},${(best / W) | 0}), calm loss ${calm ? calm(null, best % W, (best / W) | 0) : 'n/a'}`);
 			const e = objectEntry('randomMonsterLevel3', best % W, (best / W) | 0, l, OBJECT_TEMPLATES.randomMonster, 'object', monsterOptions(3, p, rng));
+			if (homes) e._joinGuard = true;   // a clump may stand in for it (openfield.js guardsToWoods)
 			pl.objects.push(e);
 			reserveCell(blocked, l, W, H, best);
 			markApproach(OBJECT_TEMPLATES.randomMonster, best % W, (best / W) | 0, l, W, H, blocked);
@@ -2337,6 +2350,73 @@ function guardZoneJoins(pl, l, W, H, blocked, p, seed, linkGuardsOff, opts = {})
 			console.error(`[gen] level ${l}: zone join guard on a road tile at (${gx},${gy}), the step's road kept in one piece`);
 		}
 		todo = crossings();
+	}
+	// a step still open lies on the ground a start walks with no fight, which every ring above keeps off whatever it would cost (S654, V5: all 68 steps left on 40 maps of 48x48 with eight players): a guard goes there
+	// too where it takes no more of a start's ground than its own tiles and two (the calm test), off every town's doorstep and the way to a start's other towns, two clear of the next stack, its picture on the map
+	// loose: the last resort at a start's door, where a stack a tile's gap from the next, or one on the road or a kept path, is better than a free walk into the next land
+	const onPath = (u, v) => { const k = base + v * W + u, was = blocked[k]; blocked[k] &= ~RESERVED; const fits = footprintFits(OBJECT_TEMPLATES.randomMonster, u, v, l, W, H, blocked, true); blocked[k] = was; return fits; };
+	const guardOnGround = (loose = false) => {
+		const hard = townDoorCells(pl.objects, l, W, H, blocked);
+		for (const c of startWayCells(pl, l, W, H, blocked, true)) hard.add(c);
+		for (const [a, b] of todo.slice()) {
+			if (ring[a] || ring[b] || !walkOn[a] || !walkOn[b]) continue;
+			const at = [];
+			for (const s of [a, b]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+				const u = (s % W) + dx, v = ((s / W) | 0) + dy, c = v * W + u;
+				if (u < Math.max(1, monW - 1) || v < Math.max(1, monH - 1) || u >= W - 1 || v >= H - 1 || at.includes(c) || (blocked[base + c] & OCCUPIED) || (water && water[c]) || (loose ? stacks.some(m => Math.max(Math.abs(m % W - u), Math.abs(((m / W) | 0) - v)) <= 1) : tightJ(c))) continue;
+				if ([-1, 0, 1].some(ey => [-1, 0, 1].some(ex => hard.has((v + ey) * W + u + ex))) || !(footprintFits(OBJECT_TEMPLATES.randomMonster, u, v, l, W, H, blocked, true) || (loose && onPath(u, v)))) continue;
+				at.push(c);
+			}
+			const g = at.sort((c, d) => roads.has(c) - roads.has(d)).find(c => calm(null, c % W, (c / W) | 0) <= 11);
+			if (g === undefined) continue;
+			const gx = g % W, gy = (g / W) | 0;
+			pl.objects.push(objectEntry('randomMonsterLevel3', gx, gy, l, OBJECT_TEMPLATES.randomMonster, 'object', monsterOptions(3, p, rng)));
+			reserveCell(blocked, l, W, H, g);
+			markApproach(OBJECT_TEMPLATES.randomMonster, gx, gy, l, W, H, blocked);
+			markRing(gx, gy); walkOn[g] = 0; monAt[g] = 1; stacks.push(g);
+			out.posted++; out.onGround = (out.onGround || 0) + 1;
+		}
+		todo = crossings();
+	};
+	if (todo.length && calm) guardOnGround();
+	// a step no new stack can take, one standing within two tiles of every place for it: that stack goes one or two tiles over and holds the step too, where it still holds the steps it held, watches what it watched and takes no
+	// more of a start's ground (stepguard.js, S728: 72x72 four players seed 1327941889, the step (19,49)-(20,48) beside the stack (18,47))
+	if (todo.length && calm) {
+		const { stepsHeld, holdsFrom, watchedBy } = require('./stepguard'), isMon = o => (o.l || 0) === l && o.template && /^(monster|randomMonster)/.test(o.type), cheb = (o, c) => Math.max(Math.abs(o.x - c % W), Math.abs(o.y - ((c / W) | 0)));
+		for (const [a, b] of todo.slice()) {
+			if (ring[a] || ring[b]) continue; const dist = o => Math.min(cheb(o, a), cheb(o, b)); let done = false;
+			for (const g of pl.objects.filter(o => isMon(o) && !o._endGuard && dist(o) <= 3).sort((o, q) => dist(o) - dist(q))) {
+				const held = stepsHeld(pl, l, W, H, blocked, g), watched = watchedBy(pl, l, g), others = pl.objects.filter(o => isMon(o) && o !== g), was = Math.max(11, calm(g, g.x, g.y)), old = g.y * W + g.x;
+				for (const [dx, dy] of [1, 2].flatMap(r => { const q = []; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (Math.max(Math.abs(u), Math.abs(v)) === r) q.push([u, v]); return q; })) {
+					const x = g.x + dx, y = g.y + dy, c = y * W + x; if (x < Math.max(1, monW - 1) || y < Math.max(1, monH - 1) || x >= W - 1 || y >= H - 1 || (blocked[base + c] & OCCUPIED) || (water && water[c]) || roads.has(c) || zone[c] !== zone[old]) continue;
+					if (!near(c, a) && !near(c, b)) continue; if (!holdsFrom(held, x, y, W) || !watched.every(w => w.some(([u, v]) => Math.max(Math.abs(u - x), Math.abs(v - y)) <= 1)) || others.some(o => Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) <= 2)) continue;
+					if ([-1, 0, 1].some(ey => [-1, 0, 1].some(ex => door.has((y + ey) * W + x + ex))) || !footprintFits(OBJECT_TEMPLATES.randomMonster, x, y, l, W, H, blocked, true) || calm(g, x, y) > was) continue;
+					blocked[base + old] &= ~OCCUPIED; g.x = x; g.y = y; if (g.instanceName) g.instanceName = `${g.type}_${x}_${y}_${l}`; blocked[base + c] |= OCCUPIED; walkOn[old] = 1; monAt[old] = 0; walkOn[c] = 0; monAt[c] = 1; ring.fill(0); for (const o of pl.objects) if (isMon(o)) markRing(o.x, o.y); { const i = stacks.indexOf(old); if (i >= 0) stacks[i] = c; }   // the spacing rules ask this list
+					done = true; out.shifted = (out.shifted || 0) + 1; break;
+				}
+				if (done) break;
+			}
+		}
+		todo = crossings();
+	}
+	// a step at a start's own door, where every place for a guard is a doorstep, the way out or beside another stack: a stack a tile's gap from the next or on the road, and else the line between the two lands moves out, a tile at a time and three at most, until a stack that stands there
+	// closes it or a new one has room (S728; 36x36 four players: 4 of 6 seeds kept such steps, and seven of 24 starts walked on through them). A line that finds no such place goes back where it was
+	if (todo.length && calm) {
+		const own = new Set(pl.objects.filter(o => (o.l || 0) === l && o.template && /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner).map(o => visitableCells(o.template, o.x, o.y)[0]).filter(Boolean).map(([x, y]) => zone[y * W + x]).filter(z => z >= 0));
+		const ours = ([a, b]) => own.has(zone[a]) !== own.has(zone[b]), far = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0))), tried = new Set();
+		for (let g = 0; g < 40; g++) {   // place by place: one that cannot be closed leaves the others alone
+			const first = todo.find(s => ours(s) && !tried.has(s.join())); if (!first) break;
+			const spot = [first[0]], moved = [], here = () => todo.filter(s => ours(s) && spot.some(c => far(c, s[0]) <= 3)), was = here().map(s => s.join());
+			let back = null;   // as it was before the line moved: the stacks posted for a line that goes back go too
+			for (let k = 0; k < 4 && here().length; k++) {
+				if (k === 1) back = { blocked: blocked.slice(base, base + N), walkOn: walkOn.slice(), monAt: monAt.slice(), ring: ring.slice(), stacks: stacks.length, objects: pl.objects.length, posted: out.posted, onGround: out.onGround };
+				if (k) { for (const s of here()) { if (!ours(s)) continue; const [from, to] = own.has(zone[s[0]]) ? s : [s[1], s[0]]; moved.push([to, zone[to]]); spot.push(to); zone[to] = zone[from]; } todo = crossings(); }
+				if (here().length) guardOnGround(); if (here().length) guardOnGround(true);
+			}
+			if (here().length) {
+				if (back) { blocked.set(back.blocked, base); walkOn.set(back.walkOn); monAt.set(back.monAt); ring.set(back.ring); stacks.length = back.stacks; pl.objects.length = back.objects; out.posted = back.posted; out.onGround = back.onGround; }
+				for (const [c, z] of moved.reverse()) zone[c] = z; todo = crossings(); for (const s of [...was, ...here().map(s => s.join())]) tried.add(s); } else out.lines = (out.lines || 0) + moved.length;
+		}
 	}
 	out.left = todo.length;
 	if (out.left && process.env.VMAPGEN_JOIN_TRACE) console.error(`[joins] level ${l}: left ${todo.slice(0, 6).map(([a, b]) => `(${a % W},${(a / W) | 0})z${zone[a]}-(${b % W},${(b / W) | 0})z${zone[b]}`).join(' ')}`);
@@ -2756,10 +2836,21 @@ function openSealedByObjects(objects, W, H, levelIndex, blocked, playerStarts, t
 	const digToDoors = () => {
 		let dug = 0, opened = 0;
 		const tried = new Set();
+		// What is reached, and what a search could come to at any cost, is asked again only after something was taken out. A search for a door that no cost leads to walked the whole level and found nothing: on islands,
+		// where this runs for every start, that was once for each object of every other island (65 percent of the time of an Archipelago 180x180 with eight players, 2026-12-25). "can" holds one answer
+		// for each state of minesStay, the one thing beside the ground that cellCost depends on here.
+		let main = null, at = 0, can = [null, null];
+		const costed = () => {
+			const k = minesStay ? 1 : 0; if (can[k]) return can[k];
+			const seen = new Uint8Array(W * H), q = []; for (let c = 0; c < W * H; c++) if (main[c]) { seen[c] = 1; q.push(c); }
+			while (q.length) { const c = q.pop(), x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy, n = v * W + u; if (u < 0 || v < 0 || u >= W || v >= H || seen[n] || cellCost(n) === Infinity) continue; seen[n] = 1; q.push(n); } }
+			return (can[k] = seen);
+		};
 		for (;;) {
-			const main = followLinks(flood(seeds), ways, W, H, wall);
+			if (!main) { main = followLinks(flood(seeds), ways, W, H, wall); at = 0; can = [null, null]; }
 			let who = null, target = null, whoCells = null;
-			for (const o of objects) {
+			for (; at < objects.length; at++) {
+				const o = objects[at];
 				if ((o.l || 0) !== levelIndex || !o.template || !o.template.mask || tried.has(o) || isScenery(o)
 						|| /^(monster|randomMonster)/.test(o.type)) continue;
 				const own = new Set(cellsOf(o));
@@ -2777,6 +2868,7 @@ function openSealedByObjects(objects, W, H, levelIndex, blocked, playerStarts, t
 			if (!who) break;
 			tried.add(who);
 			minesStay = !!(opts && opts.filled) && !PROTECT.has(who.type);
+			{ const open = costed(); let some = false; for (const c of target) if (open[c]) { some = true; break; } if (!some) continue; }
 			const dist = new Float64Array(W * H).fill(Infinity);
 			const from = new Int32Array(W * H).fill(-1);
 			const heap = [];
@@ -2829,7 +2921,7 @@ function openSealedByObjects(objects, W, H, levelIndex, blocked, playerStarts, t
 					for (const o of cellObjs.get(c) || []) if (o !== who) victims.add(o);
 			for (const o of victims) {
 				const i = objects.indexOf(o);
-				if (i >= 0) { removeAt(i, cellsOf(o)); dug++; }
+				if (i >= 0) { removeAt(i, cellsOf(o)); dug++; main = null; }
 			}
 			if (process.env.VMAPGEN_DROP_TRACE)
 				console.error(`[drop] door dug to ${who.type} at (${who.x},${who.y}) level ${levelIndex}: ${victims.size} object(s) removed`);
@@ -2880,6 +2972,20 @@ function openSealedByObjects(objects, W, H, levelIndex, blocked, playerStarts, t
 				if (shore) shoreSeeds.push(c);
 			}
 	}
+	// the ground that would meet `main` if every piece `eligible` that keeps off the zone lines were taken away
+	const lineHeld = new Map(), offLine = o => { if (!keepBorder) return true; if (!lineHeld.has(o)) lineHeld.set(o, cellsOf(o).some(onBorder)); return !lineHeld.get(o); };
+	const meets = (main, eligible) => {
+		const seen = Uint8Array.from(main), stack = [], opens = c => { if (!wall(c)) return true; const own = cellObjs.get(c); return !!own && own.length > 0 && own.every(o => throughAnySide(o) || (eligible(o) && !REMOVABLE_TYPES.has(o.type) && offLine(o))); };
+		for (let c = 0; c < W * H; c++) if (seen[c]) stack.push(c);
+		while (stack.length) {
+			const c = stack.pop(), x = c % W, y = (c / W) | 0;
+			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+				const nx = x + dx, ny = y + dy, n = ny * W + nx;
+				if (nx >= 0 && ny >= 0 && nx < W && ny < H && !seen[n] && opens(n)) { seen[n] = 1; stack.push(n); }
+			}
+		}
+		return followLinks(seen, ways, W, H, c => !opens(c));
+	};
 	const seedSets = perStart
 		? objects.filter(o => (o.l || 0) === levelIndex && o.options && o.options.owner)
 			.map(gate).filter(s => s.length)
@@ -2930,6 +3036,10 @@ function openSealedByObjects(objects, W, H, levelIndex, blocked, playerStarts, t
 			}
 			if (!pockets) break;
 			const eligible = stage === 0 ? isScenery : isDroppable;
+			// Only a pocket the pieces of this stage can open: one the reached ground meets once all of them were gone. Water, a zone line or a protected object shuts the rest off, and no piece taken there ever
+			// opens anything: the rounds stripped such a land of all its scenery, 129 pieces (Golems Aplenty 72x72 with lakes, seed 2, the part of a land past a lake; the Opus Reviewer, 2026-12-24).
+			const joins = meets(main, eligible);
+			for (let c = 0; c < W * H; c++) if (outOf[c] >= 0 && !joins[c]) outOf[c] = -1;
 			// A building is given up only for ground that has something on it a hero uses. The droppable stage took the smallest building beside any
 			// pocket, a few bare tiles behind a mine too, and a start lost its sulfur dune and an ore pit for nothing (Coldshadow 108 two levels
 			// seed 2, S717-NOROOM; 2 to 5 starts in a hundred were short of a mine). A pocket's own use: a door or a pickup in it, a guard is none.
@@ -3340,9 +3450,11 @@ function pinnedStartSeed(zonePlan, ref, starts, W, H) {
 	const mass = zones.reduce((a, q) => a + (q.size || 10) ** 2, 0);
 	const radius = Math.max(2, (z.size || 10) * Math.sqrt((W * H) / (mass * Math.PI)));
 	const dx = W / 2 - st.x, dy = H / 2 - st.y, d = Math.hypot(dx, dy);
-	if (!d) return { x: st.x, y: st.y };
+	// town: the start spot itself, for the gate site the level above picks for it
+	const town = { x: st.x, y: st.y };
+	if (!d) return { x: st.x, y: st.y, town };
 	const step = Math.min(0.5 * radius, d / 2);
-	return { x: st.x + dx / d * step, y: st.y + dy / d * step };
+	return { x: st.x + dx / d * step, y: st.y + dy / d * step, town };
 }
 
 /**
@@ -3399,6 +3511,28 @@ function crossLinks(zonePlan, l) {
 		if (lo.l === l || hi.l === l) out.push({ k, lo, hi });
 	});
 	return out;
+}
+
+/**
+ * Where a gate between a zone and a zone below may stand, best first: the cells whose lower half lies in the zone below, by the product of the distances to the nearest object on each level, as the engine picks it
+ * (ConnectionsPlacer::selfSideIndirectConnection; at least 3 tiles from either). Below, nothing is placed yet: each zone with a town counts as one at its middle, where the level below puts it, and every gate
+ * held so far stands there too. Returns (lo, hi, above, held) => cells, above and held in tiles.
+ */
+function sharedGateGround({ zone, below, zonesBelow, W, H, scale = z => z.neutralTowns || {} }) {
+	const under = OBJECT_DEFS.subterraneanGateUnder, count = t => (t ? (t.towns || 0) + (t.castles || 0) : 0), sum = (zonesBelow || []).map(() => [0, 0, 0]);
+	for (let c = 0; c < W * H; c++) { const q = sum[below[c]]; if (q) { q[0] += c % W; q[1] += (c / W) | 0; q[2]++; } }
+	const towns = sum.filter((q, i) => q[2] && count(zonesBelow[i].playerTowns) + count(scale(zonesBelow[i])) > 0).map(q => [q[0] / q[2], q[1] / q[2]]);
+	const near = (src, x, y) => { let d = Infinity; for (const [a, b] of src) { const e = Math.hypot(a - x, b - y); if (e < d) d = e; } return Math.min(d, W + H); };
+	return (lo, hi, above, held) => {
+		const lower = towns.concat(held.map(g => [g.x, g.y])), score = new Map();
+		for (let c = 0; c < W * H; c++) {
+			const x = c % W, y = (c / W) | 0;
+			if (zone[c] !== lo || below[c] !== hi || !inZone(under, x, y, below, hi, W, H)) continue;
+			const a = near(above, x, y), b = near(lower, x, y);
+			if (a >= 3 && b >= 3) score.set(c, a * b);
+		}
+		return [...score.keys()].sort((p, q) => score.get(q) - score.get(p) || p - q);
+	};
 }
 
 /** A subterranean gate's ground held: the footprint OCCUPIED, the cells before it RESERVED. */
@@ -3801,6 +3935,7 @@ function laneGrowPartition(W, H, seeds, share, wantedLinks, water, rng) {
 
 function chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water = null, seed = 1,
 	levelIndex = 0, p, tries: triesIn, preset = null, anchors = null, hubs = null, balance = true, chainFirst = false }) {
+	const asked = { tplZones, tplConns, W, H, playerStarts, water, seed, levelIndex, tries: triesIn, preset, anchors, hubs, balance, chainFirst };
 	// Biome size on a template (K, 2026-10-05: every lever acts on every template; it read the free layout only): the zones are the template's,
 	// so the setting moves land between them. 400 cells a biome is the template's own sizes; bigger biomes give the neutral zones more of the land
 	// and the starts less, smaller the other way, each non-start zone's size weight scaled by the square root of the ratio, 0.6 to 1.8.
@@ -3829,6 +3964,33 @@ function chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water = 
 				const h = Math.sin((Number(z.id) || 0) * 12.9898 + (Number(seed) || 1) * 0.0137) * 43758.5453, u = 2 * (h - Math.floor(h)) - 1;
 				return { ...z, size: (z.size || 10) * Math.exp(1.5 * v * u) };
 			});
+	}
+	// S650 (K: "All of them, in the order above"; Opus Map Vision on Coldshadow's Fantasy 200 six players, 20 seeds: the largest zone over the smallest 2.85 against the engine's 6.15,
+	// area 2.33 against 3.70): the engine's zone areas stray from their template sizes (log area against the size^0.8 share, standard deviation 0.27) twice as far as ours (0.13), which
+	// the balancing above pulls to the share. Each zone that is not a start takes a fixed draw from the seed and its id, a normal factor exp(0.5 z), z held within 2 sigma, on its
+	// size weight, so the layout and its balancing aim at an engine-like spread; the start zones keep their sizes (the starts' fairness). VMAPGEN_ZONE_JITTER=0 off, a number sets sigma.
+	const jitterSigma = process.env.VMAPGEN_ZONE_JITTER !== undefined ? Number(process.env.VMAPGEN_ZONE_JITTER) || 0 : 0.5;   // 0.24 moved the spread 2.85 to 3.73, 0.5 to 5.51 (stock 6.15) on 20 one-level Coldshadow 200 maps
+	// the middle (a zone more than 1.2 times the median non-start size, Coldshadow's hub of 20 among 15s) keeps its size: with the jitter it came out 196 to 2,590 open tiles on 13 one-level maps (stock's 1,380 to 3,020 on two levels)
+	// S680 (K: "Yes, vary them exactly like stock's, even if one start is bigger than another."; S681: the variance must balance across each player's factors, which the
+	// layout choice below and the guard evening act on): the start zones draw their sizes the same way, at their own sigma. Stock's start zones differ across the players of
+	// a map by a coefficient of variation 0.188 (Opus Map Vision's vector.py, Coldshadow 200 six players, 20 maps), ours 0.111 without a draw.
+	const startSigma = process.env.VMAPGEN_START_SIZE_JITTER !== undefined ? Number(process.env.VMAPGEN_START_SIZE_JITTER) || 0 : 0.2;
+	const nonStartSizes = tplZones.filter(z => z.type !== 'playerStart' && z.type !== 'cpuStart').map(z => z.size || 10).sort((a, b) => a - b);
+	const medianSize = nonStartSizes.length ? nonStartSizes[nonStartSizes.length >> 1] : 10;
+	// p.sizeDraw: how much of the draw is taken, 1 the whole, 0 none (see the end of this function). On a map with water every layout up to the water decision takes none (generate.js layoutBiomes): the starts' places, the
+	// lands' places and the three trials then fit each other, and the decision is the one it was before the sizes varied. With the draw in any one of them lands read as squeezed by the water: Coldshadow 72 with lakes at 30
+	// percent dry on 15 of 20 seeds; with it out of the trials alone 12 percent of water kept at 108 where 21 were kept before (2026-12-24). drawn: each land's factor
+	const strength = p.sizeDraw === undefined ? 1 : Number(p.sizeDraw);
+	let drawn = null;
+	if (jitterSigma > 0 && strength > 0 && tplZones.length >= 5) {
+		drawn = tplZones.map(() => 1);
+		tplZones = tplZones.map((z, zi) => {
+			if (!(z.type === 'playerStart' || z.type === 'cpuStart') && (z.size || 10) > 1.2 * medianSize) return z;
+			const hh = (a, b) => { const v = Math.sin((Number(z.id) || 0) * a + (Number(seed) || 1) * b) * 43758.5453; return v - Math.floor(v); };
+			const g = Math.sqrt(-2 * Math.log(Math.max(1e-9, hh(12.9898, 0.0137)))) * Math.cos(2 * Math.PI * hh(78.233, 0.0291));
+			drawn[zi] = Math.exp(strength * (z.type === 'playerStart' || z.type === 'cpuStart' ? startSigma : jitterSigma) * Math.max(-2, Math.min(2, g)));
+			return { ...z, size: (z.size || 10) * drawn[zi] };
+		});
 	}
 	const weights = tplZones.map(z => Math.max(1, z.size || 10));
 	// each zone's share of its level: the engine's follow the template size to about the 0.8th power (Coldshadow's
@@ -4038,6 +4200,7 @@ function chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water = 
 		// 620090276 kept a layout at 0.058 error with zones 2, 5, 7 and the centre zone 16 reaching 2.1 to 3.5 radii from their
 		// seeds over one at 0.075 with every zone but 7 at 2.1 or less. VMAPGEN_STRETCH_WEIGHT=0 is the size error alone.
 		const stretch = layoutStretch(z, s, W, H, area);
+		const doorM = startDoorDistance(z, W, H, tplZones, tplConns, area, playerStarts);
 		const shapeErr = sizeErr + STRETCH_WEIGHT * stretch.over;
 		let chainMissing = 0, startStarved = 0;
 		if (chainOn) {
@@ -4054,14 +4217,35 @@ function chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water = 
 				&& (missing < best.missing || (missing === best.missing && shapeErr < best.shapeErr - 1e-9))))));
 		if (better)
 			best = { seeds: s, zone: z, missing, sizeErr, shapeErr, k, lost, starved, chainMissing, startStarved };
-		if (process.env.VMAPGEN_LAYOUT_TRACE) console.error(`[layout] L${levelIndex} k${k} lost ${lost} starved ${starved} missing ${missing} [${missingList.join(' ')}]${chainOn ? ` chain ${chainMissing} start-starved ${startStarved}` : ''} err ${sizeErr.toFixed(3)} stretch ${stretch.over.toFixed(2)} | ` + tplZones.map((zs, i) => `${zs.id}:${area[i]}/${Math.round((land || 1) * wantPick[i])}s${stretch.per[i].toFixed(1)}`).join(' '));
+		if (process.env.VMAPGEN_LAYOUT_TRACE) console.error(`[layout] L${levelIndex} k${k} lost ${lost} starved ${starved} missing ${missing} [${missingList.join(' ')}]${chainOn ? ` chain ${chainMissing} start-starved ${startStarved}` : ''} err ${sizeErr.toFixed(3)} stretch ${stretch.over.toFixed(2)} door ${doorM.err.toFixed(3)} cv ${doorM.cv.toFixed(3)} med ${(doorM.median || 0).toFixed(1)}/${doorM.n} | ` + tplZones.map((zs, i) => `${zs.id}:${area[i]}/${Math.round((land || 1) * wantPick[i])}s${stretch.per[i].toFixed(1)}`).join(' '));
 		// the preset (the free layout the starts came from) ends the search only if no zone is off its share by over 2x:
 		// taken on links alone it left Coldshadow's central zone 21 a quarter of its size on a seed (2026-10-03)
 		const worst = area.reduce((w, a, i) => Math.max(w, Math.abs(Math.log(Math.max(1, a) / Math.max(1, (land || 1) * wantPick[i])))), 0);
 		if (!missing && !lost && !starved && k < 0 && worst < Math.log(2)) break;
 	}
 	if (process.env.VMAPGEN_LAYOUT_TRACE && anchors) console.error('[layout] pinned: ' + tplZones.map((zs, i) => anchors[i] && anchors[i].pin ? `${zs.id} anchor ${anchors[i].x},${anchors[i].y} seed ${best.seeds[i].x},${best.seeds[i].y}` : null).filter(Boolean).join(' | '));
-	return { ...best, links: wantedLinks.size, tries: Math.max(tries, ran) };
+	let out = { ...best, drawn, sizeDraw: strength, links: wantedLinks.size, tries: Math.max(tries, ran) };
+	// the template's links come before the variety of its sizes: a land drawn small may lose the border of a link, which then becomes a portal pair and its road a dead end (2SM4d 72x72, seed 1:
+	// 1 of 15 links, none at the template's own sizes; zone-layout.test.js). Half the draw is tried, then none, and the first layout with fewer links missing and no more lands lost is taken.
+	// Where the ways of the starts come first (chainOn) the draws are compared by lands lost, starts off their size, the starts' ways, then links (betterDraw; as the layouts of one draw are, but for the other lands off their size, which count there before the links): Coldshadow 200x200 six players, seeds 4 and 5, kept a layout that parts a start from its way to the
+	// middle although another draw had as many links and every way whole (the lead, 2026-12-25).
+	if (drawn && p.sizeDraw === undefined) {
+		let made = 1, kept = 1;
+		for (const t of [0.5, 0]) {
+			if (!out.missing && !(chainOn && (out.startStarved || out.chainMissing))) break;
+			const r = chooseTemplateLayout({ ...asked, p: { ...p, sizeDraw: t } }); made++;
+			if (betterDraw(r, out, chainOn)) { out = r; kept = made; }
+		}
+		if (process.env.VMAPGEN_LAYOUT_TRACE) console.error(`[layout] L${levelIndex} kept size draw ${kept} of ${made} made (${out.sizeDraw} of the draw): k${out.k} lost ${out.lost} missing ${out.missing}${chainOn ? ` chain ${out.chainMissing} start-starved ${out.startStarved}` : ''}`);
+	}
+	return out;
+}
+
+/** Whether layout r of a smaller size draw takes the place of the one kept so far. With the ways of the starts first: fewer lands lost, then fewer starts off their size, then fewer links missing on a start's way, then fewer links; else fewer links and no more lands lost. On a tie the more varied one stays. */
+function betterDraw(r, out, chainOn) {
+	if (!chainOn) return r.missing < out.missing && r.lost <= out.lost;
+	for (const k of ['lost', 'startStarved', 'chainMissing', 'missing']) if (r[k] !== out[k]) return r[k] < out[k];
+	return false;
 }
 
 /**
@@ -4070,6 +4254,34 @@ function chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water = 
  * eight-player Coldshadow: "this biome stretches into the middle like a peepee, poor guy's second town is put in the spotlight"
  * (zone 2 from the top edge to the centre, 1.5 to 2.5 against the engine's 1.1 to 1.7 on its 252 maps).
  */
+// S681 (K: the variance across the players must balance as a vector of factors; the lead's ruling 15:4x): where a seated start's town stands against its own door zone (the treasure zone the
+// template links it to). Pile value 15 to 60 steps out follows the walk from the town to its door zone (r -0.67 on ours, -0.1 to -0.2 on stock's 20 Coldshadow 200 maps), which is median 22
+// steps and cv 0.455 across the starts of a map on ours, 38 and 0.262 on stock's. Per seated start: the distance from the town to the nearest cell of its door zone over the radius of an equal-area
+// disc of its start zone; doorErr is the mean of |ln| of that ratio (0 when every town stands one radius from its door zone's edge, stock's median walk 38 against the zone radius about 28 at
+// Coldshadow 200), cv its spread across the starts.
+function startDoorDistance(zone, W, H, tplZones, tplConns, area, playerStarts) {
+	const rows = [];
+	tplZones.forEach((zs, i) => {
+		const st = (zs.type === 'playerStart' || zs.type === 'cpuStart') && zs.owner && startOfOwner(playerStarts, zs.owner);
+		if (!st || !(area[i] > 0)) return;
+		const link = tplConns.find(c => (c.a === i && tplZones[c.b] && tplZones[c.b].type === 'treasure') || (c.b === i && tplZones[c.a] && tplZones[c.a].type === 'treasure'));
+		if (!link) return;
+		rows.push({ st, door: link.a === i ? link.b : link.a, r: Math.sqrt(area[i] / Math.PI) });
+	});
+	if (rows.length < 2) return { cv: 0, err: 0, n: 0 };
+	for (const r of rows) r.d = Infinity;
+	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+		const q = zone[y * W + x];
+		if (q < 0) continue;
+		for (const r of rows) if (r.door === q) { const d = Math.hypot(x - r.st.x, y - r.st.y); if (d < r.d) r.d = d; }
+	}
+	const ok = rows.filter(r => Number.isFinite(r.d));
+	if (ok.length < 2) return { cv: 0, err: 0, n: 0 };
+	const m = ok.reduce((s, r) => s + r.d, 0) / ok.length;
+	const cv = m > 0 ? Math.sqrt(ok.reduce((s, r) => s + (r.d - m) ** 2, 0) / ok.length) / m : 0;
+	const err = ok.reduce((s, r) => s + Math.abs(Math.log(Math.max(1, r.d) / r.r)), 0) / ok.length;
+	return { cv, err, n: ok.length, median: ok.map(r => r.d).sort((a, b) => a - b)[ok.length >> 1] };
+}
 const STRETCH_OK = Number(process.env.VMAPGEN_STRETCH_OK || 1.8);
 const STRETCH_WEIGHT = process.env.VMAPGEN_STRETCH_WEIGHT !== undefined ? Number(process.env.VMAPGEN_STRETCH_WEIGHT) : 0.02;
 function layoutStretch(z, s, W, H, area) {
@@ -4373,6 +4585,13 @@ function neutralTownScale(p) {
  * fewer than two starts ranks by distance from the centre).
  */
 function richKeys(p, zone, W, H, starts, ids, water = null, seed = 1) {
+	// Classic's Open Country (openRich, S676 step 4): the treasure zones are drawn among all, near or far. Taking the farthest from the starts put them in the middle
+	// on nearly every map: the best objects stood 1.8 to 2.0 times as dense there with eight players (72x72, 108x108) where the originals' top is 1.52, median 0.88.
+	if (p.openRich) {
+		const r = xorshift((Math.imul((Number(seed) || 1) ^ 0x676d4, 0x9e3779b1) >>> 0) || 1);
+		for (let k = 0; k < 5; k++) r();
+		return { mode: 4, key: new Map(ids.map(i => [i, r()])) };
+	}
 	let mode = Math.round(Number(p.richPlacement) || 0);
 	if (mode === 3) mode = (Math.imul((Number(seed) || 1) >>> 0, 2246822519) >>> 13) % 3;
 	if (process.env.VMAPGEN_RICH_PLACEMENT === '0' || !(mode === 1 || mode === 2)) return { mode: 0, key: null };
@@ -4560,6 +4779,16 @@ function keptMines(p, playerStarts, W, H) {
 	return keep;
 }
 
+// How many of the free layout's neutral towns have a fort: 254 of 292 (0.87) on 64 original maps, 80 of 200 (0.40) on Nostalgia by VCMI's generator, and Classic goes halfway between the two
+// (S217, S401). Every one was written without a fort until the review of castles (K, S748, 2026-12-24). A template says it itself (`castles` and `towns`). Drawn from the seed, the level and
+// the zone alone, so no other draw of the map moves.
+const FREE_TOWN_FORT = 0.635;
+function freeTownFort(seed, level, zone) {
+	let h = Math.imul((Number(seed) || 1) ^ 0x748f0 ^ Math.imul(level + 1, 0x9e3779b1), 0x85ebca6b) ^ Math.imul(zone + 1, 0xc2b2ae35);
+	h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); h ^= h >>> 15;
+	return (h >>> 0) / 4294967296 < FREE_TOWN_FORT;
+}
+
 function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 	params, terrainShortIds, tileIdsByShort, numTiles, blocked, underground,
 	objectPools, terrainInfo }) {
@@ -4601,7 +4830,8 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		// p.layoutSeed: the layout drawn again on an island map whose final layout failed its check (generate.js layoutCheck)
 		const cluster = p.layoutAnchors || water || p.zonePlan.perLevel.length !== 1 ? null
 			: surfaceCluster(tplZones, tplConns, W, H, levelIndex, new Set((p.zonePlan.zones || []).filter(z => z.forcedLevel === 'underground').map(z => z.id)), playerStarts);
-		const best = chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water,
+		// p.layoutAhead: this level's layout as the level above drew it to hold its gates on ground both zones share (planMap layoutBelow); the same call, drawn once
+		const best = p.layoutAhead || chooseTemplateLayout({ tplZones, tplConns, W, H, playerStarts, water,
 			seed: p.layoutSeed || params.seed || 1, levelIndex, p,
 			preset: p.zonePlan.presetSeeds && p.zonePlan.presetSeeds[levelIndex],
 			anchors: p.layoutAnchors || cluster, chainFirst: !!cluster,
@@ -4758,6 +4988,11 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 				console.error(`[gen] level ${levelIndex}: ${taken} cell(s) under the starts' towns and before their gates given to their own zones`);
 			}
 		}
+		// and no zone held together by the map's outermost ring alone, before the links are chosen (zonesWholeInside)
+		if (!water) {
+			const given = zonesWholeInside(zone, W, H, seeds);
+			if (given) console.error(`[gen] level ${levelIndex}: ${given} tile(s) of zones that only the map's edge held together given to the zone beside them`);
+		}
 		zdist = zoneDistances(seeds, biomeEdges(zone, W, H, seeds.length, water));
 		// class assignment orders non-player zones by physical distance from
 		// the starts - near is poor, far is rich, like a template's
@@ -4768,7 +5003,9 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		const rk = richKeys(p, zone, W, H, playerStarts, seeds.map((_, i) => i), water, params.seed);
 		classes = assignClasses(seeds, p, rng,
 			physZoneDistances(zone, W, H, playerStarts, water, !!p.waterIslands), rk.key);
-		if (rk.key) console.error(`[gen] level ${levelIndex}: Rich zones ${rk.mode === 1 ? 'Centre' : 'Between the starts'}: treasure zones ${classes.map((c, i) => c === BIOME_CLASS.HIGH_LOOT ? i : -1).filter(i => i >= 0).join(', ')}`);
+		// a map that draws its towns (openTowns, below) has no zone built round a town it does not get
+		if (p.openTowns) classes = classes.map(c => (c === BIOME_CLASS.TOWN ? BIOME_CLASS.STANDARD : c));
+		if (rk.key) console.error(`[gen] level ${levelIndex}: Rich zones ${rk.mode === 1 ? 'Centre' : rk.mode === 4 ? 'drawn' : 'Between the starts'}: treasure zones ${classes.map((c, i) => c === BIOME_CLASS.HIGH_LOOT ? i : -1).filter(i => i >= 0).join(', ')}`);
 	}
 	phase('lands');
 	const biomeTerrain = assignTerrains(classes, terrainShortIds, rng,
@@ -4815,6 +5052,20 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		}
 		nativeClaims.set(b, s.color);
 		biomeTerrain[b] = shortId;
+	}
+
+	// Classic's Open Country (S676 step 5): one terrain leads the surface, as large as the map drew it (leadground.js)
+	let leadZones = null;
+	if (!tplZones && p.openGround && !underground) {
+		// an open field takes every land; its second grounds are laid at the end, wide and few, wherever the towns stand (openfield.js wideLands)
+		const fixed = p.openGround.field ? new Set() : new Set(playerStarts.filter(s => s.settled).map(s => zone[s.y * W + s.x]));
+		// the first ground drawn that this map can lay on the surface, by the core terrains' names
+		const usable = name => { for (const [id, t] of terrainInfo || []) if (t.identifier === name && String(t.name).startsWith('core:') && terrainShortIds.includes(id) && t.moveCost > 0 && (t.allowedLayers || []).includes('surface')) return id; return null; };
+		const ground = (p.openGround.grounds || []).map(usable).find(Boolean) || null;
+		const r = require('./leadground').leadGround({ zone, W, H, count: seeds.length, terrain: biomeTerrain, fixed, water, want: p.openGround.want, ground });
+		if (r.zones.length) leadZones = new Set(r.zones);
+		console.error(`[gen] level ${levelIndex}: leading terrain drawn from ${p.openGround.from} at ${(100 * r.want).toFixed(0)} percent of the land, ${(100 * r.before).toFixed(0)} as the areas came, `
+			+ (r.ground ? `${(100 * r.after).toFixed(0)} with areas ${r.zones.join(', ')} on ${r.ground}` : 'left so'));
 	}
 
 	// Every other template zone rolls its town type first and is painted that
@@ -4950,7 +5201,10 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		// in the engine's order: a stand-in (the start's own castle) before the zone's neutral towns
 		townWishes.push(...kept.filter(w => standIn.includes(w)), ...kept.filter(w => neutral.includes(w)));
 		return {
-			mines: scaledMines(mineKeep && mineKeep.has(z.id) ? mineKeep.get(z.id) : z.mines, p.mineDensity), towns: townWishes, yielded: [],
+			mines: scaledMines(mineKeep && mineKeep.has(z.id) ? mineKeep.get(z.id) : z.mines, p.mineDensity), minesOwn: (mineKeep && mineKeep.get(z.id)) || z.mines, towns: townWishes, yielded: [],
+			// the garrison the template's settings give this zone's neutral town (`townArmy`: zone id -> stacks as a map writes them; Golems Aplenty's Tower town, S730, S748). As the map gives it: the engine
+			// scales no garrison by the monster setting, and rolls its own small one for a neutral town without any (CGTownInstance::initializeNeutralTownGarrison)
+			townArmy: ((p.zonePlan.templateSettings || {}).townArmy || {})[z.id] || null,
 			// the player whose start this zone is, whose faction is the zone's
 			// town type
 			ownerColor: ownerStart ? ownerStart.color : null,
@@ -5283,7 +5537,8 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 			{ ...p, underground: true }, rng, edgeInfo);
 		// a zone's tunnels as wide as its type's floor share asks (splinecave.js caveZoneScale); VMAPGEN_CAVE_TYPE_WIDTH
 		// overrides, e.g. "start:1.6,treasure:1.2,junction:0.75" (=off: every zone alike)
-		const typeWidth = { start: 1.6, treasure: 1.2, junction: 0.75 };
+		// S650 item 2 (K: the high-tier crossroads smaller and walled like stock's caves; 20 two-level Coldshadow 200 maps on 2026-12-03: junction open tiles 1,150 against stock's 715, wall share 0.71 against 0.78): 0.75 became 0.45
+		const typeWidth = { start: 1.6, treasure: 1.2, junction: 0.45 };
 		const tw = process.env.VMAPGEN_CAVE_TYPE_WIDTH;
 		if (tw && tw !== 'off') for (const kv of tw.split(',')) { const [k, v] = kv.split(':'); if (k && Number(v) > 0) typeWidth[k.trim()] = Number(v); }
 		const caveZoneScale = tw === 'off' || !(tplZones && tplZones.length) ? null
@@ -5752,9 +6007,17 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 	// the corpus's two-level maps carry 7.9 neutral towns underground a map
 	// against our 0.9 while this ran on the surface only (fidelity lens,
 	// 2026-09-25, 32 two-level maps matched to the corpus).
-	if (!tplZones) {
+	// Classic's Open Country draws its neutral towns for the whole map (src/rmg/classicTowns.js, S676 step 3): this level's share goes to zones that are no start's
+	if (!tplZones && p.openTowns) {
+		const cells = new Array(classes.length).fill(0);
+		for (let c = 0; c < W * H; c++) if (zone[c] >= 0 && !(water && water[c]) && !(underground && openMask && !openMask[c])) cells[zone[c]]++;
+		const count = underground ? p.openTowns.below : p.openTowns.above;
+		townZones.push(...require('../rmg/classicTowns').townZones({ count, starts: playerStarts, rng,
+			zones: seeds.map((s, id) => ({ id, x: s.x, y: s.y, cells: cells[id] })).filter(z => classes[z.id] !== BIOME_CLASS.PLAYER && z.cells >= 60) }));
+		console.error(`[gen] level ${levelIndex}: ${townZones.length} of ${count} neutral town(s) drawn for the map, zones ${townZones.join(', ') || 'none'}`);
+	} else if (!tplZones) {
 		const A = W * H;
-		const perK = A <= 11664 ? 1.0
+		const perK =A <= 11664 ? 1.0
 			: A <= 20736 ? 1.0 + (0.58 - 1.0) * (A - 11664) / (20736 - 11664)
 			: A <= 32400 ? 0.58 + (0.42 - 0.58) * (A - 20736) / (32400 - 20736) : 0.42;
 		// towns per acre of land: the size class sets the rate, water takes
@@ -5818,9 +6081,12 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		// faction's (K, 2026-09-30: castle dwellings beside Conflux; the engine's matchTerrainToTown does the same).
 		const tpF = objectPools && objectPools.towns;
 		let facB = null, townTpl = OBJECT_TEMPLATES.randomTown;
+		const fortB = freeTownFort(p.seed, levelIndex, b);
 		if (tpF && tpF.free && process.env.VMAPGEN_FREE_TOWNS !== '0') {
-			const cands = tpF.factions.filter(f => townTemplate(f, false, tpF.useMods));
-			if (cands.length) { facB = cands[(rng() * cands.length) | 0]; townTpl = townTemplate(facB, false, tpF.useMods); }
+			let cands = tpF.factions.filter(f => townTemplate(f, false, tpF.useMods));
+			// a town on the leading terrain is of a faction at home there where there is one, and its area keeps that terrain
+			if (leadZones && leadZones.has(b)) { const at = cands.filter(f => nativeShort(f.native) === biomeTerrain[b]); if (at.length) cands = at; }
+			if (cands.length) { facB = cands[(rng() * cands.length) | 0]; townTpl = townTemplate(facB, fortB, tpF.useMods) || townTemplate(facB, false, tpF.useMods); }
 		}
 		let done = false;
 		// K's town spacing: the door TOWN_WALK walking tiles from every start's and every town's door on the level; a zone with no such spot
@@ -5869,7 +6135,7 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 						(s.x - x) ** 2 + (s.y - y) ** 2 < (m.x - x) ** 2 + (m.y - y) ** 2 ? s : m)
 				: null;
 			const entry = facB
-				? objectEntry('town', x, y, levelIndex, townTpl, facB.bare, { hasFort: false })
+				? objectEntry('town', x, y, levelIndex, townTpl, facB.bare, { hasFort: fortB })
 				: objectEntry('randomTown', x, y, levelIndex,
 					townTpl, 'object',
 					np && np.color ? { alignmentToPlayer: np.color } : undefined);
@@ -5878,7 +6144,7 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 				if (mods.length) entry.mod = mods;
 				freeFaction.set(b, facB.bare);
 				const nt = nativeShort(facB.native);
-				if (nt) biomeTerrain[b] = nt;
+				if (nt && !(leadZones && leadZones.has(b))) biomeTerrain[b] = nt;
 			}
 			objects.push(entry);
 			towns.push({ instanceName: entry.instanceName, x, y,
@@ -6118,16 +6384,25 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		for (const g of gateSitesSoFar) src.push([g.x, g.y]);
 		return src;
 	};
-	const farScore = (src, c) => {
+	// S650, S680, S681 (lead's order 15:5x): a start zone's gate down is held on the cell farthest from its town, guards and the gates held so far, with no cap (stock's gate goes where
+		// the product of the two levels' distances to the nearest object is largest, ConnectionsPlacer.cpp; ObjectManager::findPlaceForObject takes the farthest tile first). Ours aimed at the
+		// mean of the partner zones' seeds below, which stands beside the town as often as not: the walk from a start's town to its cross-level end read median 18 steps, cv 0.45 on 20
+		// two-level Coldshadow 200 maps, stock's 42, 0.27 (MapGen Dev's read of 120 starts, 2026-12-03). VMAPGEN_START_END_FAR=0 keeps the aim.
+		const startEndFar = process.env.VMAPGEN_START_END_FAR !== '0';
+		const farScore = (src, c, cap = LINK_CAP) => {
 		const x = c % W, y = (c / W) | 0;
 		let d = Infinity;
 		for (const [a2, b2] of src) { const e = Math.hypot(a2 - x, b2 - y); if (e < d) d = e; }
-		return Math.min(d, LINK_CAP);
+		return Math.min(d, cap);
 	};
 	gcTrace('before the gate sites');
 	const gateSites = [];
 	if (tplZones && p.zonePlan && !underground && (p.zonePlan.perLevel || []).length > levelIndex + 1) {
 		const links = crossLinks(p.zonePlan, levelIndex).filter(c => c.lo.l === levelIndex);
+		// S684: the zones of the level below, drawn now (the engine lays every level's zones out before it places a gate). Without them a gate down was held nearest the mean of the zones it links, and the zone
+		// below ended 0.9 of its radius from there: a door zone's gate stood 25 steps from the doorway its start comes through, the engine's 37 (20 Coldshadow 200 maps each, 2026-12-21).
+		const below = linkFar && links.length && p.layoutBelow ? p.layoutBelow(seeds) : null;
+		const sharedGround = below ? sharedGateGround({ zone, below: below.zone, zonesBelow: p.zonePlan.perLevel[levelIndex + 1], W, H, scale: z => scaledNeutralTowns(z, p) }) : null;
 		const partners = new Map();
 		for (const c of links) {
 			if (!partners.has(c.hi.i)) partners.set(c.hi.i, []);
@@ -6164,10 +6439,22 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 			const cells = [];
 			for (let i = 0; i < zone.length; i++) if (zone[i] === c.lo.i && !(water && water[i])) cells.push(i);
 			const aim = c2 => (c2 % W - ax) ** 2 + (((c2 / W) | 0) - ay) ** 2;
-			if (linkFar && !pin && process.env.VMAPGEN_LINK_FAR_GATES === '1') {
-				const src = farSources(), far = new Map(cells.map(c2 => [c2, farScore(src, c2)]));
+			const loStart = startEndFar && tplZones[c.lo.i] && (tplZones[c.lo.i].type === 'playerStart' || tplZones[c.lo.i].type === 'cpuStart');
+			// S684: a start below. Its town still stands on the start spot here, and moves to its zone's centre, toward the middle, when the level below is planned ("town to its zone's
+			// centre"). A gate aimed at the pin (half a radius toward the middle) ended beside that town: median 22.6 tiles against the engine's 44.7, whose gate is placed after the town,
+			// far from it (20 Coldshadow 200 two-level maps each, 2026-12-21). So aim at the spot itself, the side of the zone its town leaves.
+			if (linkFar && pin && startEndFar) {
+				const far = c2 => (c2 % W - pin.town.x) ** 2 + (((c2 / W) | 0) - pin.town.y) ** 2;
+				cells.sort((a, b) => far(a) - far(b));
+			} else if (linkFar && !pin && (process.env.VMAPGEN_LINK_FAR_GATES === '1' || loStart)) {
+				const src = farSources(), far = new Map(cells.map(c2 => [c2, farScore(src, c2, loStart ? 1e9 : LINK_CAP)]));
 				cells.sort((a, b) => far.get(b) - far.get(a) || aim(a) - aim(b));
 			} else cells.sort((a, b) => aim(a) - aim(b));
+			// the ground both zones share first, farthest from everything on the two levels; the rest, as sorted above, only where none of it takes a gate
+			if (sharedGround && c.hi.l === levelIndex + 1) {
+				const first = sharedGround(c.lo.i, c.hi.i, farSources(), gateSitesSoFar), on = new Set(first);
+				cells.splice(0, cells.length, ...first, ...cells.filter(c2 => !on.has(c2)));
+			}
 			// a site whose body leaves the way past it on a diagonal only (cornersOnly) is kept as a spare, taken when no other fits
 			let spare = -1;
 			const hold = (x, y) => {
@@ -6290,7 +6577,10 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 			const cells = [];
 			for (let i = 0; i < zone.length; i++) if (zone[i] === z && !(water && water[i])) cells.push(i);
 			const rim = rimDistance(zone, W, H);
-			const far = new Map(cells.map(c2 => [c2, (rim[c2] >= 3 ? 100 : 0) + farScore(src, c2)]));
+			// S684 (K's M69, starts as far apart as possible): on a template map with no cap, as the engine's (ObjectManager::createRequiredObjects, OptimizeType::DISTANCE). With the cap of 26 tiles every
+			// spot past it tied on a large zone and the aim, the zone's middle, broke the tie: on 20 two-level Coldshadow 200 maps a door zone's monolith stood at 0.25 of the zone's radius (the engine's
+			// 1.22), 26 steps from the start's gate (63), and the shortest walk between two starts was 162 (228) (link_ends.js, 2026-12-21)
+			const far = new Map(cells.map(c2 => [c2, (rim[c2] >= 3 ? 1000 : 0) + farScore(src, c2, tplZones ? 1e9 : LINK_CAP)]));
 			const aim = c2 => (c2 % W - cx) ** 2 + (((c2 / W) | 0) - cy) ** 2;
 			cells.sort((a, b) => far.get(b) - far.get(a) || aim(a) - aim(b));
 			// the second end keeps 10 tiles or more from the first where a site allows it, in a straight line (K, 2026-10-18: pairs facing
@@ -7084,7 +7374,7 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		// never at 0, so the lever reaches the mass inside a zone and not only the packs (it read 83, 126, 116 interior pieces
 		// at 0x, 1x, 2x on 72x72 Coldshadow).
 		const decorK = Number.isFinite(p.decorDensity) ? p.decorDensity : 1;
-		const rimBlockD = decorK <= 0 ? Infinity : Math.max(3, (+process.env.VMAPGEN_RIDGE_D || 8) / decorK);
+		const rimBlockD = decorK <= 0 ? Infinity : Math.max(3, (+process.env.VMAPGEN_RIDGE_D || (p.openGround && p.openGround.field ? 6 : 8)) / decorK);
 		for (const b of new Set(zone)) {
 			if (b < 0) continue;
 			const r = rng();
@@ -7176,10 +7466,20 @@ function planLevel({ W, H, levelIndex, playerStarts, alignPlayers, towns,
 		// roomy at 65 (0, 1, 2, 4 passes measured, 72x72 x3). The engine's
 		// version runs after objects and roads; a post-fill port was tried
 		// too (1-3 layers) and cut roomy to 54-59, so neither is used.
-		const pinchPasses = rimMode ? 0 : 12;
+		const LINE_SEED = process.env.VMAPGEN_FIELD_LINE !== undefined ? Number(process.env.VMAPGEN_FIELD_LINE) : 0;
+		// One field (openfield.js, S728): woods and ranges are all that shapes the land, so they take their ground before the objects do: masses six from a path and more, grown outward tile by tile, in
+		// no order, to 26 to 33 percent of the land (the dominant mass adds up to a tenth). Without them mines, loot and stacks ran a third over the same seed with walls; with every gap filled (half the land) a quarter of the buildings found no room.
+		const field = rimMode && decorK > 0 && p.openGround && p.openGround.field, order = Array.from({ length: W * H }, (_, i) => i), inField = i => zone[i] >= 0 && !(water && water[i]);
+		let budget = Infinity; if (field) { for (let i = order.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; } 
+			// the lines round a start's land first (S728): with the walls gone a guard stood every few steps there, 8.2 stacks per 1,000 tiles against 1.7 with walls; a range along the line leaves gaps, and only a gap needs a guard
+			const own = new Set(playerStarts.map(s => zone[s.y * W + s.x])), atLine = i => { const x = i % W, y = (i / W) | 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= W || v >= H) continue; const n = zone[v * W + u]; if (n >= 0 && n !== zone[i] && (own.has(n) || own.has(zone[i]))) return true; } return false; };
+			const line = order.filter(atLine), rest = order.filter(i => !atLine(i)); for (const i of line) if (!cleared.has(i) && !(blocked[levelIndex * W * H + i] & (OCCUPIED | RESERVED)) && inField(i) && rng() < LINE_SEED) { ridgeCells.add(i); ridgeBiome.set(i, zone[i]); } order.length = 0; order.push(...line, ...rest);
+			const share = Number(process.env.VMAPGEN_FIELD_WOODS) || Math.min(0.5, (0.26 + 0.07 * rng()) * decorK); budget = share * order.filter(inField).length; }
+		const pinchPasses = field ? 40 : rimMode ? 0 : 12;
 		for (let pass = 0; pass < pinchPasses; pass++) {
 			let any = false;
-			for (let i = 0; i < W * H; i++) {
+			for (const i of order) {
+				if (ridgeCells.size >= budget) break;
 				if (cleared.has(i)) continue;
 				const f = blocked[levelIndex * W * H + i];
 				if ((f & (OCCUPIED | RESERVED)) || ridgeCells.has(i)) continue;
@@ -8224,7 +8524,7 @@ function fillLevel(plan, W, H, blocked) {
 	// (one-level Coldshadow's Fantasy seed 3, zone 5, 2026-10-02). VMAPGEN_FILL_ZONE_PIECES=0 keeps the old rule.
 	const byPieces = splitLevels(p) || (plan.zoneMeta && plan.zoneMeta.some(m => m && m.spec) && process.env.VMAPGEN_FILL_ZONE_PIECES !== '0');
 	const reachable = followLinks(byPieces
-		? zonePieces(W, H, levelIndex, blocked, zone, playerStarts)
+		? zonePieces(W, H, levelIndex, blocked, zone, playerStarts, late && p.water ? late.ways : null)
 		: playerStarts.length
 		? (levelIndex > 0 ? reachableUnion(W, H, levelIndex, blocked, nearStarts())
 			: mainComponent(W, H, levelIndex, blocked, playerStarts))
@@ -8695,7 +8995,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 	p.mineRate = mineBudget / (W * H / 1000);
 	const rng = xorshift(params.seed || 1);
 	const blocked = new Uint8Array(W * H * levels);
-	const plans = [];
+	const plans = [], ahead = [];
 	// the map's monolith channels and joined zones (portals.js), the active
 	// mods' after the core's
 	p._links = linkBook(p.monolithChannels || []);
@@ -8722,11 +9022,17 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 		// with none is laid out as before.
 		const anchors = p.zonePlan ? crossLevelAnchors(p.zonePlan, plans, l, playerStarts, W, H) : null;
 		const above = l > 0 && plans[l - 1].gateSites && plans[l - 1].gateSites.length ? plans[l - 1].gateSites : null;
+		// S684: the template layout of the level below, drawn while this one holds its gates (its anchors need this level's seeds only) and kept for that level's own pass
+		const n = l + 1, tz = p.zonePlan && n < planLevels ? p.zonePlan.perLevel[n] : null;
+		const layoutBelow = tz && tz.length ? here => (ahead[n] = chooseTemplateLayout({ tplZones: tz,
+			tplConns: p.zonePlan.connections.filter(c => c.aRef && c.bRef && c.aRef.l === n && c.bRef.l === n).map(c => ({ ...c, a: c.aRef.i, b: c.bRef.i })),
+			W, H, playerStarts: startsOn(n), water: null, seed: p.layoutSeed || params.seed || 1, levelIndex: n, p: { ...BIOME_DEFAULTS, ...p, water: null },
+			preset: p.zonePlan.presetSeeds && p.zonePlan.presetSeeds[n], anchors: crossLevelAnchors(p.zonePlan, [...plans, { seeds: here }], n, playerStarts, W, H) })) : null;
 		plans.push(planLevel({
 			W, H, levelIndex: l, playerStarts: starts,
 			alignPlayers: playerStarts, towns,
-			params: anchors && (l > 0 || anchors.some(Boolean))
-				? { ...p, layoutAnchors: anchors, ...(above ? { gateSitesAbove: above } : {}) } : p,
+			params: { ...p, ...(anchors && (l > 0 || anchors.some(Boolean)) ? { layoutAnchors: anchors, ...(above ? { gateSitesAbove: above } : {}) } : {}),
+				...(layoutBelow ? { layoutBelow } : {}), ...(ahead[l] ? { layoutAhead: ahead[l] } : {}) },
 			terrainShortIds, tileIdsByShort, numTiles, blocked,
 			// a mirrored map's second level is an overworld level (template.js mirrorTemplate): no rock, no cave floor, the surface's ground
 			underground: l > 0 && !(p.zonePlan ? p.zonePlan.mirrored : (Number(p.mirrorLevels) >= 1 && process.env.VMAPGEN_MIRROR_LEVELS !== '0')), objectPools, terrainInfo,
@@ -8803,9 +9109,14 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 			for (const g of plans[l].guards || []) if (g && g.cell >= 0) src.push([g.cell % W, (g.cell / W) | 0]);
 			return src;
 		};
-		const farFrom = (src, c) => {
+		// S650, S680, S681 (the lead's order 15:5x after MapGen Dev's read of 120 starts on 20 two-level Coldshadow 200 maps): the walk from a start's town to its cross-level end was
+			// median 18 steps, cv 0.45 on ours against stock's 42, 0.27, because the 26 cap made every cell 26 or more from the skeleton a tie, broken toward the zone's centroid beside the town.
+			// The engine's DISTANCE order has no cap (ObjectManager::findPlaceForObject takes tilesByDistance, the tile farthest from the nearest object first), so a start zone's end takes the
+			// cell farthest from its town, guards and other ends. VMAPGEN_START_END_FAR=0 keeps the old pick.
+			const startEndCap = process.env.VMAPGEN_START_END_FAR === '0' ? 26 : 1e9;
+			const farFrom = (src, c, cap = 26) => {
 			const x = c % W, y = (c / W) | 0;
-			let d = 26;
+			let d = cap;
 			for (const [a2, b2] of src) { const e = Math.hypot(a2 - x, b2 - y); if (e < d) d = e; }
 			return d;
 		};
@@ -8847,7 +9158,11 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 			const toCentre = c2 => (c2 % W - cx) ** 2 + (((c2 / W) | 0) - cy) ** 2;
 			if (lateFar) {
 				const rim = rimDistance(plans[l].zone, W, H);
-				const src = skeleton(l), far = new Map(cells.map(c2 => [c2, (rim[c2] >= 3 ? 100 : 0) + farFrom(src, c2)]));
+				const zt = p.zonePlan && p.zonePlan.perLevel && p.zonePlan.perLevel[l] && p.zonePlan.perLevel[l][zi];
+				// S684 (K's M69, starts as far apart as possible): every zone of a template, not its starts alone. This, and not portalSpotWith, places the monoliths of links between levels, which are nearly all
+				// a door zone has: under the cap they stood at 0.14 of the zone's radius from its centre (the engine's 1.22; 7 two-level Coldshadow 200 maps, link_ends.js, 2026-12-22). A free layout keeps the cap.
+				const cap = zt ? startEndCap : 26;
+				const src = skeleton(l), far = new Map(cells.map(c2 => [c2, (rim[c2] >= 3 ? 1000 : 0) + farFrom(src, c2, cap)]));
 				cells.sort((a, b) => far.get(b) - far.get(a) || toCentre(a) - toCentre(b));
 			} else cells.sort((a, b) => toCentre(a) - toCentre(b));
 			// not within 4 tiles of another gate or monolith while a cell further out fits: nearest the centre
@@ -9371,6 +9686,8 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 				// guard, and one there was a way out of the start past its guarded
 				// doorways, into another start's ground (free layout, 72x72 s4)
 				if ([0, 1].some(l => plans[l].classes && plans[l].classes[plans[l].zone[c]] === BIOME_CLASS.PLAYER)) continue;
+				// nor with its picture over a road that is there already, while another cell will do (S754P): no later pass can lead that road round it
+				if (mode < 2 && [0, 1].some(l => { const m = (l === 0 ? surfaceTpl : underTpl).mask, R = plans[l].roadCells; return R && m.some((row, i) => [...row].some((k, j) => /[VB]/.test(k) && R.has((y - (m.length - 1 - i)) * W + x - (row.length - 1 - j)))); })) continue;
 				// a gate pair must fit and be usable on BOTH levels, else neither
 				// half is placed: one lone gate is a channel with no other end
 				if (!footprintFits(surfaceTpl, x, y, 0, W, H, blocked)) continue;
@@ -9853,6 +10170,9 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 			// a road may run under a guard (the engine's roads pass through the link and pile guards): a gate in a pocket
 			// whose only way out is its guard is still joined
 			const guardTile = new Set(plans[l].objects.filter(o => (o.l || 0) === l && /^(randomMonster|monster)/.test(o.type)).map(o => o.y * W + o.x));
+			// S754P: the ground under a portal's picture is no way for a road while there is another (K, S053: "the road connects to the monolith's front by running underneath it"). The join took it for open ground, and once scenery
+			// stood on both sides portalPictureRoads found no way round: 37 of 1,064 portals on 80 maps. So each join is tried off the pictures first, through scenery too, and as before only when that finds none
+			const picture = require('./gateroad').portalPictures(plans[l], W, H, l);
 			let joinedN = 0; let clearedN = 0;
 			for (const [z, nodes] of nodeTiles) {
 				const nodeSet = new Set(nodes.flat());
@@ -9883,16 +10203,22 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 					if (process.env.VMAPGEN_ROAD_TRACE && round === 0) console.error(`[roads] level ${l}: zone ${z} nodes ${nodes.map(t => (t[0] % W) + ',' + ((t[0] / W) | 0) + 'x' + t.length).join(' ')} groups ${groups.size}`);
 					if (groups.size < 2) break;
 					const list = [...groups.values()].sort((a2, b2) => b2.tiles.size - a2.tiles.size);
-					const main = list[0], open = c => zl[c] === z && (!(blocked[base + c] & OCCUPIED) || guardTile.has(c));
+					const main = list[0];
 					let did = false;
 					for (const g of list.slice(1)) {
 						let p2 = null;
-						for (const st of g.tiles) { if (!open(st) && !R.has(st)) continue; p2 = require('./roadsplines').routeEdge(st, main.tiles, { W, H, open }); if (p2) break; }
+						const { routeEdge, waysTo } = require('./roadsplines');
+						for (const off of [true, false]) {
+						if (p2) break;
+						const under = c => off && picture.has(c) && !R.has(c), open = c => !under(c) && zl[c] === z && (!(blocked[base + c] & OCCUPIED) || guardTile.has(c)), aim = off ? new Set([...main.tiles].filter(c => !under(c))) : main.tiles;
+						const way1 = waysTo(aim, { W, H, open });   // one flood says which tiles have a way at all
+						for (const st of g.tiles) { if ((!open(st) && !R.has(st)) || way1(st) === Infinity) continue; p2 = routeEdge(st, aim, { W, H, open }); if (p2) break; }
 						// a node in a pocket the zone's own ground does not reach (a gate opening on the zone beyond): the road the
 						// pocket opens on, over any zone's open ground, a short way only
 						if (!p2) {
-							const openAny = c => !(blocked[base + c] & OCCUPIED) || guardTile.has(c), other = new Set([...R].filter(c => !g.tiles.has(c)));
-							for (const st of g.tiles) { if (!openAny(st) && !R.has(st)) continue; const q2 = require('./roadsplines').routeEdge(st, other, { W, H, open: openAny }); if (q2 && q2.length <= 24) { p2 = q2; break; } }
+							const openAny = c => !under(c) && (!(blocked[base + c] & OCCUPIED) || guardTile.has(c)), other = new Set([...R].filter(c => !g.tiles.has(c)));
+							const way2 = waysTo(other, { W, H, open: openAny, most: 24 });
+							for (const st of g.tiles) { if ((!openAny(st) && !R.has(st)) || way2(st) === Infinity) continue; const q2 = routeEdge(st, other, { W, H, open: openAny }); if (q2 && q2.length <= 24) { p2 = q2; break; } }
 						}
 						// a node the fill walled in with scenery (a gate sited after it): the road clears its way through the zone's
 						// scenery, which the engine never meets because it lays roads before scenery. Each object on the way goes whole.
@@ -9911,8 +10237,9 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 								const line = c => { const x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H && zl[v * W + u] >= 0 && zl[v * W + u] !== zl[c]) return true; } return false; };
 								for (const [c, o] of [...sceneryAt]) if (blockingCells(o.template, o.x, o.y).some(([fx, fy]) => fx >= 0 && fy >= 0 && fx < W && fy < H && line(fy * W + fx))) sceneryAt.delete(c);
 							}
-							const openS = c => open(c) || sceneryAt.has(c), costS = c => (sceneryAt.has(c) ? 8 : 1);
-							for (const st of g.tiles) { if (!openS(st) && !R.has(st)) continue; p2 = require('./roadsplines').routeEdge(st, main.tiles, { W, H, open: openS, cost: costS }); if (p2) break; }
+							const openS = c => open(c) || (sceneryAt.has(c) && !under(c)), costS = c => (sceneryAt.has(c) ? 8 : 1);
+							const way3 = waysTo(aim, { W, H, open: openS });
+							for (const st of g.tiles) { if ((!openS(st) && !R.has(st)) || way3(st) === Infinity) continue; p2 = routeEdge(st, aim, { W, H, open: openS, cost: costS }); if (p2) break; }
 							if (p2) {
 								const gone = new Set(p2.filter(c => sceneryAt.has(c)).map(c => sceneryAt.get(c)));
 								const keepCells = new Set();
@@ -9921,6 +10248,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 								plans[l].objects = plans[l].objects.filter(o => !gone.has(o));
 								clearedN += gone.size;
 							}
+						}
 						}
 						if (process.env.VMAPGEN_ROAD_TRACE) console.error(`[roads] level ${l}: zone ${z} join group of ${g.tiles.size} (${g.road ? 'road' : 'bare'}) at ${[...g.tiles][0] % W},${([...g.tiles][0] / W) | 0} to the tree of ${main.tiles.size}: ${p2 ? p2.length + ' tile(s)' : 'no way'}`);
 						if (!p2 && process.env.VMAPGEN_ROAD_TRACE) { const s0 = [...g.tiles][0], sx = s0 % W, sy = (s0 / W) | 0; for (let y = sy - 4; y <= sy + 4; y++) { let ln = '   '; for (let x = sx - 6; x <= sx + 6; x++) { const c = y * W + x; ln += (x < 0 || y < 0 || x >= W || y >= H) ? ' ' : R.has(c) ? (g.tiles.has(c) ? 'S' : main.tiles.has(c) ? 'T' : '#') : (blocked[base + c] & OCCUPIED) ? 'x' : zl[c] === z ? '.' : String(zl[c] % 10); } console.error(ln); } }
@@ -10127,7 +10455,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 	// every way into a zone joins the zone's main body before anything is swept (joinZoneWaysIn)
 	if (process.env.VMAPGEN_JOIN_WAYS !== '0')
 		for (let l = 0; l < levels; l++) {
-			const r = joinZoneWaysIn(plans[l], l, W, H, blocked);
+			const r = joinZoneWaysIn(plans[l], l, W, H, blocked, { towns });
 			if (r.joined || r.left) console.error(`[gen] level ${l}: ways into zones joined to their zone: ${r.joined} (${r.rock} rock tile(s) carved, ${r.cleared} scenery piece(s) cleared${r.demolished ? `, ${r.demolished} building tile(s) given up` : ''}${r.across ? `, ${r.across} across a line with an unlinked zone` : ''}), ${r.left} left`);
 		}
 	// A split level (splitLevels) is reached piece by piece through the other level: a gate or cross-level
@@ -10193,6 +10521,11 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 		const g = objectPools.__gold;
 		console.error(`[gen] gold mines: ${g.placed} of ${g.asked} placed with their guard's tile; ${g.refused} spot(s) refused for want of one tile that covers the whole front, ${g.elsewhere} mine(s) found another spot after one`);
 		delete objectPools.__gold;
+	}
+	if (objectPools && objectPools.__mineWish) {
+		const w = objectPools.__mineWish;
+		console.error(`[gen] mines: ${w.apart} of ${w.asked} search(es) found a spot away from the same kind (S433); ${w.asked - w.apart} fell back to the old rule`);
+		delete objectPools.__mineWish;
 	}
 	// the free layout keeps a few gold mines on every map (ensureGoldMines, S340)
 	{
@@ -10264,7 +10597,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 				isScenery: o => (DECOR_TYPES_SET.has(o.type) || (o.template && require('./decor').isTerrainDecorAnimation(o.template.animation))) && o.template && o.template.mask
 					&& o.template.mask.some(r => /[BH]/.test(r))
 					&& !o.template.mask.some(r => /[AT]/.test(r)),
-				blockingCells, entry: objectEntry });
+				blockingCells, entry: objectEntry, water: l === 0 && plans[l].p && plans[l].p.water || null });
 			plans[l].objects = res.objects;
 			if (res.before)
 				console.error(`[gen] level ${l}: scenery retiled ${res.before} -> `
@@ -10690,7 +11023,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 	if (process.env.VMAPGEN_ROAD_SPLINES !== '0')
 		for (let l = 0; l < levels; l++) {
 			const r = require('./gateroad').teleportRoads(plans[l], W, H, l, blocked, OCCUPIED, visitableCells, blockingCells,
-				{ types: /^(mine|abandonedMine)$/, reach: 30, chance: 0.2, only: mineRoadZone(l), overGuards: false, rng: xorshift(((params.seed || 1) ^ 0x31ae5) + l * 7919 >>> 0),
+				{ types: /^(mine|abandonedMine)$/, reach: 30, chance: 0.2, only: mineRoadZone(l), overGuards: false, offPictures: true, rng: xorshift(((params.seed || 1) ^ 0x31ae5) + l * 7919 >>> 0),
 						// S610: a gold mine a road passes within 4 tiles of is joined to it (K: "roads do not properly lead to gold mines"); no switch
 						near: { subtype: 'goldMine', within: 4 } });
 			if (r.onto || r.joined) console.error(`[gen] level ${l}: mines on the road net: ${r.onto} beside it, ${r.joined} by a longer run`);
@@ -10803,7 +11136,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 	// cheaper joins. VMAPGEN_JOIN_LATE=0 skips it.
 	if (process.env.VMAPGEN_JOIN_LATE !== '0' && process.env.VMAPGEN_JOIN_WAYS !== '0')
 		for (let l = 0; l < levels; l++) {
-			const r = joinZoneWaysIn(plans[l], l, W, H, blocked);
+			const r = joinZoneWaysIn(plans[l], l, W, H, blocked, { towns });
 			if (r.joined || r.left) console.error(`[gen] level ${l}: zone pieces joined again at the end: ${r.joined} (${r.rock} rock tile(s) carved, ${r.cleared} scenery piece(s) cleared${r.demolished ? `, ${r.demolished} building tile(s) given up` : ''}${r.across ? `, ${r.across} across a line with an unlinked zone` : ''}), ${r.left} left`);
 		}
 	// The dear piles the late passes opened (a road pass cleared the scenery in front of a town and opened a major's pocket beside the road:
@@ -10822,7 +11155,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 		for (let l = 0; l < levels; l++) {
 			const pz = plans[l].p || params;
 			const r = guardZoneJoins(plans[l], l, W, H, blocked, pz, params.seed, Number(pz.guardBottlenecks) === 0);
-			if (r.crossings) console.error(`[gen] level ${l}: zone joins with no fight the links do not make: ${r.crossings} step(s), ${r.posted} guard(s) posted, ${r.closed || 0} closed with scenery, ${r.left} step(s) left`);
+			if (r.crossings) console.error(`[gen] level ${l}: zone joins with no fight the links do not make: ${r.crossings} step(s), ${r.posted} guard(s) posted, ${r.closed || 0} closed with scenery, ${r.lines ? `the line moved out by ${r.lines} tile(s) at a start, ` : ''}${r.shifted ? `${r.shifted} held by a stack moved over, ` : ''}${r.left} step(s) left${r.onGround ? `; ${r.onGround} of the guards on a start's own ground` : ''}`);
 		}
 	// a start walks to the gate's floor of ground with no fight: the guards whose rings cover a compact piece of its ground move off it (startGroundCells). VMAPGEN_START_WALK=0 skips it.
 	// The floor also takes half the best start's ring-free ground, on any level (VMAPGEN_START_PEER, the share; 0 off): the seats of a map
@@ -10850,7 +11183,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 			{
 				// the day-7 passes (peerOf): a moved stack keeps two tiles from every other (the Opus Reviewer on f81c614, no144x2 s8310: a minotaur
 				// king set beside another stack)
-				const r = guardsOffDoorsteps(plans[l], l, W, H, blocked, sg.cells, peerOf ? { keep: true, spread: true } : { keep: true });
+				const r = guardsOffDoorsteps(plans[l], l, W, H, blocked, sg.cells, peerOf ? { keep: true, spread: true, hold: true } : { keep: true });   // the last call: no joins pass comes after it, so a stack that alone holds a step between two lands keeps it (stepguard.js, S728)
 				// a stack with no tile to go to that guards only small pickups (resources, chests, campfires) goes, the pickups stay free: the engine
 				// leaves a start's near piles unguarded (1.2% within 4 tiles on its 108 maps), and in a narrow underground pocket there is no tile
 				// clear of the start's ground (r1_16_72p8uf, start (2,4) on level 1: 46 tiles, floor 50; MapGen Dev's c_ug72_p4_s3). A stack beside
@@ -10862,7 +11195,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 						// scenery beside it guards nothing; a corpse and a scholar are one-visit rewards of a pile's size (r1_16_72p8uf's (2,9) and (7,2))
 						const what = near.filter(o => !DECOR_TYPES_SET.has(o.type));
 						// a stack on a zone line holds the link and stays (the Opus Reviewer, pass 79)
-						const zg = plans[l].zone, onLink = zg && [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => { const x = g.x + dx, y = g.y + dy; return x >= 0 && y >= 0 && x < W && y < H && zg[y * W + x] >= 0 && zg[y * W + x] !== zg[g.y * W + g.x]; }));
+						const zg = plans[l].zone, onLink = zg && (peerOf && require('./stepguard').stepsHeld(plans[l], l, W, H, blocked, g).length > 0 || [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => { const x = g.x + dx, y = g.y + dy; return x >= 0 && y >= 0 && x < W && y < H && zg[y * W + x] >= 0 && zg[y * W + x] !== zg[g.y * W + g.x]; })));
 						// and a link end's own guard stays as the generator posted it (K, 2026-10-24; pw_018's gate (83,5) L1 lost its guard here)
 						if (onLink || g._endGuard || !plans[l].objects.includes(g)) continue;
 						// Where the floor is the start zone's share (sg.scaled: above the fixed floor), a stuck stack beside nothing, dear pickups or a
@@ -10968,7 +11301,7 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 		for (let l = 0; l < levels; l++) {
 			const pz = plans[l].p || params;
 			const r = guardZoneJoins(plans[l], l, W, H, blocked, pz, params.seed, Number(pz.guardBottlenecks) === 0, { noLast: process.env.VMAPGEN_JOIN_SECOND_LAST !== '1' });
-			if (r.crossings) console.error(`[gen] level ${l}: zone joins after the start passes: ${r.crossings} step(s), ${r.posted} guard(s) posted, ${r.closed || 0} closed with scenery, ${r.left} step(s) left`);
+			if (r.crossings) console.error(`[gen] level ${l}: zone joins after the start passes: ${r.crossings} step(s), ${r.posted} guard(s) posted, ${r.closed || 0} closed with scenery, ${r.lines ? `the line moved out by ${r.lines} tile(s) at a start, ` : ''}${r.shifted ? `${r.shifted} held by a stack moved over, ` : ''}${r.left} step(s) left${r.onGround ? `; ${r.onGround} of the guards on a start's own ground` : ''}`);
 		}
 	// what each start takes with no fight, evened out once every guard stands and the zone joins are shut (evenStartTakes). VMAPGEN_EVEN_TAKES=0 skips it.
 	if (process.env.VMAPGEN_EVEN_TAKES !== '0' && playerStarts.length > 1) {
@@ -11212,6 +11545,11 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 	// every pass that moves or removes stacks; guardHigh guards nook piles too (fix-flyer-open-1101). VMAPGEN_FLYER_LAST=0 off.
 	if (process.env.VMAPGEN_FLYER_LAST !== '0' && (params.guardTreasure === undefined || Number(params.guardTreasure) !== 0))
 		for (let l = 0; l < levels; l++) {
+			// on a free layout a dear piece the passes above left open past its stack trades places with a guarded cheap one (wholepiles.js tradeOpen; S110, S654)
+			if (require('./declip').freeLayout(plans[l])) {
+				const t = require('./wholepiles').tradeOpen(plans[l], W, H, l);
+				if (t.open) console.error(`[gen] level ${l}: dear pieces open past their stack: ${t.open}, ${t.traded} traded places with a guarded cheap piece, ${t.left} left to the run at the end (generate.js)`);
+			}
 			// first the sides of whole piles that the passes above opened: one tile of scenery where nobody needs the tile (wholepiles.js; S654, S166)
 			if (require('./latescenery').appliesTo(plans[l])) {
 				const s = require('./wholepiles').shutAgain(plans[l], W, H, l, blocked, xorshift(((params.seed || 1) ^ 0x51d3) + l * 977 >>> 0), (type, x, y, tpl, subtype) => objectEntry(type, x, y, l, tpl, subtype || 'object'));
@@ -12066,14 +12404,17 @@ function fillBareWindows(pl, l, W, H, blocked, p) {
 	}
 	const anyPile = [].concat(...piles.values());
 	const land = c => pl.zone[c] >= 0 && !(water && water[c]) && (!pl.openMask || pl.openMask[c]);
-	const free = c => land(c) && !(blocked[base + c] & (OCCUPIED | RESERVED | APPROACH)) && !roads.has(c);
+	// only where a hero comes, on foot or by boat: the scenery closes a hollow here and there, and a pile laid in one is never taken (Headquarters 108x108 two levels, seven players, seed 76423: wood at (99,50) in a hollow of
+	// 18 tiles; S754, 2026-12-25). The ground such a hollow has counts for no window either
+	const ways = require('./heroways').heroWays({ W, H, C: require('./content'), objects: pl.objects.filter(o => (o.l || 0) === l), ground: land, water: water && l === 0 ? c => !!water[c] : null });
+	const free = c => land(c) && ways.sails(c) && !(blocked[base + c] & (OCCUPIED | RESERVED | APPROACH)) && !roads.has(c);
 	// the window's loot count and open ground
 	const read = (x0, y0) => {
 		let open = 0, n = 0;
 		for (let y = y0; y < y0 + WIN; y++) for (let x = x0; x < x0 + WIN; x++) {
 			const c = y * W + x;
 			if (has[c]) n++;
-			if (land(c) && !(blocked[base + c] & OCCUPIED)) open++;
+			if (land(c) && !(blocked[base + c] & OCCUPIED) && ways.sails(c)) open++;
 		}
 		return { open, n };
 	};
@@ -12452,16 +12793,18 @@ function placeExtraDwellings(plans, W, H, blocked, p, rng) {
 		}
 		const total = [...areas.values()].reduce((s, v) => s + v, 0);
 		const lever = Number.isFinite(Number(p.dwellingDensity)) ? Number(p.dwellingDensity) : 1;
-		const want = Math.round(Number(rule.per1000) * W * H * plans.length / 1000 * lever);
+		// byLevel: each level's own density, the surface first, where the original has more on the one than on the other (ten factories on the surface, four below; S730)
+		const wants = plans.map((_, l) => Math.round(Number(rule.byLevel ? rule.byLevel[Math.min(l, rule.byLevel.length - 1)] : rule.per1000) * W * H / 1000 * lever)), want = rule.byLevel ? wants.reduce((a, b) => a + b, 0) : Math.round(Number(rule.per1000) * W * H * plans.length / 1000 * lever);
 		if (!total || !(want > 0)) continue;
 		const keys = [...areas.keys()], placedAt = [];
 		let placed = 0, noRoom = 0, cleared = 0;
 		for (let i = 0; i < want; i++) {
 			let best = null;
 			for (let tries = 0; tries < 4 && !best; tries++) {
-				let r = rng() * total, k = 0;
-				while (k < keys.length - 1 && (r -= areas.get(keys[k])) > 0) k++;
-				const [l, z] = keys[k].split(':').map(Number);
+				const here = rule.byLevel ? keys.filter(q => q.startsWith((i < wants[0] ? 0 : 1) + ':')) : keys; if (!here.length) break;
+				let r = rng() * (rule.byLevel ? here.reduce((s, q) => s + areas.get(q), 0) : total), k = 0;
+				while (k < here.length - 1 && (r -= areas.get(here[k])) > 0) k++;
+				const [l, z] = here[k].split(':').map(Number);
 				const mine = placedAt.filter(q => q.l === l);
 				const spot = sceneryRoom(plans[l], l, W, H, blocked, d.tpl, q => q === z,
 					(x, y) => -Math.min(Infinity, ...mine.map(q => Math.hypot(q.x - x, q.y - y))));
@@ -13015,11 +13358,13 @@ function startPrimaryGuards(pl, l, W, H, blocked, rng) {
 		}
 		return false;
 	};
+	// nor is a stack taken away that alone holds a step between two lands shut, two tiles from the line (stepguard.js, S728)
+	const holds = g => require('./stepguard').stepsHeld(pl, l, W, H, blocked, g).length > 0;
 	const guardsOther = (g, skip) => pl.objects.some(q => q !== g && !skip.has(q) && (q.l || 0) === l && q.template && q.template.mask && !MON.test(q.type)
 		&& !CHEAP.test(q.type) && !plain(q) && near1(g, q));
 	// a stack left beside nothing once what it watched has moved goes too (clearEntranceShadow's rule: a stack beside nothing is a defect)
 	const dropLonely = g => {
-		if (!pl.objects.includes(g) || onLine(g)) return;
+		if (!pl.objects.includes(g) || onLine(g) || holds(g)) return;
 		if (pl.objects.some(q => q !== g && (q.l || 0) === l && q.template && q.template.mask && !MON.test(q.type) && !plain(q) && near1(g, q))) return;
 		clearScenery(pl, l, W, H, blocked, { gone: new Set([g]) });
 	};
@@ -13164,15 +13509,18 @@ function startPrimaryGuards(pl, l, W, H, blocked, rng) {
 		// start walks to, every way kept open as evenStartTakes keeps them (the connectivity guard, no welded masses, the town's way out)
 		const moveMine = o => {
 			const keeps = walkKeeper(pl, l, W, H, blocked, t);
+			// and what a hero comes to now he still comes to (heroways.js): a pickup may keep an open tile beside it that leads nowhere (S654, 2026-12-24: Jebus Cross 144 six players seed 13, the ore
+			// pit moved to (11,126) shut in the spell stones at (11,123) with a nook of one tile)
+			const hero = require('./heroways').heroWays({ W, H, C: require('./content'), objects: pl.objects.filter(q => (q.l || 0) === l), ground: c => zone[c] >= 0 && !(wet && wet[c]) && (!pl.openMask || pl.openMask[c]), water: wet ? c => !!wet[c] : null });
 			const score = (x, y) => Math.abs(Math.max(Math.abs(x - t.x), Math.abs(y - t.y)) - 6);
 			let spot = sceneryRoom(pl, l, W, H, blocked, o.template, z => z === home, score,
-				ways => ways.some(c => calm[c] >= 0), own => keeps(own) && [...own].every(c => !(blocked[base + c] & (RESERVED | APPROACH))) && townWayOut4(l, W, H, blocked, t, own) && keepsCalm([...own]) && !shutsPickup([...own]));
+				ways => ways.some(c => calm[c] >= 0), own => keeps(own) && [...own].every(c => !(blocked[base + c] & (RESERVED | APPROACH))) && townWayOut4(l, W, H, blocked, t, own) && keepsCalm([...own]) && !shutsPickup([...own]) && !hero.loses([...own]));
 			if (!spot) {
 				const seed = from.find(c => !ring[c] && !(blocked[base + c] & OCCUPIED));
 				const conn = seed === undefined ? null : makeConnectivityGuard(blocked, l, W, H, 2, seed);
 				if (conn) spot = sceneryRoom(pl, l, W, H, blocked, o.template, z => z === home, score, ways => ways.some(c => calm[c] >= 0),
 					own => [...own].every(c => !(blocked[base + c] & (RESERVED | APPROACH)) && !ring[c]) && conn.accepts([...own]) && !weldsMasses([...own], blocked, l, W, H, 1)
-						&& townWayOut4(l, W, H, blocked, t, own) && keepsCalm([...own]) && !shutsPickup([...own]));
+						&& townWayOut4(l, W, H, blocked, t, own) && keepsCalm([...own]) && !shutsPickup([...own]) && !hero.loses([...own]));
 			}
 			if (!spot) return null;
 			clearScenery(pl, l, W, H, blocked, spot);
@@ -13257,7 +13605,7 @@ function startPrimaryGuards(pl, l, W, H, blocked, rng) {
 						calm0.sort((u, q) => calm[u] - calm[q]);
 						const avoid0 = new Map();
 						for (const p of near14) if (p !== o && pl.objects.includes(p)) for (const c of waysAll(p)) avoid0.set(c, Math.min(capOf(p), avoid0.has(c) ? avoid0.get(c) : Infinity));
-						guardsOffDoorsteps(pl, l, W, H, blocked, [...w, ...startWayCells(pl, l, W, H, blocked), ...calm0.slice(0, 200)], { keep: true, spread: true, avoid: avoid0, tier: tierOf });
+						guardsOffDoorsteps(pl, l, W, H, blocked, [...w, ...startWayCells(pl, l, W, H, blocked), ...calm0.slice(0, 200)], { keep: true, spread: true, avoid: avoid0, tier: tierOf, hold: true });
 						if (!on().length) { out.farFreed = (out.farFreed || 0) + 1; walk(); continue; }
 						walk();
 					}
@@ -13284,12 +13632,12 @@ function startPrimaryGuards(pl, l, W, H, blocked, rng) {
 				const dwellGuard = process.env.VMAPGEN_START_CAP_DWELL !== '0'
 					&& g0.some(g => pl.objects.some(q => q !== g && (q.l || 0) === l && q.template && /^(creatureGenerator|randomDwelling)/.test(q.type) && near1(g, q)));
 				if (!dwellGuard) for (const keepN of [200, W <= 48 ? 8 : 50]) {
-					guardsOffDoorsteps(pl, l, W, H, blocked, [...waysAll(o), ...townWays, ...calmNear.slice(0, keepN)], { keep: true, spread: true, avoid, tier: tierOf });
+					guardsOffDoorsteps(pl, l, W, H, blocked, [...waysAll(o), ...townWays, ...calmNear.slice(0, keepN)], { keep: true, spread: true, avoid, tier: tierOf, hold: true });
 					if (!over(o).length) break;
 				}
 				g0 = over(o);
 				if (!g0.length) { out.capMoved++; walk(); continue; }
-				if (g0.some(g => onLine(g) || guardsOther(g, skip))) {
+				if (g0.some(g => onLine(g) || holds(g) || guardsOther(g, skip))) {
 					walk();
 					const moved = o.type === 'resource' ? movePile(o) : moveMine(o);
 					if (moved) {
@@ -13312,7 +13660,7 @@ function startPrimaryGuards(pl, l, W, H, blocked, rng) {
 					// stack on a start's mine or pile (the lead, 2026-10-15 08:36; p2_72L1_s1: two Minotaurs on the way out beside both ore pits)
 					// a link end's own guard stays as the generator posted it (K, 2026-10-24; pw_033's monolith (27,32) and pw_080's (8,27) L1 lost theirs here)
 					if (g._endGuard) { all = false; continue; }
-					if (onLine(g)) { if (weaken(g, Math.max(1, capOf(o)))) out.weakened++; else all = false; continue; }
+					if (onLine(g) || holds(g)) { if (weaken(g, Math.max(1, capOf(o)))) out.weakened++; else all = false; continue; }
 					if (o.type === 'mine') { clearScenery(pl, l, W, H, blocked, { gone: new Set([g]) }); out.capRemoved++; }
 					else if (weaken(g, 1)) out.weakened++;
 					else all = false;
@@ -13916,7 +14264,7 @@ function ensureBoxGuards(pl, l, seed) {
 /**
  * A building (a dwelling, mine, bank or any visitable object that is not a pickup, a monster or scenery) whose way in leads only into a pocket
  * of under 40 tiles, with no shore, walking through guards and pickups as a hero does, is shut in: the scenery piece beside the pocket whose
- * removal lets the walk from its way in reach 40 tiles goes, the smallest first, never one on a zone line. One piece a building at most, so a
+ * removal lets the walk from its way in reach 40 tiles goes, the smallest first, one on a zone line only where nothing else does and it opens no step into another zone. One piece a building at most, so a
  * pocket the walls are meant to hold (behind its guard) is never opened round the guard: a guard's tile is ground here. Returns { opened, left }.
  */
 function openShutBuildings(pl, l, W, H, blocked) {
@@ -13960,7 +14308,7 @@ function openShutBuildings(pl, l, W, H, blocked) {
 		const now = walk(w, from, null);
 		if (now.ok) continue;
 		// scenery touching the pocket (or the way-in tiles when the pocket is empty), off every zone line, smallest first
-		const rim = new Set(now.q.length ? now.q : from), z0 = zone[from[0]], cand = [];
+		const rim = new Set(now.q.length ? now.q : from), z0 = zone[from[0]], cand = [], onLine = [];
 		for (const p of pl.objects) {
 			if ((p.l || 0) !== l || !p.template || !DECOR_TYPES_SET.has(p.type)) continue;
 			const cells = blockingCells(p.template, p.x, p.y).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < H).map(([a, b]) => b * W + a);
@@ -13975,10 +14323,12 @@ function openShutBuildings(pl, l, W, H, blocked) {
 					if (zone[v * W + u] >= 0 && zone[v * W + u] !== z0) line = true;
 				}
 			}
-			if (touch && !line) cand.push({ p, cells });
+			if (touch) (line ? onLine : cand).push({ p, cells });
 		}
-		cand.sort((a, b) => a.cells.length - b.cells.length || a.p.y - b.p.y || a.p.x - b.p.x);
-		const hit = cand.find(k => { const free = new Set(k.cells.filter(c => { const objs = pl.objects.filter(q => q !== k.p && (q.l || 0) === l && q.template && blockingCells(q.template, q.x, q.y).some(([a, b]) => b * W + a === c) && !PASS.test(q.type)); return !objs.length; })); return free.size && walk(w, from, free).ok; });
+		const small = (a, b) => a.cells.length - b.cells.length || a.p.y - b.p.y || a.p.x - b.p.x;
+		// none off the line opens it: one on the line may, where it lies in this zone alone and none of its tiles then touches open ground of another (S746: an obelisk on a border, 108x108 four players)
+		const shutTo = k => k.cells.every(c => zone[c] === z0 && [-1, 0, 1].every(dy => [-1, 0, 1].every(dx => { const u = c % W + dx, v = ((c / W) | 0) + dy, m = v * W + u; return u < 0 || v < 0 || u >= W || v >= H || zone[m] === z0 || w[m]; })));
+		const hit = [...cand.sort(small), ...onLine.sort(small).filter(shutTo)].find(k => { const free = new Set(k.cells.filter(c => { const objs = pl.objects.filter(q => q !== k.p && (q.l || 0) === l && q.template && blockingCells(q.template, q.x, q.y).some(([a, b]) => b * W + a === c) && !PASS.test(q.type)); return !objs.length; })); return free.size && walk(w, from, free).ok; });
 		if (hit) { clearScenery(pl, l, W, H, blocked, { gone: new Set([hit.p]) }); out.opened++; w = wallMap(); } else out.left++;
 	}
 	return out;
@@ -14370,7 +14720,7 @@ function guardsOffDoorsteps(pl, l, W, H, blocked, extra = null, opts = null) {
 			const o = cover.get((g.y + dy) * W + g.x + dx);
 			if (o && o !== g && !/^(monster|randomMonster)/.test(o.type)) near.add(o);
 		}
-		let best = null;
+		let best = null; const { stepsHeld, holdsFrom } = require('./stepguard'), held = opts && opts.hold ? stepsHeld(pl, l, W, H, blocked, g) : [];
 		// the entrance tiles of what it guards that its ring covers now: the tile it moves to covers them too, where one does (a guard moved off a
 		// doorstep left a gold mine's door open, 144x144 four players seed 1: MapGen Dev's gold-front, 39 of 766 gold mines on the grid)
 		// a way in that holds a pickup counts too: a hero takes it and walks in (the start caps' far-pile round moved a gold mine's guard off the
@@ -14413,6 +14763,8 @@ function guardsOffDoorsteps(pl, l, W, H, blocked, extra = null, opts = null) {
 				// any more guards (the start caps round moved a sawmill's level 2 guard onto a wood pile 4 tiles from the town, p4_72L1_s2 (65,6))
 				if (avoid && avoidHit(x, y, opts.tier(g))) continue;
 				if (mode === 'ring' && !keepRing.every(k => Math.max(Math.abs(k % W - x), Math.abs(((k / W) | 0) - y)) <= 1)) continue;
+				// opts.hold: a step between two lands this stack alone holds shut stays shut (stepguard.js, S728)
+				if (held.length && !holdsFrom(held, x, y, W)) continue;
 				if (calmLoss && calmLoss(g, x, y) > 11) continue;
 				let keeps = loose || !near.size;
 				for (let ddy = -1; ddy <= 1 && !keeps; ddy++) for (let ddx = -1; ddx <= 1; ddx++) if (near.has(cover.get((y + ddy) * W + x + ddx))) { keeps = true; break; }
@@ -14447,7 +14799,7 @@ function guardsOffDoorsteps(pl, l, W, H, blocked, extra = null, opts = null) {
  * other towns without a fight (mapsight check "own town"). Replaces the rule "no guard on or beside a road in a start's zone" (e2a1525), which left a
  * Pandora's box beside a start's road with no guard at all (the Opus Reviewer, M8: 36x36 eight players, (18,21)). Returns a Set of cells.
  */
-function startWayCells(pl, l, W, H, blocked) {
+function startWayCells(pl, l, W, H, blocked, waysOnly = false) {
 	const out = new Set(), zone = pl.zone, N = W * H, base = l * N;
 	if (!zone) return out;
 	const isTown = o => (o.l || 0) === l && o.template && /^(town|randomTown)$/.test(o.type);
@@ -14495,7 +14847,7 @@ function startWayCells(pl, l, W, H, blocked) {
 		}
 	}
 	// the ground a start walks on with no fight (the gate's floor): kept ring-free from the first guard pass on (MapGen Dev, 2026-10-14)
-	if (process.env.VMAPGEN_START_WALK !== '0') for (const c of startGroundCells(pl, l, W, H, blocked, { always: true }).cells) out.add(c);
+	if (!waysOnly && process.env.VMAPGEN_START_WALK !== '0') for (const c of startGroundCells(pl, l, W, H, blocked, { always: true }).cells) out.add(c);
 	return out;
 }
 
@@ -14574,7 +14926,9 @@ function ownTownWays(pl, l, W, H, blocked) {
  * zone joins' one-tile tunnels). The rock beside it becomes floor: walkable where every walkable tile round it lies in one piece already, so
  * the passage widens and nothing new joins (a stack in the corridor splits it in two pieces, so no way round a guard opens), and under a
  * one-tile obstacle of its zone otherwise, so nothing about where a hero walks changes. With a template's zones the tile must be the
- * corridor's own zone and touch no other zone's floor. VMAPGEN_THIN_FLOOR=0 off. Returns { widened, covered, left }.
+ * corridor's own zone and touch no other zone's floor. On a free layout one that touches another zone's walkable floor is opened under an obstacle: this runs after the last check of the lines between the lands
+ * (guardZoneJoins), and an open tile there was a step past the link's guard (S654, the Reviewer's W1, 2026-12-24: Classic 144 three players two levels seed 1, (70,120) to (69,121)).
+ * VMAPGEN_THIN_FLOOR=0 off. Returns { widened, covered, left }.
  */
 function thinFloorWiden(pl, l, W, H, blocked, rng) {
 	const out = { widened: 0, covered: 0, left: 0 };
@@ -14593,8 +14947,8 @@ function thinFloorWiden(pl, l, W, H, blocked, rng) {
 	const walk = c => open[c] && !(blocked[base + c] & OCCUPIED);
 	// rock an object stands on: a lake or a crater keeps all its tiles when a part of them is turned to rock (emptyrock.js). Such a tile becomes floor and stays taken: opened as bare rock it lost its mark, and the starts'
 	// evening laid a chest into the pocket behind the lake, where no hero comes (72x72 two levels, seed 2054186282, (51,33); found 2026-12-24)
-	const stood = new Set();
-	for (const o of pl.objects) if ((o.l || 0) === l && o.template && o.template.mask) for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < W && fy < H) stood.add(fy * W + fx);
+	const stood = new Set(), soft = new Set();   // soft: a pickup or a stack stands there, a hero walks on over it
+	for (const o of pl.objects) if ((o.l || 0) === l && o.template && o.template.mask) for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < W && fy < H) { stood.add(fy * W + fx); if (REMOVABLE_TYPES.has(o.type)) soft.add(fy * W + fx); }
 	for (let round = 0; round < 6; round++) {
 		// walkable pieces, 8-way
 		const piece = new Int32Array(N).fill(-1);
@@ -14645,11 +14999,15 @@ function thinFloorWiden(pl, l, W, H, blocked, rng) {
 			let one = -1, safe = true;
 			for (let dy = -1; dy <= 1 && safe; dy++) for (let dx = -1; dx <= 1; dx++) {
 				const n = k + dy * W + dx;
+				if (!walk(n) && !(open[n] && soft.has(n))) continue;
+				if (pl.zone[n] !== z && pl.zone[n] >= 0) { safe = false; break; }
 				if (!walk(n)) continue;
 				if (one < 0) one = piece[n]; else if (piece[n] !== one) { safe = false; break; }
 			}
 			if (safe && one >= 0) {
-				open[k] = 1; blocked[base + k] &= ~OCCUPIED; piece[k] = one; out.widened++;
+				// the tile is of the passage's land from now on. The rock beside a passage may be the next land's: opened as that land's it was a step over the line, and the next tile of the row took it for its own ground
+				// (108x108 two levels three players, start (28,78): seven steps past the link's guard, 398 tiles of the next land; 2026-12-25)
+				open[k] = 1; blocked[base + k] &= ~OCCUPIED; piece[k] = one; pl.zone[k] = z; out.widened++;
 				continue;
 			}
 			const temps = z >= 0 ? single(z) : [];
@@ -14940,6 +15298,79 @@ function reviveZones(zone, seeds, W, H, water, share) {
  * scenery cleared, whole pieces, at one each; no other object is crossed. VMAPGEN_JOIN_WAYS=0 off.
  * Returns { joined, rock, cleared, left }.
  */
+/**
+ * Sets a neutral town that stood in the only way through its land down again in the same zone, the nearest place first: clear of the way just opened (path), on free ground or over scenery that
+ * goes whole (none on a zone line, that is the wall), never on a pickup, a stack, a road or a doorway, its gate met straight from ground the zone's ways reach, no other door's last front taken, as far from every other town as
+ * it was or 12 tiles, and no part of the zone cut off by it. Where its land has no such place it is asked again (S748: no town is ever lost, 2 of 77 were on 2026-12-24): over cheap loot, which moves to free ground
+ * near by; as near to another town as five tiles; and last in the nearest other land that is no start's, met from that land's roads or doorways. Moves o, puts it back into pl.objects and marks its ground. Returns whether it
+ * found a place.
+ */
+function seatTownAgain(pl, l, W, H, blocked, o, z, path, opts) {
+	if (seatTownIn(pl, l, W, H, blocked, o, z, path, opts) || seatTownIn(pl, l, W, H, blocked, o, z, path, { ...opts, over: true }) || seatTownIn(pl, l, W, H, blocked, o, z, path, { ...opts, over: true, near: 5 })) return true;
+	const roads = pl.roadCells || new Set(), away = new Map(), homes = new Set(pl.objects.filter(q => (q.l || 0) === l && q.options && q.options.owner).map(q => pl.zone[q.y * W + q.x]));
+	// before the roads are laid a land is met at its doorways
+	for (const c of [...roads, ...(pl.openings || []).flatMap(q => q.hole || [])]) { const k = pl.zone[c]; if (k < 0 || k === z || homes.has(k)) continue; const d = (c % W - o.x) ** 2 + (((c / W) | 0) - o.y) ** 2; if (!away.has(k) || d < away.get(k)[0]) away.set(k, [d, c]); }
+	for (const [k, [, c]] of [...away].sort((a, b) => a[1][0] - b[1][0])) for (const near of [12, 5]) if (seatTownIn(pl, l, W, H, blocked, o, k, new Set([c]), { ...opts, over: true, near })) return true;
+	return false;
+}
+function seatTownIn(pl, l, W, H, blocked, o, z, path, { isScen, towns = null, over = false, near = 0 }) {
+	const CHEAP = /^(resource|randomResource|treasureChest|campfire)$/, softAt = new Map();
+	const base = l * W * H, zone = pl.zone, D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], roads = pl.roadCells || new Set(), water = l === 0 && pl.p && pl.p.waterMask;
+	const SOFT = /^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|pandoraBox|spellScroll|prison|seaChest|flotsam|monster|randomMonster)/;
+	const scen = new Map(), soft = new Set(), hard = new Set(), others = [], holes = new Set();
+	for (const op of pl.openings || []) for (const c of op.hole || []) holes.add(c);
+	for (const q of pl.objects) {
+		if ((q.l || 0) !== l || !q.template) continue;
+		if (/^(town|randomTown)$/.test(q.type)) others.push(q);
+		for (const [x, y] of blockingCells(q.template, q.x, q.y)) if (x >= 0 && y >= 0 && x < W && y < H) { const c = y * W + x; if (isScen(q)) scen.set(c, [...(scen.get(c) || []), q]); else (SOFT.test(q.type) ? soft : hard).add(c); }
+		if (SOFT.test(q.type)) { soft.add(q.y * W + q.x); for (const [x, y] of blockingCells(q.template, q.x, q.y)) { const c = y * W + x; softAt.set(c, [...(softAt.get(c) || []), q]); } }
+	}
+	// cheap loot of one tile gives way when asked to
+	const moves = m => over && softAt.has(m) && softAt.get(m).every(q => CHEAP.test(q.type) && blockingCells(q.template, q.x, q.y).length === 1);
+	const stacks = pl.objects.filter(q => (q.l || 0) === l && /^(monster|randomMonster)/.test(q.type));
+	const far = (x, y) => others.reduce((m, q) => Math.min(m, Math.max(Math.abs(q.x - x), Math.abs(q.y - y))), 1e9), keep = near || Math.min(12, far(o.x, o.y));
+	const shut = c => zone[c] !== z || !!(pl.openMask && !pl.openMask[c]) || !!(water && water[c]);
+	const line = c => { const x = c % W, y = (c / W) | 0; return D8.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u < 0 || v < 0 || u >= W || v >= H || zone[v * W + u] !== z; }); };
+	const walk = (c, mine) => !shut(c) && !mine.has(c) && !hard.has(c) && (!(blocked[base + c] & OCCUPIED) || soft.has(c));
+	const flood = mine => { const seen = new Set(), q = []; for (const c of path) if (walk(c, mine)) { seen.add(c); q.push(c); break; } for (let h = 0; h < q.length; h++) { const x = q[h] % W, y = (q[h] / W) | 0; for (const [dx, dy] of D8) { const u = x + dx, v = y + dy, m = v * W + u; if (u >= 0 && v >= 0 && u < W && v < H && !seen.has(m) && walk(m, mine)) { seen.add(m); q.push(m); } } } return seen; };
+	const whole = flood(new Set()), spots = [];
+	for (let c = 0; c < W * H; c++) if (zone[c] === z) spots.push(c);
+	const d2 = c => (c % W - o.x) ** 2 + (((c / W) | 0) - o.y) ** 2;
+	spots.sort((a, b) => d2(a) - d2(b) || a - b);
+	for (const c of spots) {
+		const x = c % W, y = (c / W) | 0, body = blockingCells(o.template, x, y), mine = new Set(body.map(([a, b]) => b * W + a));
+		if (body.some(([a, b]) => a < 1 || b < 1 || a >= W - 1 || b >= H - 1) || far(x, y) < keep) continue;
+		const bad = m => shut(m) || path.has(m) || holes.has(m) || roads.has(m) || (soft.has(m) && !moves(m)) || hard.has(m) || (scen.has(m) ? scen.get(m).some(q => blockingCells(q.template, q.x, q.y).some(([a, b]) => a >= 0 && b >= 0 && a < W && b < H && line(b * W + a))) : !moves(m) && !!(blocked[base + m] & OCCUPIED));
+		if ([...mine].some(bad)) continue;
+		const front = visitableCells(o.template, x, y).map(([a, b]) => (b + 1) * W + a);
+		if (!front.some(m => whole.has(m) && !mine.has(m))) continue;
+		if (stacks.some(q => front.some(m => Math.max(Math.abs(q.x - m % W), Math.abs(q.y - ((m / W) | 0))) <= 2))) continue;   // a hero leaves the gate without a fight
+		const gone = new Set(); for (const m of mine) for (const q of scen.get(m) || []) gone.add(q);
+		if (takesLastFront(o.template, x, y, l, W, H, blocked, pl.objects)) continue;
+		const left = flood(mine); let lost = 0; for (const m of whole) if (!left.has(m) && !mine.has(m)) lost++;
+		if (lost || !front.some(m => left.has(m))) continue;
+		// the loot under the town goes to the nearest free tiles a hero comes to, off every door, road and way held open; with no tile for one of them the place is not taken
+		const shift = [...new Set([...mine].flatMap(m => softAt.get(m) || []))], to = [];
+		if (shift.length) {
+			const free = [...left].filter(m => !(blocked[base + m] & (OCCUPIED | RESERVED | APPROACH)) && !soft.has(m) && !roads.has(m) && !path.has(m) && !holes.has(m) && !front.some(v => Math.max(Math.abs(v % W - m % W), Math.abs(((v / W) | 0) - ((m / W) | 0))) <= 1));
+			for (const q of shift) { let b = -1, bd = 1e9; for (const m of free) { const d = Math.max(Math.abs(m % W - q.x), Math.abs(((m / W) | 0) - q.y)); if (d < bd && !to.includes(m)) { bd = d; b = m; } } if (b >= 0) to.push(b); }
+			if (to.length < shift.length) continue;
+			shift.forEach((q, i) => {
+				for (const [a, b] of blockingCells(q.template, q.x, q.y)) blocked[base + b * W + a] &= ~OCCUPIED;
+				q.x = to[i] % W; q.y = (to[i] / W) | 0; q.instanceName = `${q.type}_${q.x}_${q.y}_${l}`; for (const k of ['__walled', '__guardAt', '__pile', '__pileGuard']) delete q[k];
+				footprintBlock(q.template, q.x, q.y, l, W, H, blocked);
+			});
+		}
+		if (gone.size) clearScenery(pl, l, W, H, blocked, { gone });
+		const reg = towns && towns.find(t => t.instanceName === o.instanceName);
+		o.x = x; o.y = y; pl.objects.push(o);
+		footprintBlock(o.template, x, y, l, W, H, blocked); markApproach(o.template, x, y, l, W, H, blocked);
+		if (reg) { reg.x = x; reg.y = y; reg.gates = visitableCells(o.template, x, y); }
+		return true;
+	}
+	return false;
+}
+
 function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 	const N = W * H, base = l * N, zone = pl.zone, open = pl.openMask;
 	const out = { joined: 0, rock: 0, cleared: 0, left: 0 };
@@ -15076,8 +15507,13 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 			}
 			if (!count.size || (count.size < 2 && !lone.length)) continue;
 			const main = [...count].sort((a, b) => b[1] - a[1])[0][0];
-			const other = count.size >= 2 ? [...count.keys()].find(k => k !== main) : null;
-			const target = other === null ? lone[0] : -1;
+			// Each other piece in its turn, then the tiles that touch none: a piece no way leads to (its doorway on the map's outermost column, shut in by
+			// other zones) ended the zone's turn, and the doorways behind the pieces after it were never tried. 72x72 two levels, two players, seed
+			// 610084796 (2026-12-22): red's cave zone, four doorways, the first of them such a one; the other 659 tiles of the cave, two neutral towns and 312
+			// objects were cut off. The first try is the one it always was, so a map where it succeeds is the same map.
+			const tries = [...count.keys()].filter(k => k !== main).map(k => [k, -1]).concat(lone.map(c => [null, c]));
+			let joinedHere = false;
+			for (const [other, target] of tries) {
 			// 0-1 search from the main piece to the other, inside the zone
 			const cost = new Int32Array(N).fill(-1), prev = new Int32Array(N).fill(-1), front = [], dq = [];
 			let head = 0, hit = -1;
@@ -15109,6 +15545,8 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 			// of a zone goes (cost 6 a tile, scenery 1), where the zone would otherwise be swept empty with all it holds (one-level 144, 2 players,
 			// Mediterranean water: a town on a one-tile land bridge, zones 9 and 16 of seed 3; 87 to 190 objects dropped on four maps of twelve).
 			// An owned town, a monolith, a gate and a boat stay. VMAPGEN_JOIN_DEMOLISH=0 off.
+			// A town is the last to go: the search is made without the towns first, over a zone line too, and a town that goes is set down again (seatTownAgain): 2 of 77 neutral towns
+			// drawn for 32 Open Country maps were given up here without a word (the review of castles, K, S748, 2026-12-24)
 			const demAt = new Map();
 			if (hit < 0 && !strict && !opts.early && process.env.VMAPGEN_JOIN_DEMOLISH !== '0') {
 				for (const o of pl.objects) {
@@ -15120,7 +15558,8 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 				// to a neck two or three tiles wide between two such zones had its far lobe, and every zone whose doorway opened there, cut off and
 				// swept empty (K's settings 108x108 seed 7004: zone 0's lobe held the doorways of zones 10 and 15, both emptied). A step between zones
 				// it opens is guarded or closed by guardZoneJoins. VMAPGEN_JOIN_ACROSS=0 off.
-				for (const across of process.env.VMAPGEN_JOIN_ACROSS === '0' ? [false] : [false, true]) {
+				const isTown = o => /^(town|randomTown)$/.test(o.type), townToo = [...demAt.values()].some(isTown), overs = process.env.VMAPGEN_JOIN_ACROSS === '0' ? [false] : [false, true];
+				for (const [across, towns] of [...overs.map(q => [q, false]), ...(townToo ? overs.map(q => [q, true]) : [])]) {
 				if (hit >= 0) break;
 				cost.fill(-1); prev.fill(-1);
 				const bk = [[]];
@@ -15137,7 +15576,7 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 							const m = v * W + u;
 							if ((u < 1 || v < 1 || u >= W - 1 || v >= H - 1) && comp[m] < 0 && !holes.has(m) && m !== target) continue;
 							if (zone[m] !== z) continue;
-							const w = !wall[m] ? (walk(m) ? 0 : 1) : demAt.has(m) ? 6 : -1;
+							const w = !wall[m] ? (walk(m) ? 0 : 1) : demAt.has(m) && (towns || !isTown(demAt.get(m))) ? 6 : -1;
 							if (w < 0) continue;
 							const shut = m !== target && !holes.has(m) && onLine(m) && !onLinkedLineOnly(m, z);
 							if (shut && !across) continue;
@@ -15150,20 +15589,30 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 				if (hit >= 0 && across) out.across = (out.across || 0) + 1;
 				}
 			}
-			if (hit < 0) { out.left++; continue; }
+			if (hit < 0) continue;
 			if (process.env.VMAPGEN_JOIN_TRACE) { const path = []; for (let k = hit; k >= 0; k = prev[k]) path.push(`${k % W},${(k / W) | 0}${scenAt.has(k) ? 's' : rock(k) ? 'r' : ''}`); console.error(`[join] L${l} zone ${z} ${target >= 0 ? 'lone way in' : 'piece'} joined by ${path.slice(0, 12).join(' ')}`); }
 			const gone = new Set();
 			for (let k = hit; k >= 0; k = prev[k]) {
 				if (demAt.has(k) && wall[k]) { gone.add(demAt.get(k)); out.demolished = (out.demolished || 0) + 1; if (process.env.VMAPGEN_JOIN_TRACE) console.error(`[join] L${l} zone ${z} gives up ${demAt.get(k).type} at (${demAt.get(k).x},${demAt.get(k).y})`); }
-				else if (scenAt.has(k)) gone.add(scenAt.get(k));
+				// a lake that reached over cave rock: the piece goes and the rock under it opens (its mark goes with the piece, clearScenery); it stayed rock, and the way stayed shut (the Opus Reviewer, 2026-12-24)
+				else if (scenAt.has(k)) { gone.add(scenAt.get(k)); if (rock(k)) { open[k] = 1; out.rock++; } }
 				else if (rock(k)) { open[k] = 1; blocked[base + k] &= ~OCCUPIED; out.rock++; }
 			}
 			if (gone.size) out.cleared += clearScenery(pl, l, W, H, blocked, { gone });
+			const homeless = [...gone].filter(o => /^(town|randomTown)$/.test(o.type));
+			if (homeless.length) {
+				const path = new Set(); for (let k = hit; k >= 0; k = prev[k]) path.add(k);
+				for (const o of homeless) {
+					const from = `(${o.x},${o.y})`, ok = seatTownAgain(pl, l, W, H, blocked, o, z, path, { isScen, towns: opts.towns });
+					console.error(ok ? `[gen] level ${l}: a neutral town in the only way through its land moved from ${from} to (${o.x},${o.y})` : `[gen] ERROR level ${l}: the neutral town at ${from}, in the only way through its land, found no other place and is gone`);
+					if (ok) out.townsMoved = (out.townsMoved || 0) + 1; else out.townsLost = (out.townsLost || 0) + 1;
+				}
+			}
 			// a wall piece cleared by the fallback leaves its zone-line tiles shut: each gets a one-tile obstacle again
 			if (!strict && gone.size && pl.biomeTerrain && process.env.VMAPGEN_JOIN_RESEAL !== '0') {
 				const onPath = new Set(); for (let k = hit; k >= 0; k = prev[k]) onPath.add(k);
 				const { singleTemplate } = require('./decor');
-				for (const o of gone) for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) {
+				for (const o of gone) if (!homeless.includes(o)) for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) {
 					if (fx < 0 || fy < 0 || fx >= W || fy >= H) continue;
 					const c = fy * W + fx;
 					if (onPath.has(c) || holes.has(c) || !onLine(c) || (blocked[base + c] & OCCUPIED)) continue;
@@ -15176,6 +15625,10 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 				}
 			}
 			out.joined++;
+			joinedHere = true;
+			break;
+			}
+			if (!joinedHere) { out.left++; continue; }
 			did = true;
 			break;
 		}
@@ -15190,6 +15643,7 @@ function joinZoneWaysIn(pl, l, W, H, blocked, opts = {}) {
 	return out;
 }
 
+const CUT_OFF = '[gen] ERROR a part of the map is cut off', CUT_OFF_TILES = 40;
 function sweepStranded(plan, W, H, levelIndex, playerStarts, droppedPairs, cross = null, opt = {}) {
 	const objs = plan.objects.filter(o => (o.l || 0) === levelIndex);
 
@@ -15433,6 +15887,13 @@ function sweepStranded(plan, W, H, levelIndex, playerStarts, droppedPairs, cross
 		for (let c = 0; c < W * H; c++) { const z = plan.zone[c]; if (z < 0 || hard[c]) continue; t[z] = (t[z] || 0) + 1; if (reach[c]) r[z] = (r[z] || 0) + 1; }
 		console.error(`[drop] level ${levelIndex}: open tiles reached per zone: ` + Object.keys(t).map(z => `${ids[z] ?? z}:${r[z] || 0}/${t[z]}`).join(' '));
 	}
+	// a zone with ground and no way in is a fault of the map, said as one (the lead, 2026-12-22: "should say so in the log as an error", as a start zone without room does)
+	if (dropped && plan.zone && !opt.only) {
+		const ground = new Map(), walked = new Set();
+		for (let c = 0; c < W * H; c++) { const z = plan.zone[c]; if (z < 0 || hard[c]) continue; ground.set(z, (ground.get(z) || 0) + 1); if (reach[c]) walked.add(z); }
+		const cut = [...ground].filter(([z, n]) => n >= CUT_OFF_TILES && !walked.has(z));
+		if (cut.length) console.error(`${CUT_OFF} on level ${levelIndex}: ${cut.length} zone(s) no hero reaches (${cut.map(([z, n]) => `${z}: ${n} tiles`).join(', ')}), ${dropped} object(s) taken off the level`);
+	}
 	if (dropped && opt.label)
 		console.error(`[gen] level ${levelIndex}: ${dropped} ${opt.label}: ${Object.entries(droppedTypes).map(([k, v]) => k + ' ' + v).join(', ')}`);
 	else if (dropped)
@@ -15442,8 +15903,8 @@ function sweepStranded(plan, W, H, levelIndex, playerStarts, droppedPairs, cross
 	plan.objects = kept;
 }
 
-module.exports = { sceneryRoom, evenFull, thinStarts, changeTakes, tradeTakes, thinFloorWiden, placeStarterMines, planLevel, fillLevel, planMap, chooseTemplateLayout, surfaceCluster, OBJECT_DEFS, cutsOffPickup,
-	CLASS_TERRAIN_HINT, mainComponent, sweepStranded, openSealedPockets,
-	openSealedByObjects, carveUnderground, templateBottleneck, crossLevelAnchors, pinnedStartSeed,
-	holdFreePaths, templateZoneArray, scaledMines, ensureSignatureDwelling, clearEntranceShadow, fillBareWindows, zoneFloorLate, evenMonolithPairs, guardsOnExits, linkEndsDump, oneExitEnds, displacePickups, evenStartTakes, startPrimaryGuards, guardDearLoot,
-	startForSpacing, joinZoneWaysIn, richKeys, clearScenery, diagIsDecor, startTownCells, moveDoorGuards, layoutSeed, cornersOnly, snapObjects, restoreObjects };
+module.exports = { sceneryRoom, evenFull, thinStarts, changeTakes, tradeTakes, freeTownFort, seatTownAgain, zonePieces, placeStarterMines, thinFloorWiden, planLevel, fillLevel, planMap, chooseTemplateLayout, betterDraw, surfaceCluster, OBJECT_DEFS, cutsOffPickup, CLASS_TERRAIN_HINT, mainComponent, sweepStranded,
+	openSealedPockets, openSealedByObjects, carveUnderground, templateBottleneck, crossLevelAnchors, pinnedStartSeed, holdFreePaths, templateZoneArray,
+	scaledMines, ensureSignatureDwelling, clearEntranceShadow, fillBareWindows, zoneFloorLate, evenMonolithPairs, guardsOnExits, linkEndsDump, oneExitEnds,
+	displacePickups, evenStartTakes, startPrimaryGuards, guardDearLoot, sharedGateGround, startForSpacing, joinZoneWaysIn, richKeys, clearScenery,
+	diagIsDecor, startTownCells, moveDoorGuards, layoutSeed, cornersOnly, snapObjects, restoreObjects };

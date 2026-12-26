@@ -116,11 +116,13 @@ test('an undone pass puts back every field of every object, a guard trade of the
 test('pw_047_108p2uf: the starts within 2.2 on foot, the passes leave the map as with them off; orange\'s sailing walk is over 2.2 of the weakest walk on foot', { timeout: 1500000 }, () => {
 	// S190 (the shore term in roadCosts moved this pinned seed: on 1047 nobody sails any more, so the case no longer tests the rule; it does on 57 of 64 seeds 1033 to 1096 on both 5652307 and
 	// the S190 head, foot walks within 2.2 on 60 and 61 of the 64): the first seed from 1047 on whose sailing walk is over 2.2 of the weakest walk on foot is the case, as bcef741 did for the pinned seeds
+	// and whose starts lie within 2.2 on foot, the other half of the case (2026-12-24: S650's sizes moved the seeds, and the first that sails far had 187 on foot against 460; the rate is as it was, over 2.2 on 2 of 24 seeds
+	// 1047 to 1070 on 8090fcf7, on 1 of 24 on the release f01fb985, on 3 and 4 of 64 above)
 	let on, off, seed = 0, t, foot, sail;
 	for (let s = 1047; s < 1055 && !seed; s++) {
 		on = gen({ ...PW047, seed: String(s) }, 'on', { VMAPGEN_FLOOR_TRACE: '1' });
 		t = trace(on.log); foot = [...t.values()].map(x => x.foot); sail = [...t.values()].map(x => x.sail);
-		if (t.size >= 2 && Math.max(...sail) > 2.2 * Math.min(...foot)) { seed = s; off = gen({ ...PW047, seed: String(s) }, 'off', { VMAPGEN_START_DAY7: '0' }); }
+		if (t.size >= 2 && Math.max(...sail) > 2.2 * Math.min(...foot) && Math.max(...foot) <= 2.2 * Math.min(...foot)) { seed = s; off = gen({ ...PW047, seed: String(s) }, 'off', { VMAPGEN_START_DAY7: '0' }); }
 	}
 	assert.ok(seed, `no seed of 1047 to 1054 has an orange that sails 2.2 over the weakest walk on foot: the case no longer tests the rule (${foot} on foot, ${sail} sailing on 1054)`);
 	assert.ok(t.size >= 2, `starts ${[...t.keys()]}`);

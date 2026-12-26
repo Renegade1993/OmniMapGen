@@ -21,7 +21,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'special-mode-'));
 const KIND = o => (/^tradingPost/.test(o.type) ? 'tradingPost' : /^(university|sanctuary|hillFort|sign)$/.test(o.type) ? o.type : o.type === 'cartographer' ? 'cartographer' : /^monolithOneWay/.test(o.type) ? 'oneWay' : null);
 
 function make(tag, template, args, seed = 1, size = 108) {
-	const out = path.join(dir, tag + '.vmap');
+	const out = path.join(dir, 'm_' + tag + '.vmap');   // a map named con.vmap is a device on Windows
 	const r = spawnSync(process.execPath, [CLI, '--w', String(size), '--h', String(size), '--players', '4', '--seed', String(seed), ...(template ? ['--template', template, '--accommodate', 'size,players,humans,underground'] : []), ...args, '--declaremods', '0', '--out', out],
 		{ encoding: 'utf8', cwd: ROOT, env: genEnv(), windowsHide: true, timeout: 280000 });
 	assert.strictEqual(r.status, 0, (r.stderr || '').slice(-600));

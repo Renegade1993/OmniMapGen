@@ -167,7 +167,7 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	const RULE = !!(mountain && lake);
 	const beside = (m, c) => { const x = c % W, y = (c / W) | 0; return N4.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && m[v * W + u]; }); };
 	const inView = c => free(c) && !onRoad(c) && !(under && under[c]);
-	const EDGE_RIVERS = 0.1;
+	const EDGE_RIVERS = 0.1, SPENT_AFTER = 120;
 	const starts = [];
 	for (let c = 0; c < N; c++) if (inView(c) && (RULE ? beside(mountain, c) && !mouthAt.has(c) && !onBeach[c] : onEdge(c) || seaEnd(c))) starts.push(c);
 	const T =process.env.VMAPGEN_RIVER_TRACE ? { starts: starts.length, target, nogoal: 0, toolong: 0, laid: 0, skip: 0 } : null;
@@ -256,7 +256,9 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		if (cells.has(s) || riverBeside(s)) continue;
 		const sx = s % W, sy = (s / W) | 0;
 		const toEdge = RULE && rng() < EDGE_RIVERS;
-		const ends = RULE ? c => inView(c) && (toEdge ? onEdge(c) : (beside(lake, c) && !onBeach[c]) || seaEnd(c) || joins(c)) : isEnd;
+		// S754R: where no lake, sea or river is left to run to, a river runs from one mountain to another, as a wheel's may: 2 of 12 maps of 36x36 had the same two rivers at River amount 2 as at 1, 290 of 400 tries with no end
+		const spent = RULE && failed >= SPENT_AFTER;
+		const ends = RULE ? c => inView(c) && (toEdge ? onEdge(c) : (beside(lake, c) && !onBeach[c]) || seaEnd(c) || joins(c) || (spent && beside(mountain, c) && !onBeach[c])) : isEnd;
 		// end to end 15 to 35% of the map's span: a river that reads as one, crossing a zone wall or two under its scenery
 		// shorter after each try that found no end, down to 8 (an island is smaller than the span: K's islands map had none)
 		// a mountain and its lake are 5 to 14 tiles apart at the least (stock's rivers: median 23 to 38 tiles long, the originals' 17), nearer after many tries without one

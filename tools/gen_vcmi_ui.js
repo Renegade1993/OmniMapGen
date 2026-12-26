@@ -333,6 +333,7 @@ const clGroup = (name, pos, setting, values, def, imageOf, xs, words, font, help
 // road types follow the Borders page's road levers. The Map page keeps the map
 // itself: template, size, players, teams, mod content.
 const knobDefault = key => KNOBS.find(k => k.key === key).default;
+const WATER_ROW = [3, 0, 1, 2, -1];
 const STOCK_BANDS = {
 	underground: { first: true, items: n => [...clHead(n, 'map.underground'),
 		{ name: 'check_map.underground', type: 'toggleButton',
@@ -344,10 +345,12 @@ const STOCK_BANDS = {
 		{ name: 'value_map.underground', type: 'label', font: 'small', alignment: 'left', color: 'yellow',
 			setting: 'persistent:mapGen/map/underground', valueTexts: { 0: 'vcmi.mapGen.map.underground.off', 1: 'vcmi.mapGen.map.underground.on' },
 			emptyText: 'vcmi.mapGen.map.underground.off', position: { x: 67 + 46, y: BAND_CTRL[n] + 9 } }] },
-	// with Random
+	// Template first, the state it rests in (K, S385, S387: every setting has a "template" state), then the game's own four in their order. Five do not fit
+	// the band in the game's own art (85 px each), so all five are DMB's blank button (RanButton62, the same art without its word) with their words on it
 	water: { first: true, items: n => [...clHead(n, 'waterContent'),
-		clGroup('group_waterContent', { x: 67, y: BAND_CTRL[n] }, 'persistent:mapGen/params/waterContent', [0, 1, 2, -1],
-			knobDefault('waterContent'), v => ({ 0: 'RANNONE', 1: 'RANNORM', 2: 'RANISLD' }[v] || 'RANRAND'), [0, 85, 170, 256])] },
+		clGroup('group_waterContent', { x: 67, y: BAND_CTRL[n] }, 'persistent:mapGen/params/waterContent', WATER_ROW,
+			knobDefault('waterContent'), () => 'RanButton62', WATER_ROW.map((v, i) => 62 * i),
+			WATER_ROW.map(v => `vcmi.mapGen.waterContent.stop${KNOBS.find(k => k.key === 'waterContent').stops.findIndex(([s]) => s === v)}`), 'small')] },
 	// stock's three toggles, each beside its road
 	borders: { first: false, items: n => [...clHead(n, 'map.roads'),
 		...['roadDirt', 'roadGravel', 'roadCobblestone'].flatMap((key, i) => [
