@@ -215,7 +215,7 @@ function tradeOpen(plan, W, H, l, { last = false, worth = null } = {}) {
 	if (process.env.VMAPGEN_OPEN_TRADE === '0' || (last && process.env.VMAPGEN_LAST_TRADE === '0')) return out;
 	const { blockingCells, visitableCells, dearNeed, stackWorth, pandoraBoxValue, LOOT_GUARD_STRENGTH, REMOVABLE_TYPES } = require('./content'), pool = (plan.objectPools && plan.objectPools.guards) || [], bare = id => String(id).replace(/^core:/, '');
 	const asked = new Set(!last ? [] : plan.objects.concat(plan.huts || []).filter(o => o.type === 'seerHut').flatMap(o => (((o.options || {}).quest || {}).limiter || {}).artifacts || []).map(bare)), hidden = (last && plan.hiddenPickups) || new Set();
-	const fits = (o, x, y) => !last || (y >= o.template.mask.length - 1 && x >= Math.max(...o.template.mask.map(r => r.length)) - 1);
+	const fits = (o, x, y) => !last || (y >= o.template.mask.length - 1 && x >= Math.max(...o.template.mask.map(r => r.length)) - 1 && !(o.type === 'campfire' && plan.noFire && plan.noFire(y * W + x)));
 	const RICH = /^(randomArtifactRelic|randomArtifactMajor|artifact|pandoraBox|prison)$/, SWAPS = /^(randomArtifactRelic|randomArtifactMajor|artifact)$/, CHEAP = /^(resource|randomResource|treasureChest|campfire)$/, MON = /^(monster|randomMonster)/;
 	const here = plan.objects.filter(o => (o.l || 0) === l && o.template && o.template.mask), stacks = here.filter(o => MON.test(o.type)), loot = here.filter(o => !MON.test(o.type) && REMOVABLE_TYPES.has(o.type));
 	const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, visits = o => visitableCells(o.template, o.x, o.y), tiles = o => [...blockingCells(o.template, o.x, o.y), ...visits(o)].filter(([x, y]) => inb(x, y)).map(([x, y]) => y * W + x);
@@ -226,10 +226,20 @@ function tradeOpen(plan, W, H, l, { last = false, worth = null } = {}) {
 	for (const m of stacks) for (const c of round(visits(m))) ring.add(c);
 	const ground = c => !on.has(c) && !(plan.openMask && !plan.openMask[c]) && !(water && water[c]) && plan.zone[c] >= 0;
 	const sides = o => { const s = round(visits(o)); for (const c of tiles(o)) s.delete(c); return [...s]; }, ringed = o => tiles(o).some(c => ring.has(c));
-	// what a hero takes for nothing: loot with an open side past every ring, then loot whose side is such loot
+	// the ground outside every ring in one piece of more than NOOK tiles: what is open past a stack, where a nook behind it is not (the readers of finished maps draw the same line, sight.js openAccess)
+	const NOOK = 30, wide = new Set();
+	if (last) for (let seen = new Set(), s = 0; s < W * H; s++) {
+		if (seen.has(s) || ring.has(s) || !ground(s)) continue;
+		const part = [s]; seen.add(s);
+		for (let i = 0; i < part.length; i++) { const x = part[i] % W, y = (part[i] / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = (y + dy) * W + x + dx; if (inb(x + dx, y + dy) && !seen.has(n) && !ring.has(n) && ground(n)) { seen.add(n); part.push(n); } } }
+		if (part.length > NOOK) for (const c of part) wide.add(c);
+	}
+	// what a hero takes for nothing: loot with an open side past every ring, then loot whose side is such loot. In the last run a piece inside a ring too, where wide ground lies beside it: a pickup is taken from the tile
+	// beside it and the game asks no guard there (CGameHandler::moveHero, a blocking visit), so a ring over the piece alone guards nothing (S166; Coldshadow 200, 42 of 989 strong artifacts). A hero who steps onto a
+	// taken piece's tile inside a ring does meet the stack, so the way on over loot leads over unringed loot alone.
 	const free = () => {
-		const f = new Set(loot.filter(o => !ringed(o) && sides(o).some(c => ground(c) && !ring.has(c)))), q = [...f];
-		while (q.length) for (const c of sides(q.pop())) { const n = lootAt.get(c); if (n && !f.has(n) && !ringed(n)) { f.add(n); q.push(n); } }
+		const f = new Set(loot.filter(o => (ringed(o) ? sides(o).some(c => wide.has(c)) : sides(o).some(c => ground(c) && !ring.has(c))))), q = [...f].filter(o => !ringed(o));
+		while (q.length) for (const c of sides(q.pop())) { const n = lootAt.get(c); if (n && !f.has(n) && (last || !ringed(n))) { f.add(n); if (!ringed(n)) q.push(n); } }
 		return f;
 	};
 	// whether a stack's ring is on the way in to the loot that hangs together with o
@@ -238,18 +248,19 @@ function tradeOpen(plan, W, H, l, { last = false, worth = null } = {}) {
 	const closed = o => { const s = sides(o).filter(ground); return s.length > 0 && s.every(c => ring.has(c)); };
 	// a template's treasure and junction lands of one kind lend each other the place where the piece's own land has none; a start's keep to themselves
 	const kin = z => { const t = plan.zoneMeta && plan.zoneMeta[z] && plan.zoneMeta[z].spec && plan.zoneMeta[z].spec.type; return t && !/Start$/.test(t) ? t : null; };
+	let taken = free();   // asked again after a trade alone
 	for (const o of loot.filter(p => RICH.test(p.type) && (p.type !== 'prison' || Number((p.options || {}).experience) >= 90000))) {   // a small prison is no dear piece
-		if (!free().has(o) || !(last || posted(o)) || (o.type === 'artifact' && asked.has(bare(o.subtype)))) continue;
+		if (!taken.has(o) || !(last || posted(o)) || (o.type === 'artifact' && asked.has(bare(o.subtype)))) continue;
 		out.open++;
 		const boxed = last && o.type === 'pandoraBox' ? pandoraBoxValue(o) || LOOT_GUARD_STRENGTH.pandoraBox : 0, need = Math.max(dearNeed(o, plan.p), boxed), sure = last ? worth || (() => 0) : m => stackWorth(m.guardCreature && pool.find(c => c.id === m.guardCreature), m.options && m.options.amount), fit = m => sure(m) >= need, far = p => Math.hypot(p.x - o.x, p.y - o.y);
 		const home = plan.zone[o.y * W + o.x], partner = near => loot.filter(p => CHEAP.test(p.type) && one(p) && near(plan.zone[p.y * W + p.x]) && faces(p) === faces(o) && ringed(p) && closed(p)
-			&& !hidden.has(p) && fits(o, p.x, p.y) && fits(p, o.x, o.y)
+			&& !(last && taken.has(p)) && !hidden.has(p) && fits(o, p.x, p.y) && fits(p, o.x, o.y)
 			&& stacks.some(m => round(visits(m)).has(p.y * W + p.x) && fit(m))).sort((a, b) => far(a) - far(b))[0];
 		const q = !(SWAPS.test(o.type) || boxed > 0) || !one(o) ? null : partner(z => z === home) || (last && kin(home) ? partner(z => z !== home && kin(z) === kin(home)) : null);
 		if (!q) { out.left++; out.names.push(`${o.type} (${o.x},${o.y})`); continue; }
 		[o.x, o.y, q.x, q.y] = [q.x, q.y, o.x, o.y];
 		for (const p of [o, q]) { lootAt.set(p.y * W + p.x, p); p.instanceName = `${p.type}_${p.x}_${p.y}_${l}`; delete p.__walled; delete p.__guardAt; }
-		out.traded++;
+		out.traded++; taken = free();
 	}
 	return out;
 }

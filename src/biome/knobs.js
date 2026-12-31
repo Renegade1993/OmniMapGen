@@ -49,7 +49,7 @@ const KNOBS = [
 	// (400) so it stays out of the way unless someone deliberately pulls it
 	// down to make a few large, simple zones on purpose.
 	{ key: 'zoneCap', page: 'zones', label: 'Most biomes per level',
-		help: 'The most biomes a level may have, starts included. It only matters when set below what Biome size gives; the biomes then grow to fill the map. A template under the cap merges its zones, the smallest linked pair first, until it fits (21 zones at a cap of 8 on two levels become 16); at the default it keeps all of them.',
+		help: 'The most biomes a level may have, starts included. It only matters when set below what Biome size gives; the biomes then grow to fill the map. Without a template a level never has fewer than a biome for each of its starts and two more. A template under the cap merges its zones, the smallest linked pair first, until it fits (21 zones at a cap of 8 on two levels become 16); at the default it keeps all of them.',
 		min: 4, max: 450, step: 1 },
 	{ key: 'startZoneShare', page: 'zones', label: 'Start biome size',
 		help: 'How much of the land the players\' start biomes take together, split evenly between them: 0.5 is about half, as real maps give. On a template 0.5 is its own start zones; more gives the starts more of the land and the neutral zones less.',
@@ -58,7 +58,7 @@ const KNOBS = [
 		help: 'How unequal the biomes are in size, starts aside. At 0 they are as even as the layout draws them; at 1 the big ones are far bigger and the small ones smaller (the tenth-largest against the tenth-smallest: about 4 to 1 at 0, 16 to 1 at 1). On a template 0 is its own sizes.',
 		min: 0, max: 1, step: 0.05 },
 	{ key: 'richPlacement', page: 'zones', label: 'Rich zones',
-		help: 'Where the treasure biomes go. Far: as far from the starts as the map allows. Centre: in the middle of the map. Between: between the starts, each rich zone shared by its two nearest players. Random: one of the three, picked from the seed. On a template Far keeps its own rich zones; Centre and Between give its richest treasure to the zones in that place, and its starts and special zones keep theirs.',
+		help: 'Where the treasure biomes go. Far: as far from the starts as the map allows. Centre: in the middle of the map. Between: between the starts, each rich zone shared by its two nearest players. Random: one of the three, picked from the seed. On a template Far keeps its own rich zones; Centre and Between give its richest treasure to the zones in that place, and its starts and special zones keep theirs. Where several of its zones have the same treasure, the better placed among them get more of it and the others less.',
 		min: 0, max: 3, step: 1, stops: [[0, 'Far'], [1, 'Centre'], [2, 'Between'], [3, 'Random']] },
 	{ key: 'highLootRatio', page: 'zones', label: 'Treasure biomes',
 		help: 'Share of the biomes, starts aside, that are treasure biomes: the richest loot behind the strongest guards. On a template 0.25 is its own loot: its treasure zones keep their number and their piles and guards grow with the setting (half the value at 0, two and a half times at 1).',
@@ -174,7 +174,7 @@ const KNOBS = [
 		help: 'How much stronger the guards get the farther they stand from the starts. 0 leaves them as they are. At 1 the stacks nearest the starts are a creature level weaker and the farthest a level stronger, every kind of guard alike, the average level unchanged.',
 		min: 0, max: 1, step: 0.05 },
 	{ key: 'guardPortals', page: 'monsters', label: 'Guards at portals',
-		help: 'Off: no monster in front of any portal end, whatever put it there.\nOn: a monster in front of every portal end.\nTemplate: the template\'s own guards on its portal links and none on the rest; the open layout reads this as On.',
+		help: 'Off: no monster in front of any portal end, whatever put it there.\nOn: a monster in front of every portal end.\nTemplate: the template\'s own guards on its portal links and none on the rest; the open layout reads this as On. Classic has portals only when Portal share is turned up; until then there is nothing here to guard.',
 		min: 0, max: 2, step: 1, stops: [[0, 'Off'], [1, 'On'], [2, 'Template']], default: 2 },
 	{ key: 'lootGuardWeight', page: 'monsters', label: 'Treasure guard pull',
 		help: 'How strongly guards gather on treasure and dwellings compared with the rates measured on your random maps.',

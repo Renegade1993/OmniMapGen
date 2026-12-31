@@ -55,8 +55,8 @@ test('scenery laid late leaves every piece of shore a landing place: one tile is
 	const now = ways([...objects, ...all]); assert.ok(now.sails(at(15, 1)) && now.sails(at(15, 10)));
 	assert.strictEqual(lastLandings({ W, H, objects, ground: () => true, water: () => false, C }).size, 0, 'a dry map holds nothing');
 });
-test('the passes that lay scenery after the landings are cleared ask for them (generate.js): towns\' woods, dwelling fronts, gaps, guards to woods, clumps', () => {
+test('the passes that lay scenery after the landings are cleared ask for them (generate.js): towns\' woods, dwelling fronts, gaps, guards to woods, clumps, a template\'s lawns', () => {
 	const src = require('fs').readFileSync(require('path').join(__dirname, '../src/main/generate.js'), 'utf8'), from = src.indexOf('const landings = () =>'); assert.ok(from > src.indexOf('.openLandings('));
-	assert.strictEqual((src.slice(from).match(/[^\w.]landings\(\)/g) || []).length, 3); assert.ok(from < src.indexOf('T.leanTowns(') && from < src.indexOf('coverFronts({') && from < src.indexOf('.scatterClumps('));
-	assert.match(src.slice(src.indexOf('coverFronts({')), /spot: \(c, g\) => \{[^\n]*!shore\.has\(c\)/, 'and no stack is set on one');
+	assert.strictEqual((src.slice(from).match(/(?:[^\w.]|\.\.\.)landings\(\)/g) || []).length, 4); assert.ok(from < src.indexOf('T.leanTowns(') && from < src.indexOf('coverFronts({') && from < src.indexOf('.scatterClumps('));
+	assert.match(src.slice(src.indexOf('const highFronts = ')), /spot: \(c, g\) => \{[^\n]*!shore\.has\(c\)/, 'and no stack is set on one');
 });

@@ -281,8 +281,12 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 		for (let c = 0; c < W * H; c++) if (Number.isFinite(costs[c])) costs[c] *= Math.max(0.15, 1 - wander / 2 + wander * n(c % W, (c / W) | 0));
 	}
 	const cost = c => costs[c];
+	// the engine's cost falls with the square of the distance from the zone's border, so ground in the middle is all but free and a road takes sixty tiles round its own castle to save three at an edge. A template may set the least
+	// a tile costs (`roadLeast`; Golems Aplenty, S730, whose original has no roads at all: ours lead where they go)
+	const least = Number(((plan.p && plan.p.zonePlan && plan.p.zonePlan.templateSettings) || {}).roadLeast) || 0;
 	// a road leaves a gate straight and keeps off the town's walls (townwalls.js, S727), on a template too (S174, S748: a road half hidden behind the towers of 21 of 177 towns on Coldshadow, 17 of 80 on Golems Aplenty)
-	const walls = require('./townwalls').wallCost(towns.filter(t => (t.l || 0) === l).flatMap(t => t.gates || []), W, H);
+	// on a template the row before a gate is left to a road that runs past below the town (S295, S824): priced as wall, no road took it, and ours had road on 8 percent of the tiles that touch a town, VCMI's on 35
+	const walls = require('./townwalls').wallCost(towns.filter(t => (t.l || 0) === l).flatMap(t => t.gates || []), W, H, !!(plan.p && plan.p.zonePlan));
 	// the free layout's own cost is one a tile, with no shore in it: with lakes its roads took a coast tile 1.55 times as often as any other land, the originals 0.33 (S190, back with S727's walls; the Opus Reviewer, 2026-12-24)
 	const shoreFree = plan.p && plan.p.zonePlan ? null : shoreTerm(l === 0 && plan.p && plan.p.water, W, H, [8, 3, 1.5]);
 	// each zone's open tiles, for the curves' control points (below)
@@ -356,7 +360,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 				const cellsK = k >= 0 ? zc.filter(c => piece.get(c) === k) : zc;
 				const innerK = inner.filter(c => k < 0 || piece.get(c) === k);
 				const t = require('./roadsplines').zoneTree({ W, H, open: inZone, openLoose: plan.p && plan.p.zonePlan ? null : c => holeCells.has(c) || (zone[c] === z && !(blocked[base + c] & OCCUPIED) && !lineCell(c)), /* never on a tile touching another zone: the leak trace found one there (s108p4chain_s11, 3-7) */ /* free layouts only: a template's map stays as it was (the Reviewer, Coldshadow seed 1) */ wallRetried, cost, zoneCells: cellsK.length ? cellsK : zc, inner: innerK.length ? innerK : (cellsK.length ? cellsK : zc),
-					town: townNode && k === townPiece ? townNode[0] : -1, ends, rng: rnd, existing: before || null, free: !(plan.p && plan.p.zonePlan), ...(plan.p && plan.p.zonePlan ? { cost: c => cost(c) + walls[c] } : { cost: c => (1 + walls[c]) * (shoreFree ? shoreFree[c] : 1) }), missed, edges: splineEdges, stub: Number(process.env.VMAPGEN_ROAD_STUB || 7) });
+					town: townNode && k === townPiece ? townNode[0] : -1, ends, rng: rnd, existing: before || null, free: !(plan.p && plan.p.zonePlan), ...(plan.p && plan.p.zonePlan ? { cost: c => Math.max(least, cost(c)) + walls[c] } : { cost: c => (1 + walls[c]) * (shoreFree ? shoreFree[c] : 1) }), missed, edges: splineEdges, stub: Number(process.env.VMAPGEN_ROAD_STUB || 7) });
 				if (t) for (const c of t) tree.add(c);
 			}
 			if (tree) {

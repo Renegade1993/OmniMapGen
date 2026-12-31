@@ -87,6 +87,4 @@ test('a piece whose one free side lies on the map\'s last column is seen as open
 test('with nothing to trade the start keeps its ground and the pile is counted', () => {
 	const { r, guards } = run([pile('artifact', 12, 12)], () => 90);
 	assert.deepStrictEqual([r.guarded, r.left, r.why.start, guards.length], [0, 1, 1, 0]);
-	process.env.VMAPGEN_FLYER_CALM = '0';
-	try { assert.strictEqual(run([pile('artifact', 12, 12)], () => 90).r.guarded, 1, 'the premise: the old rule set a guard there'); } finally { delete process.env.VMAPGEN_FLYER_CALM; }
 });

@@ -12,12 +12,14 @@
  *   stacks     [{ x, y, .. }]        a moved one gets its new x, y, a new one is added
  *   open(c)    nothing blocks the tile for good and nothing lies on it
  *   spot(c, g) stack g may stand there (g none: a new one)
- *   watched(g) what lies in the ring of g now: one list of tiles a thing, each of which has to stay in a ring
+ *   watched(g, d) what lies in the ring of g now, d the front being covered: one list of tiles a thing, each of which has to stay in a ring
  *   holds(g)   -> (x, y) => whether the steps between lands g alone holds shut stay shut from there
  *   joined(g, x, y) whether the ground walked without a fight still hangs together with g there
  *   place(g)   g has moved to its new x, y
  *   closes(cells)   scenery may take all these tiles; close(c) lays it, false where no piece fits
- *   post(x, y, like) sets a new stack like `like` and returns it
+ *   post(x, y, like) sets a new stack like `like` and returns it; null: never a new one
+ *
+ * The dear pieces of loot go through it too, those with a stack beside them (S166, S050: "all approaches blocked by loot, blockers or a guard's one-tile ring"): their front is every tile round them.
  */
 const REACH = 3;   // how far from its front a dwelling's own stack may stand
 
@@ -33,10 +35,10 @@ function coverFronts({ W, H, dwellings, stacks, open, spot, watched, holds, join
 		// where a stack may go: the tiles that cover some of the front, the most first; what it leaves is closed
 		const near = stacks.map(g => [Math.min(...need.map(c => far(c, g.x, g.y))), g]).filter(([k]) => k <= REACH).sort((a, b) => a[0] - b[0]).map(([, g]) => g); let done = false;
 		const seats = new Set(); for (const c of need) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = c % W + a, y = ((c / W) | 0) + b; if (x >= 0 && y >= 0 && x < W && y < H && open(y * W + x)) seats.add(y * W + x); }
-		for (const g of [...near, null]) {
+		for (const g of post ? [...near, null] : near) {
 			if (done) break;
 			const like = g || guardOf(d) || near[0]; if (!like) break;
-			const keep = g ? watched(g) : [], step = g ? holds(g) : () => true, rest = (x, y) => need.filter(c => c !== y * W + x && far(c, x, y) > 1 && !ringed(c, g));
+			const keep = g ? watched(g, d) : [], step = g ? holds(g) : () => true, rest = (x, y) => need.filter(c => c !== y * W + x && far(c, x, y) > 1 && !ringed(c, g));
 			const cand = [...seats].map(c => [c % W, (c / W) | 0]).filter(([x, y]) => !(g && x === g.x && y === g.y) && spot(y * W + x, g) && !stacks.some(q => q !== g && Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) <= 1)).map(([x, y]) => [rest(x, y), g ? Math.max(Math.abs(x - g.x), Math.abs(y - g.y)) : 0, x, y]);
 			for (const [over, , x, y] of cand.sort((a, b) => a[0].length - b[0].length || a[1] - b[1])) {
 				if (!keep.every(t => t.every(c => far(c, x, y) <= 1 || ringed(c, g))) || !step(x, y) || !joined(g, x, y) || (over.length && !closes(over))) continue;

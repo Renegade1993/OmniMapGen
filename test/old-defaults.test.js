@@ -22,9 +22,9 @@ const K58 = { compOnly: 0, artifactDensity: 0.006, artifactRichness: 0.5, biomeW
 	waterTreasure: 1, zoneCap: 300, zoneCells: 400, zoneSizeVariety: 0 };
 const OWN = { compOnly: 0, layoutFamily: 7, richPlacement: 3 };
 const args = o => Object.entries(o).flatMap(([k, v]) => ['--bio.' + k, String(v)]);
-const plan = (bio, more = [], env = { VMAPGEN_OLD_DEFAULTS: undefined }) => {
-	const e = genEnv(env); if (e.VMAPGEN_OLD_DEFAULTS === undefined) delete e.VMAPGEN_OLD_DEFAULTS;
-	const r = spawnSync(process.execPath, [CLI, '--layout', '1', '--w', '144', '--h', '144', '--players', '4', '--humans', '4', '--seed', '601', ...args(bio), ...more], { encoding: 'utf8', cwd: ROOT, env: e, windowsHide: true, timeout: 240000 });
+const plan = (bio, more = []) => {
+	const e = genEnv({ TEST_STORED_NUMBERS: '1' });   // no mark added: this file is about what happens without it
+	const r = spawnSync(process.execPath, [CLI, '--layout', '1', '--w', '144', '--h', '144', '--underground', '1', '--players', '4', '--humans', '4', '--seed', '601', ...args(bio), ...more], { encoding: 'utf8', cwd: ROOT, env: e, windowsHide: true, timeout: 240000 });
 	assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 	const out = r.stdout.split('\n'), settings = out.find(l => l.startsWith('settings:')) || '', layout = out.filter(l => l.startsWith('{')).pop();
 	assert.ok(layout, 'a layout line');
@@ -48,8 +48,7 @@ test('K\'s 58 stored numbers plan the map that K\'s own three plan', { timeout: 
 });
 
 test('with the mark every number is law, one equal to an old default too', { timeout: 600000 }, () => {
-	const law = plan(K58, ['--settingsVersion', '2']), before = plan(K58, [], { VMAPGEN_OLD_DEFAULTS: '0' }), own = plan(OWN), marked = plan(OWN, ['--settingsVersion', '2']);
-	assert.strictEqual(law.layout, before.layout, 'as the generator read them before');
+	const law = plan(K58, ['--settingsVersion', '2']), own = plan(OWN), marked = plan(OWN, ['--settingsVersion', '2']);
 	assert.notStrictEqual(law.layout, own.layout);
 	assert.strictEqual(marked.layout, own.layout, 'a lobby with nothing old in it is the same with the mark and without');
 });

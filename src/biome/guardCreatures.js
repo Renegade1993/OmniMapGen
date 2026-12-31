@@ -206,7 +206,17 @@ function coverTest(objects) {
 			if (/[VBA]/.test(m[i][j])) out.push([ax - (m[i].length - 1 - j), ay - (m.length - 1 - i)]);
 		return out;
 	};
+	// a town's towers hide what stands north of them: the placer asked it of the random-monster stand-in, and the creature written in its place is a tile or two wider (5 percent behind the town as the stand-in, 68 as a gold golem; R83)
+	const pics = require('./pictures'), roots = pics.spriteRoots(), towns = roots.length ? objects.filter(q => /^(town|randomTown)$/.test(q.type) && q.template).map(q => ({ q, cov: null })) : [];
+	const townOver = (o, look, ax, ay) => {
+		const by = towns.filter(({ q }) => (q.l || 0) === (o.l || 0) && q.y > ay && q.y - ay <= 9 && Math.abs(q.x - ax) <= 12); if (!by.length) return false;
+		const s = pics.spriteOf(look.tpl.animation, roots) || pics.spriteOfInZip(look.tpl.animation, roots); if (!s) return false;
+		let own = 0, hid = 0; for (const t of by) if (!t.cov) { const a = t.q.type === 'town' && (pics.spriteOf(t.q.template.animation, roots) || pics.spriteOfInZip(t.q.template.animation, roots)); t.cov = (a ? pics.coverage(t.q.x, t.q.y, a) : require('./declip').townCover(pics, t.q.x, t.q.y, roots)) || new Map(); }
+		for (const [c, rows] of pics.coverage(ax, ay, s)) for (let i = 0; i < 32; i++) { own += pics.pop(rows[i]); let u = 0; for (const t of by) { const r = t.cov.get(c); if (r) u |= r[i]; } hid += pics.pop((rows[i] & u) >>> 0); }
+		return own > 0 && hid >= own / 4;
+	};
 	return (o, look) => {
+		if (look && towns.length && townOver(o, look, o.x + look.shift.dx, o.y + look.shift.dy)) return true;
 		if (process.env.VMAPGEN_GUARD_CRATER === '0' || !look || (!look.shift.dx && !look.shift.dy)) return false;
 		const l = o.l || 0, ax = o.x + look.shift.dx, ay = o.y + look.shift.dy;
 		const was = new Set(picture(PLACEHOLDER_TPL, o.x, o.y).map(c => c.join()));
@@ -312,6 +322,12 @@ function concretizeGuards(objects, picked, { registry, h3, useMods, W = Infinity
 			if (!alt.length && badFigure) alt = pool.filter(a => figOk(o, a.look));
 			// a creature whose figure was read is judged; one that was not stays a last resort
 			if (alt.some(a => fig.known(a.look))) alt = alt.filter(a => fig.known(a.look));
+			// a stack that belongs to its building by kind (guardKin: the golems before a Golem Factory, S730) stays of that kind, whatever level the next one is
+			if (o.guardKin) {
+				const kin = [...registry.values()].filter(c => c !== rec && !c.special && c.aiValue > 0 && o.guardKin.test(c.name) && !(needNarrow && c.doubleWide)).map(c => ({ c, look: lookOf(c.id) }))
+					.filter(a => a.look && anchorFits(o, a.look.shift, W, H) && fig.known(a.look) && !covered(o, a.look) && figOk(o, a.look));
+				if (kin.length) alt = kin;
+			}
 			const own = alt.filter(a => a.c.faction === rec.faction);
 			if (alt.length) {
 				const a = (own.length ? own : alt).reduce((x, y) => (Math.abs(y.c.aiValue - rec.aiValue) < Math.abs(x.c.aiValue - rec.aiValue) ? y : x));
@@ -390,6 +406,50 @@ function rollPlaceholders(objects, picked, { registry, h3, useMods, W = Infinity
 		placed++;
 	}
 	return { placed, kept, mods, figRestricted, figLeft, wideRestricted, wideLeft, figUnread: fig.unread };
+}
+
+/**
+ * Another creature of a stack's level and strength, on the map as it stands at the end: swapper(objects, ctx) returns swap(o, x, y, good, { narrow }), which writes the first that good(template, anchorX, anchorY) takes, its own faction
+ * first and then the nearest in value, at the same strength, and returns { mods } or null. x, y: the tile the stack stands on. A creature two hexes wide only for one that is; narrow: none that is.
+ */
+function swapper(objects, { registry, h3, useMods, W, H, poolAt = null, figure = null }) {
+	const holders = nameHolders(registry), looks = new Map(), lookOf = c => { if (!looks.has(c.id)) looks.set(c.id, creatureLook(c, { h3, useMods, holders })); return looks.get(c.id); };
+	const byName = new Map(); for (const c of registry.values()) byName.set(c.name, byName.has(c.name) ? null : c);
+	const fig = figureTest(figure), covered = coverTest(objects), recOf = o => (o.type === 'monster' && byName.get(String(o.subtype).replace(/^.*:/, ''))) || null;
+	const swap = (o, x, y, good = null, { narrow = false } = {}) => {
+		const rec = recOf(o); if (!rec) return null; const at = { x, y, l: o.l || 0 }, allowed = poolAt ? new Set(poolAt(o).map(c => c.id)) : null;
+		const pool = [...registry.values()].filter(c => c !== rec && !(c.doubleWide && (narrow || !rec.doubleWide)) && !c.special && !c.noRandom && (c.level === rec.level || (o.options && o.options.amount && Math.abs(c.level - rec.level) <= 2)) && c.aiValue > 0 && (!allowed || allowed.has(c.id))).filter(c => lookOf(c) && anchorFits(at, lookOf(c).shift, W, H) && fig.ok(at, lookOf(c)));
+		// a land that takes few kinds of creature (Headquarters) may have none of the level that will do: then one a level or two off, as many as make up its strength
+		const rank = c => 8 * Math.abs(c.level - rec.level) + (covered(at, lookOf(c)) ? 4 : 0) + (fig.known(lookOf(c)) ? 0 : 2) + (c.faction === rec.faction ? 0 : 1); pool.sort((a, b) => rank(a) - rank(b) || Math.abs(a.aiValue - rec.aiValue) - Math.abs(b.aiValue - rec.aiValue));
+		const to = pool.find(c => !good || good(lookOf(c).tpl, x + lookOf(c).shift.dx, y + lookOf(c).shift.dy)); if (!to) return null; const n = o.options && o.options.amount;
+		o.x = x; o.y = y; becomeCreature(o, to.name, lookOf(to), n && rec.aiValue > 0 ? Math.max(1, Math.round(n * rec.aiValue / to.aiValue)) : n); return { mods: lookOf(to).mods };
+	};
+	/** The stack `o`, whose creature is written by name, as a creature of another level: of its own faction where that has one, scale times what the game would put there (stacksown.js). null where the map can write none. */
+	const toLevel = (o, level, scale, rng) => {
+		const rec = recOf(o); if (!rec) return null; const [x, y] = visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y], at = { x, y, l: o.l || 0 }, allowed = poolAt ? new Set(poolAt(o).map(c => c.id)) : null;
+		const pool = [...registry.values()].filter(c => !c.special && !c.noRandom && c.level === level && c.aiValue > 0 && !(c.doubleWide && !rec.doubleWide) && (!allowed || allowed.has(c.id))).filter(c => lookOf(c) && anchorFits(at, lookOf(c).shift, W, H) && !covered(at, lookOf(c)) && fig.ok(at, lookOf(c)));
+		if (!pool.length) return null; const own = pool.filter(c => c.faction === rec.faction), l = own.length && rng() < 0.5 ? own : pool, to = l[(rng() * l.length) | 0], n = Math.max(1, Math.round(((to.advMin || 1) + (to.advMax || 1)) / 2 * scale)); o.x = x; o.y = y; becomeCreature(o, to.name, lookOf(to), n); return { mods: lookOf(to).mods };
+	};
+	return { swap, recOf, toLevel };
+}
+
+/**
+ * Kaylan's "no wide creature on a narrow one" (S586, his picture S578: "2-tile creature placed on 1-tile pathway") on the map as it stands at the end. The two picks above ask it of a doorway between two lands alone, and
+ * the way inside a land, at a pile, a bank or a portal, was never asked: 26 stacks on 21 Classic maps (rulecheck R50, 2026-12-27). A stack two hexes wide in battle whose tile is a way one tile wide becomes another creature of its level: of its faction first, nearest in value, at the same strength. walk(l, x, y): whether a hero can stand there once stacks and pickups are gone.
+ * Such a way, straight, bent or aslant (the Reviewer, the same day: 20 of 37 were no straight ones): the open tiles round the stack's fall into two groups or more that do not touch, and two of them lead to 30 tiles or more without it.
+ * stand(o): the tile a stack stands on. Nothing else of the map changes, and no random number is drawn.
+ */
+function narrowWays(objects, { W, H, walk, stand, swapper: S }) {
+	const open = (l, x, y) => x >= 0 && y >= 0 && x < W && y < H && walk(l, x, y), mods = new Set(); let swapped = 0, left = 0;
+	const far = (l, x, y, own) => { const seen = new Set([y * W + x]), q = [[x, y]]; for (let k = 0; k < q.length && seen.size < 30; k++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = q[k][0] + dx, v = q[k][1] + dy, c = v * W + u; if (c !== own && open(l, u, v) && !seen.has(c)) { seen.add(c); q.push([u, v]); } } return seen.size >= 30; };
+	for (const o of objects) {
+		const rec = S.recOf(o); if (!rec || !rec.doubleWide) continue; const [x, y] = stand(o), l = o.l || 0, own = y * W + x;
+		const ring = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].map(([dx, dy]) => [x + dx, y + dy]).filter(([u, v]) => open(l, u, v)), groups = [];
+		while (ring.length) { const g = [ring.pop()]; for (let k = 0; k < g.length; k++) for (let i = ring.length - 1; i >= 0; i--) if (Math.max(Math.abs(ring[i][0] - g[k][0]), Math.abs(ring[i][1] - g[k][1])) <= 1) g.push(...ring.splice(i, 1)); groups.push(g); }
+		if (groups.length < 2 || groups.filter(g => far(l, ...g[0], own)).length < 2) continue;
+		const r = S.swap(o, x, y, null, { narrow: true }); if (r) { swapped++; for (const m of r.mods) mods.add(m); } else left++;
+	}
+	return { swapped, left, mods };
 }
 
 /**
@@ -548,6 +608,6 @@ function applyGuardTheme(objects, { pool, share = 1, rng, W = Infinity, H = Infi
 	return { themed, placeholders, mods, figLeft };
 }
 
-module.exports = { themeNames, themePool, applyGuardTheme, concretizeGuards, rollPlaceholders, creatureRegistry,
+module.exports = { swapper, narrowWays, themeNames, themePool, applyGuardTheme, concretizeGuards, rollPlaceholders, creatureRegistry,
 	guardPool, creatureLook, footprintShift, levelStrengths, themeMatcher, themeDwellingPool,
 	themeBankPool, figureTest };

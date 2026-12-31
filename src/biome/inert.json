@@ -53,11 +53,6 @@
 		"Golems Aplenty": "Does nothing on this template yet: it has no open low-loot biomes. Once built, it will make a share of its biomes open ground with light loot.",
 		"Headquarters": "Does nothing on this template yet: it has no open low-loot biomes. Once built, it will make a share of its biomes open ground with light loot."
 	},
-	"guardDwellings": {
-		"Coldshadow's Fantasy": "Does nothing on this template yet: its dwellings stand where its file puts them. Once built, it will take the guards off its dwellings or keep them.",
-		"Jebus Cross": "Does nothing on this template yet: its dwellings stand where its file puts them. Once built, it will take the guards off its dwellings or keep them.",
-		"Headquarters": "Does nothing on this template yet: its dwellings stand where its file puts them. Once built, it will take the guards off its dwellings or keep them."
-	},
 	"dwellingDensity": {
 		"Coldshadow's Fantasy": "Does nothing on this template yet: its dwellings stand where its file puts them. Once built, it will give it more or fewer dwellings.",
 		"Jebus Cross": "Does nothing on this template yet: its dwellings stand where its file puts them. Once built, it will give it more or fewer dwellings.",

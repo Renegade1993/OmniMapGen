@@ -76,16 +76,17 @@ const OPTS = {
 	'bio.zoneCells': '400',
 };
 
-test('K settings 108x108 seed 7004: every zone way in joined, no object dropped as unreachable', () => {
-	const out = path.join(testTmp(), `vmapgen_neck_${process.pid}.vmap`);
-	const args = [...Object.entries(OPTS).flatMap(([k, v]) => ['--' + k, v]), '--seed', '7004', '--out', out];
+// for four players the map is planned since S752 and has no neck to join; for seven it is drawn as before, and there the join has work to do
+for (const [players, planned] of [['4', true], ['7', false]]) test(`K settings 108x108 ${players} players seed 7004: every zone way in joined, no object dropped as unreachable`, () => {
+	const out = path.join(testTmp(), `vmapgen_neck_${process.pid}_${players}.vmap`);
+	const args = [...Object.entries({ ...OPTS, players, humans: players, factions: Array(Number(players)).fill('random').join(',') }).flatMap(([k, v]) => ['--' + k, v]), '--seed', '7004', '--out', out];
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), ...args],
 		{ encoding: 'utf8', timeout: 300000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	try {
 		assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 		const log = (r.stdout || '') + (r.stderr || '');
 		const joins = log.split(/\r?\n/).filter(s => /ways into zones joined to their zone/.test(s));
-		assert.ok(joins.length, 'no join line');
+		if (planned) assert.match(log, /the map's plan/); else assert.ok(joins.length, 'no join line');
 		for (const s of joins) assert.match(s, /, 0 left/);
 		// the defect dropped 35 objects with a neutral town; since f73bc39 (the open layout's monsters default to none) the seed's guards stand
 		// elsewhere and a pocket of 4 to 6 tiles can keep a chest and a prison out of reach (2 dropped, no town): the bar is no town and at most 5

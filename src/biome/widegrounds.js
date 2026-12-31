@@ -1,0 +1,68 @@
+'use strict';
+/**
+ * widegrounds.js - the grounds of a planned map as wide lands (S779, the lead 2026-12-27: "The original is three or four wide lands that reach from edge to edge with one idea; ours are seven round snow blots and sand rings floating in lava.
+ * At a glance nobody takes them for the same kind of map."; Kaylan, S484: "the middle biomes always being tiny, and for that to be always where the towns are", S746: "a couple castles in microbiomes").
+ *
+ * Until then every land of the plan had one ground, so the grounds showed the plan's countries as islands. Now they are the pieces of the ONE original the map follows (characters.json wide: ground, percent of the land, percent of the map's edge,
+ * every piece of 40 tiles and more): as many, as large and as much at the edge. The land is cut into chunks of about 36 tiles, those round a player's castle are one, and the pieces trade chunks at their borders, each staying whole, until shares and
+ * edges come near the original's. The borders wave.
+ *
+ * What the plan needs stays: all castles of the players stand on grounds that cost a hero the same, and no country has much more slow ground than another.
+ *
+ * wideGrounds({ W, H, zone, lands: [land number of each player's country], starts: [[x, y]], pieces: [[ground, land, edge]], border: tiles of border between two grounds to 100 of land, rng }) -> { at: Uint8Array(tile -> piece), grounds: [ground of each piece], have: [[ground, land, edge]] reached }
+ */
+const LIGHT = new Set(['grass', 'dirt', 'lava']), SPACE = 6, CORE = 8;
+
+function wideGrounds({ W, H, zone, lands, starts, pieces, rng, border: calm = 6, steps = 26000, like = null }) {
+	const N = W * H, K = pieces.length, edgeAll = 2 * (W + H) - 4, sum = pieces.reduce((a, p) => a + p[1], 0) || 1, sumE = pieces.reduce((a, p) => a + p[2], 0) || 1, want = pieces.map(p => p[1] / sum), rim = pieces.map(p => p[2] / sumE), grounds = pieces.map(p => p[0]), at = new Uint8Array(N); if (K < 2) return { at, grounds, have: pieces.map(p => [p[0], 100, 100]) };
+	// the chunks: what lies nearest to the points of a shaken grid, a little askew so that no border is straight; round every castle one chunk
+	const nx = Math.ceil(W / SPACE), ny = Math.ceil(H / SPACE), px = [], py = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { px.push((i + 0.15 + 0.7 * rng()) * SPACE); py.push((j + 0.15 + 0.7 * rng()) * SPACE); }
+	const f = [0, 1, 2, 3].map(() => rng() * 6.283), chunk = new Int32Array(N), core = px.map((_, k) => starts.findIndex(([x, y]) => Math.hypot(px[k] - x + 2, py[k] - y) <= CORE)), name = px.map((_, k) => k), first = new Map(); core.forEach((s, k) => { if (s < 0) return; if (!first.has(s)) first.set(s, k); name[k] = first.get(s); });
+	for (let c = 0; c < N; c++) { const x = c % W, y = (c / W) | 0, u = x + 1.3 * Math.sin(y * 0.5 + f[0]) + 0.7 * Math.sin(y * 1.1 + f[1]), v = y + 1.3 * Math.sin(x * 0.55 + f[2]) + 0.7 * Math.sin(x * 1.05 + f[3]), i0 = Math.floor(u / SPACE), j0 = Math.floor(v / SPACE); let best = 0, d = Infinity;
+		for (let j = Math.max(0, j0 - 1); j <= Math.min(ny - 1, j0 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(nx - 1, i0 + 1); i++) { const k = j * nx + i, w = (px[k] - u) ** 2 + (py[k] - v) ** 2; if (w < d) { d = w; best = k; } } chunk[c] = name[best]; }
+	// a chunk ends where a land of the plan ends, so that a ground can too (S824); slivers go to the chunk of the same land they touch most
+	{ const by = new Map(); for (let c = 0; c < N; c++) { const k = chunk[c] * 64 + (zone[c] < 0 ? 63 : zone[c] % 63); chunk[c] = k; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } for (const [k, l] of by) { if (l.length >= 9 || (first.size && [...first.values()].some(f1 => Math.floor(k / 64) === f1))) continue; const n = new Map(); for (const c of l) for (const u of [c % W ? c - 1 : -1, c % W < W - 1 ? c + 1 : -1, c - W, c + W]) if (u >= 0 && u < N && chunk[u] !== k) n.set(chunk[u], (n.get(chunk[u]) || 0) + (chunk[u] % 64 === k % 64 ? 3 : 1)); if (n.size) { const to = [...n].sort((a, b) => b[1] - a[1])[0][0]; for (const c of l) chunk[c] = to; } } for (const [s, k] of first) first.set(s, k * 64 + (zone[(Math.max(0, Math.min(H - 1, starts[s][1] + 1))) * W + Math.max(0, Math.min(W - 1, starts[s][0] - 2))] % 63)); }
+	const ids = [...new Set(chunk)], no = new Map(ids.map((k, i) => [k, i])), M = ids.length, size = new Float64Array(M), edge = new Float64Array(M), near = ids.map(() => new Map()), mine = ids.map(() => new Float64Array(lands.length)), whole = new Float64Array(lands.length), land = new Map(lands.map((z, i) => [z, i]));
+	for (let c = 0; c < N; c++) { const a = chunk[c] = no.get(chunk[c]), x = c % W, y = (c / W) | 0; size[a] += 1 / N; if (!x || !y || x === W - 1 || y === H - 1) edge[a] += 1 / edgeAll; const l = land.get(zone[c]); if (l !== undefined) { mine[a][l]++; whole[l]++; } }
+	for (let c = 0; c < N; c++) for (const u of [c % W < W - 1 ? c + 1 : -1, c + W < N ? c + W : -1]) if (u >= 0 && chunk[u] !== chunk[c]) for (const [a, b] of [[chunk[c], chunk[u]], [chunk[u], chunk[c]]]) near[a].set(b, (near[a].get(b) || 0) + (zone[c] !== zone[u] ? 0.5 : 1));   // where two lands meet anyway there is a wall already
+	const nb = near.map(m => [...m]), cores = starts.map((_, s) => (first.has(s) && no.has(first.get(s)) ? no.get(first.get(s)) : -1)).filter(i => i !== undefined && i >= 0), slow = grounds.map(g => !LIGHT.has(g));
+	// where the grounds lie on the original (like: 18 squares by 18, a letter each): the share of every chunk that is ground k there (S893: a map with its original's grounds in other places reads as another map; the white corners and the brown belt of Shadow Valleys)
+	const LETTER = { grass: 'g', dirt: 'd', sand: 's', snow: 'n', swamp: 'w', rough: 'r', lava: 'l', subterra: 'u' }, Q = like ? Math.round(Math.sqrt(like.length)) : 0, there = ids.map(() => new Float64Array(K)); if (Q) for (let c = 0; c < N; c++) { const g = like[Math.min(Q - 1, Math.floor(((c / W) | 0) * Q / H)) * Q + Math.min(Q - 1, Math.floor(c % W * Q / W))]; for (let k = 0; k < K; k++) if (LETTER[grounds[k]] === g) there[chunk[c]][k] += 1 / N; }
+	const parted = (of, i) => { // does piece of[i] fall apart without chunk i
+		const k = of[i], l = nb[i].filter(([j]) => of[j] === k).map(v => v[0]); if (!l.length) return true; if (l.length === 1) return false; const q = [l[0]], met = new Set([i, l[0]]); let left = l.length - 1; for (let h = 0; h < q.length && left; h++) for (const [j] of nb[q[h]]) if (of[j] === k && !met.has(j)) { met.add(j); q.push(j); if (l.includes(j)) left--; } return left > 0; };
+	const cost = (of, has, rimAt, line) => { let v = 0; if (Q) { let far = 1; for (let i = 0; i < M; i++) far -= there[i][of[i]]; v += 5 * far; } for (let k = 0; k < K; k++) v += 6 * Math.abs(has[k] - want[k]) + 2 * Math.abs(rimAt[k] - rim[k]) + (has[k] < 0.5 * want[k] ? 0.5 : 0); v += 0.14 * Math.max(0, line - calm) + 0.01 * line;
+		const g = cores.map(i => grounds[of[i]]); v += 4 * Math.min(g.filter(q => !LIGHT.has(q)).length, ...g.map(q => g.filter(w => w !== q).length)); if (lands.length > 1) { let lo = 1, hi = 0; for (let l = 0; l < lands.length; l++) { let s = 0; for (let i = 0; i < M; i++) if (mine[i][l] && slow[of[i]]) s += mine[i][l]; s /= Math.max(1, whole[l]); if (s < lo) lo = s; if (s > hi) hi = s; } v += 10 * Math.max(0, hi - lo - 0.03); }
+		for (const i of cores) if (want[of[i]] < 0.06) v += 1; return v; };   // no castle in a small patch
+	const scale = 100 / N, border = (k, q) => (grounds[k] === grounds[q] ? 3 : 1) * scale;
+	const odd = of => { const g = cores.map(i => grounds[of[i]]); return Math.min(g.filter(q => !LIGHT.has(q)).length, ...g.map(q => g.filter(w => w !== q).length)); };
+	// fourteen rounds and still a castle on slower ground than the others (5 and 6 castles on an original of five grounds: three plans of 40): then rounds in which no piece may take a castle that would make it so, by turns those of the light grounds and those of the widest one
+	const wide = [...new Set(grounds)].map(g => [grounds.reduce((v, q, k) => v + (q === g ? want[k] : 0), 0), g]).sort((a, b) => b[0] - a[0])[0][1], bars = [grounds.map((g, k) => !LIGHT.has(g) || want[k] < 0.06), grounds.map((g, k) => g !== wide || want[k] < 0.06)].filter(l => l.some(v => !v)), core1 = new Set(cores);
+	let top = null; for (let go = 0; go < 4 || (go < (bars.length ? 34 : 14) && odd(top.of)); go++) { const bar = go < 14 ? null : bars[go % bars.length], shut = (i, k) => bar !== null && bar[k] && core1.has(i);   // more tries while a castle stands on slower ground than the others
+		// every piece starts from one chunk, those with a share of the edge at the edge, and all grow side by side, the one that lacks most first
+		const of = new Int16Array(M).fill(-1), has = new Float64Array(K), rimAt = new Float64Array(K), order = pieces.map((_, k) => k).sort((a, b) => want[b] - want[a]), take = (i, k) => { of[i] = k; has[k] += size[i]; rimAt[k] += edge[i]; }, cx = ids.map(() => 0), cy = ids.map(() => 0), n = ids.map(() => 0); for (let c = 0; c < N; c++) { cx[chunk[c]] += c % W; cy[chunk[c]] += (c / W) | 0; n[chunk[c]]++; } for (let i = 0; i < M; i++) { cx[i] /= n[i]; cy[i] /= n[i]; }
+		const seeds = []; for (const k of order) { let best = -1, v = -Infinity; for (let i = 0; i < M; i++) { if (of[i] >= 0 || (want[k] < 0.06 && cores.includes(i)) || shut(i, k)) continue; const far = Math.min(0.6 * Math.max(W, H), ...seeds.map(([j, q]) => Math.hypot(cx[i] - cx[j], cy[i] - cy[j]) * (grounds[q] === grounds[k] ? 0.7 : 1))), w = far / Math.max(W, H) + (rim[k] > 0.03 ? (edge[i] ? 0.35 : 0) : edge[i] ? -0.35 : 0) + (bar && !bar[k] && core1.has(i) ? 0.6 : 0) + (Q ? 0.9 * there[i][k] / size[i] : 0) + 0.5 * rng(); if (w > v) { v = w; best = i; } } take(best, k); seeds.push([best, k]); }
+		for (let left = M - K; left > 0; left--) { let done = false; const first1 = bar && cores.some(i => of[i] < 0); for (const k of order.filter(k => !first1 || !bar[k]).sort((a, b) => has[a] / want[a] - has[b] / want[b])) { let best = -1, v = -Infinity; for (let i = 0; i < M; i++) { if (of[i] >= 0 || shut(i, k)) continue; let t = 0; for (const [j, w] of nb[i]) if (of[j] === k) t += w; if (!t) continue; const w = t + 6 * rng() + (Q ? 8 * there[i][k] / size[i] : 0) - (first1 ? 1.5 * Math.min(...cores.filter(j => of[j] < 0).map(j => Math.hypot(cx[i] - cx[j], cy[i] - cy[j]))) : 0);   // first to the castles without a ground
+ if (w > v) { v = w; best = i; } } if (best >= 0) { take(best, k); done = true; break; } } if (!done) break; }
+		if (cores.some(i => of[i] < 0)) continue;   // no piece that may have it came to a castle
+		for (let i = 0; i < M; i++) if (of[i] < 0) take(i, order[0]);
+		const lineOf = () => { let v = 0; for (let i = 0; i < M; i++) for (const [j, w] of nb[i]) if (j > i && of[j] !== of[i]) v += w * border(of[i], of[j]); return v; }; let line = lineOf(), now = cost(of, has, rimAt, line); let best = { v: now, of: of.slice() };
+		for (let s = 0; s < steps / 4; s++) {
+			const i = (rng() * M) | 0, k = of[i], l = nb[i].filter(([j]) => of[j] !== k); if (!l.length) continue; const q = of[l[(rng() * l.length) | 0][0]]; if (shut(i, q) || parted(of, i)) continue; let d = 0; for (const [j, w] of nb[i]) { if (of[j] !== k) d -= w * border(k, of[j]); if (of[j] !== q) d += w * border(q, of[j]); }
+			of[i] = q; has[k] -= size[i]; has[q] += size[i]; rimAt[k] -= edge[i]; rimAt[q] += edge[i]; const then = cost(of, has, rimAt, line + d), heat = 0.05 * (1 - 4 * s / steps) ** 2 + 1e-5; if (then < now || rng() < Math.exp((now - then) / heat)) { now = then; line += d; if (now < best.v) best = { v: now, of: of.slice() }; continue; }
+			of[i] = k; has[k] += size[i]; has[q] -= size[i]; rimAt[k] += edge[i]; rimAt[q] -= edge[i]; }
+		if (!top || best.v < top.v) top = best; }
+	for (let c = 0; c < N; c++) at[c] = top.of[chunk[c]];
+	// calm borders: a tile takes what most of the 21 tiles round it are, three times over
+	const RING = []; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.abs(a) + Math.abs(b) < 4) RING.push([a, b]); for (let r = 0; r < 3; r++) { const was = at.slice(), n = new Uint8Array(K); for (let c = 0; c < N; c++) { const x = c % W, y = (c / W) | 0; n.fill(0); for (const [a, b] of RING) { const u = x + a, v = y + b; if (u >= 0 && v >= 0 && u < W && v < H) n[was[v * W + u]]++; } let k = was[c]; for (let q = 0; q < K; q++) if (n[q] > n[k]) k = q; at[c] = k; } }
+	// single teeth go: a tile with three and more of its four neighbors on another piece takes theirs
+	for (let r = 0; r < 3; r++) for (let c = 0; c < N; c++) { const x = c % W, l = [x ? at[c - 1] : at[c], x < W - 1 ? at[c + 1] : at[c], c >= W ? at[c - W] : at[c], c + W < N ? at[c + W] : at[c]], o = l.filter(k => k !== at[c]); if (o.length >= 3) at[c] = o.sort((a, b) => o.filter(k => k === b).length - o.filter(k => k === a).length)[0]; }
+	return { at, grounds, have: measure({ W, H, at, grounds }) };
+}
+
+/** The pieces as they lie: [[ground, percent of the land, percent of the map's edge]], the largest first. */
+function measure({ W, H, at, grounds }) {
+	const N = W * H, id = new Int32Array(N).fill(-1), out = []; for (let s = 0; s < N; s++) { if (id[s] >= 0) continue; const q = [s], g = grounds[at[s]]; id[s] = out.length; let e = 0; for (let h = 0; h < q.length; h++) { const c = q[h], x = c % W, y = (c / W) | 0; if (!x || !y || x === W - 1 || y === H - 1) e++; for (const u of [x ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) if (u >= 0 && u < N && id[u] < 0 && grounds[at[u]] === g) { id[u] = id[s]; q.push(u); } } out.push([g, 100 * q.length / N, 100 * e / (2 * (W + H) - 4)]); }
+	return out.filter(p => p[1] * N >= 4000).sort((a, b) => b[1] - a[1]);
+}
+
+module.exports = { wideGrounds, measure };

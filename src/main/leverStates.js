@@ -50,9 +50,8 @@ function defer(bio, knobs, classic, leaning, old = null) {
 	return { opt: kept, handed, rolls, stale };
 }
 
-/** The old defaults for a run: null when its options carry settingsVersion 2 or more, or the module has no list. VMAPGEN_OLD_DEFAULTS=0 takes every number as law. */
+/** The old defaults for a run: null when its options carry settingsVersion 2 or more, or the module has no list. */
 function oldDefaults(settingsVersion) {
-	if (process.env.VMAPGEN_OLD_DEFAULTS === '0') return null;
 	const f = path.join(path.dirname(require('../rmg/template').templateInfoFile()), 'old-defaults.json');
 	if (!fs.existsSync(f)) return null;
 	const j = JSON.parse(fs.readFileSync(f, 'utf8'));

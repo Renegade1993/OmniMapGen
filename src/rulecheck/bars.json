@@ -1,0 +1,879 @@
+{
+ "R40": {
+  "Classic": {
+   "share": 0.2274,
+   "open": 68,
+   "of": 299,
+   "maps": 26
+  },
+  "Golems Aplenty": {
+   "share": 0.1781,
+   "open": 169,
+   "of": 949,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0.0524,
+   "open": 54,
+   "of": 1030,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.2152,
+   "open": 96,
+   "of": 446,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.09,
+   "open": 3044,
+   "of": 33816,
+   "maps": 60
+  }
+ },
+ "R41": {
+  "Classic": {
+   "share": 0.5877,
+   "open": 201,
+   "of": 342,
+   "maps": 25
+  },
+  "Golems Aplenty": {
+   "share": 0.2532,
+   "open": 178,
+   "of": 703,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0.3882,
+   "open": 335,
+   "of": 863,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.3731,
+   "open": 122,
+   "of": 327,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.4287,
+   "open": 12686,
+   "of": 29593,
+   "maps": 60
+  }
+ },
+ "R46": {
+  "Classic": {
+   "share": 0.375,
+   "open": 780,
+   "of": 2080,
+   "maps": 25
+  },
+  "Golems Aplenty": {
+   "share": 0.0689,
+   "open": 208,
+   "of": 3020,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0.0803,
+   "open": 145,
+   "of": 1805,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.0676,
+   "open": 40,
+   "of": 592,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.0572,
+   "open": 1200,
+   "of": 20988,
+   "maps": 40
+  }
+ },
+ "R53": {
+  "Classic": {
+   "share": 0.0478,
+   "open": 291,
+   "of": 6084,
+   "maps": 28
+  },
+  "Golems Aplenty": {
+   "share": 0.0098,
+   "open": 90,
+   "of": 9149,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0.017,
+   "open": 78,
+   "of": 4577,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.0093,
+   "open": 26,
+   "of": 2809,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.0127,
+   "open": 888,
+   "of": 69885,
+   "maps": 40
+  }
+ },
+ "R62": {
+  "Classic": {
+   "share": 0.13,
+   "open": 791,
+   "of": 6084,
+   "maps": 28
+  },
+  "Golems Aplenty": {
+   "share": 0.1091,
+   "open": 998,
+   "of": 9149,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0.0784,
+   "open": 359,
+   "of": 4577,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.0926,
+   "open": 260,
+   "of": 2809,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.0697,
+   "open": 9663,
+   "of": 138674,
+   "maps": 60
+  }
+ },
+ "R69": {
+  "Classic": {
+   "share": 0.7955,
+   "open": 70,
+   "of": 88,
+   "maps": 25
+  },
+  "Golems Aplenty": {
+   "share": 0.0935,
+   "open": 13,
+   "of": 139,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0,
+   "open": 0,
+   "of": 92,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.2041,
+   "open": 10,
+   "of": 49,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.0868,
+   "open": 141,
+   "of": 1625,
+   "maps": 40
+  }
+ },
+ "R77": {
+  "Classic": {
+   "share": 0.0571,
+   "open": 12,
+   "of": 210,
+   "maps": 28
+  },
+  "Golems Aplenty": {
+   "share": 0,
+   "open": 0,
+   "of": 170,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0,
+   "open": 0,
+   "of": 64,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0,
+   "open": 0,
+   "of": 56,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0,
+   "open": 0,
+   "of": 1000,
+   "maps": 40
+  }
+ },
+ "R123": {
+  "Classic": {
+   "share": 0.0688,
+   "open": 318,
+   "of": 4622,
+   "maps": 28
+  },
+  "Golems Aplenty": {
+   "share": 0.0083,
+   "open": 43,
+   "of": 5182,
+   "maps": 34
+  },
+  "Headquarters": {
+   "share": 0.0073,
+   "open": 18,
+   "of": 2481,
+   "maps": 4
+  },
+  "Jebus Cross": {
+   "share": 0.0075,
+   "open": 12,
+   "of": 1605,
+   "maps": 4
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.0099,
+   "open": 381,
+   "of": 38467,
+   "maps": 40
+  }
+ },
+ "R14": {
+  "all": 0.2945,
+  "originals": {
+   "Crimson_and_Clover": 0.3333,
+   "Dragon_Pass": 0,
+   "For_Sale": 0.5,
+   "Goblins_in_the_Pantry": 0.6667,
+   "Hold_the_middle": 0,
+   "King_of_Pain": 0,
+   "Last_Chance": 0,
+   "Overthrow_Thy_Neighbors": 0,
+   "Peaceful_Ending": 0.1,
+   "Race_for_the_Town": 0,
+   "Rebellion": 0,
+   "Resource_War": 1,
+   "Rumble_in_the_Bogs": 1,
+   "Sangraal_s_Thief": 0.125,
+   "Shadow_Valleys": 0.25,
+   "The_Battle_of_Daeyan_s_Ford": 0.2941,
+   "The_Great_Race": 0,
+   "Too_Many_Monsters": 0,
+   "Tovar_s_Fortress": 0.5714,
+   "Undead_Unrest": 0.2,
+   "Warmongers": 0.0833,
+   "War_of_the_Mighty": 0.75,
+   "Pestilence_Lake": 0.29,
+   "Dwarven_Tunnels": 0.17,
+   "Rise_of_the_Phoenix": 0.5,
+   "When_Dragons_Clash": 0,
+   "Unexpected_Inheritance": 0,
+   "Heroes_of_Might_not_Magic": 0,
+   "Battle_of_the_Sexes": 0.5,
+   "One_Bad_Day_-_Allied": 0.83,
+   "Warlords": 0,
+   "WarlordsA": 0
+  }
+ },
+ "R138": {
+  "Classic": {
+   "share": 0.1274,
+   "open": 2701,
+   "of": 21205,
+   "maps": 31
+  },
+  "Golems Aplenty": {
+   "share": 0.0074,
+   "open": 38,
+   "of": 5111,
+   "maps": 20
+  },
+  "Headquarters": {
+   "share": 0.0054,
+   "open": 88,
+   "of": 16223,
+   "maps": 20
+  },
+  "Jebus Cross": {
+   "share": 0.0001,
+   "open": 1,
+   "of": 11464,
+   "maps": 20
+  },
+  "Coldshadow's Fantasy": {
+   "share": 0.0,
+   "open": 0,
+   "of": 36161,
+   "maps": 40
+  },
+  "originals": {
+   "Rebellion": 0.2449,
+   "Shadow_Valleys": 0.014,
+   "Serpents_Treasure": 0.1338,
+   "Rumble_in_the_Bogs": 0.0355,
+   "Rumble_in_the_BogsA": 0.0355,
+   "Free_for_All": 0.1618,
+   "Golems_Aplenty": 0.2341,
+   "Peaceful_Ending": 0.0187,
+   "Dragon_Orb": 0.1609,
+   "Warmongers": 0.0684,
+   "Resource_War": 0.0579,
+   "Pestilence_Lake": 0.0421,
+   "The_Battle_of_Daeyan_s_Ford": 0.0272,
+   "King_of_Pain": 0.0415,
+   "Unexpected_Inheritance": 0.3928,
+   "One_Bad_Day_-_Allied": 0.0271,
+   "Heroes_of_Might_not_Magic": 0.1876,
+   "Tovar_s_Fortress": 0.1205,
+   "Dwarven_Tunnels": 0.0024,
+   "Rise_of_the_Phoenix": 0.211,
+   "South_of_Hell": 0.0486,
+   "When_Dragons_Clash": 0.2214,
+   "Race_for_the_Town": 0.0516,
+   "Dragon_Pass": 0.1198,
+   "Darwin_s_Prize": 0.2237,
+   "Sangraal_s_Thief": 0.0147,
+   "Reclamation": 0.1509,
+   "Battle_of_the_Sexes": 0.1123,
+   "The_Great_Race": 0.1195,
+   "Rediscovery": 0.0132,
+   "The_Five_Rings": 0,
+   "Undead_Unrest": 0.0251,
+   "Hold_the_middle": 0.1302,
+   "Last_Chance": 0.0809,
+   "Overthrow_Thy_Neighbors": 0.2383,
+   "Too_Many_Monsters": 0.062,
+   "For_Sale": 0.1321,
+   "Goblins_in_the_Pantry": 0.04
+  }
+ },
+ "R139": {
+  "originals": {
+   "Rebellion": {
+    "road": 385,
+    "startNets": 3,
+    "starts": 3,
+    "startsWithoutRoad": 0
+   },
+   "Shadow_Valleys": {
+    "road": 481,
+    "startNets": 1,
+    "starts": 6,
+    "startsWithoutRoad": 0
+   },
+   "Serpents_Treasure": {
+    "road": 451,
+    "startNets": 7,
+    "starts": 7,
+    "startsWithoutRoad": 1
+   },
+   "Rumble_in_the_Bogs": {
+    "road": 50,
+    "startNets": 1,
+    "starts": 5,
+    "startsWithoutRoad": 5
+   },
+   "Rumble_in_the_BogsA": {
+    "road": 50,
+    "startNets": 1,
+    "starts": 5,
+    "startsWithoutRoad": 5
+   },
+   "Free_for_All": {
+    "road": 0,
+    "startNets": 1,
+    "starts": 18,
+    "startsWithoutRoad": 18
+   },
+   "Golems_Aplenty": {
+    "road": 0,
+    "startNets": 1,
+    "starts": 4,
+    "startsWithoutRoad": 4
+   },
+   "Peaceful_Ending": {
+    "road": 929,
+    "startNets": 1,
+    "starts": 6,
+    "startsWithoutRoad": 0
+   },
+   "Dragon_Orb": {
+    "road": 0,
+    "startNets": 1,
+    "starts": 2,
+    "startsWithoutRoad": 2
+   },
+   "Warmongers": {
+    "road": 496,
+    "startNets": 5,
+    "starts": 12,
+    "startsWithoutRoad": 1
+   },
+   "Resource_War": {
+    "road": 63,
+    "startNets": 1,
+    "starts": 5,
+    "startsWithoutRoad": 5
+   },
+   "Pestilence_Lake": {
+    "road": 644,
+    "startNets": 4,
+    "starts": 10,
+    "startsWithoutRoad": 0
+   },
+   "The_Battle_of_Daeyan_s_Ford": {
+    "road": 1084,
+    "startNets": 3,
+    "starts": 4,
+    "startsWithoutRoad": 0
+   },
+   "King_of_Pain": {
+    "road": 448,
+    "startNets": 1,
+    "starts": 3,
+    "startsWithoutRoad": 0
+   },
+   "Unexpected_Inheritance": {
+    "road": 144,
+    "startNets": 2,
+    "starts": 2,
+    "startsWithoutRoad": 0
+   },
+   "One_Bad_Day_-_Allied": {
+    "road": 49,
+    "startNets": 2,
+    "starts": 4,
+    "startsWithoutRoad": 3
+   },
+   "Heroes_of_Might_not_Magic": {
+    "road": 99,
+    "startNets": 3,
+    "starts": 3,
+    "startsWithoutRoad": 0
+   },
+   "War_of_the_Mighty": {
+    "road": 642,
+    "startNets": 5,
+    "starts": 8,
+    "startsWithoutRoad": 4
+   },
+   "Titans_Winter": {
+    "road": 413,
+    "startNets": 6,
+    "starts": 6,
+    "startsWithoutRoad": 0
+   },
+   "Tovar_s_Fortress": {
+    "road": 80,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 1
+   },
+   "Dwarven_Tunnels": {
+    "road": 526,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 1
+   },
+   "Rise_of_the_Phoenix": {
+    "road": 165,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 0
+   },
+   "South_of_Hell": {
+    "road": 363,
+    "startNets": 3,
+    "starts": 7,
+    "startsWithoutRoad": 0
+   },
+   "When_Dragons_Clash": {
+    "road": 411,
+    "startNets": 1,
+    "starts": 1,
+    "startsWithoutRoad": 0
+   },
+   "Race_for_the_Town": {
+    "road": 164,
+    "startNets": 5,
+    "starts": 5,
+    "startsWithoutRoad": 0
+   },
+   "Dragon_Pass": {
+    "road": 115,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 0
+   },
+   "Darwin_s_Prize": {
+    "road": 0,
+    "startNets": 1,
+    "starts": 4,
+    "startsWithoutRoad": 4
+   },
+   "Sangraal_s_Thief": {
+    "road": 111,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 0
+   },
+   "Reclamation": {
+    "road": 439,
+    "startNets": 14,
+    "starts": 14,
+    "startsWithoutRoad": 0
+   },
+   "Battle_of_the_Sexes": {
+    "road": 206,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 0
+   },
+   "The_Great_Race": {
+    "road": 163,
+    "startNets": 4,
+    "starts": 4,
+    "startsWithoutRoad": 0
+   },
+   "Rediscovery": {
+    "road": 302,
+    "startNets": 1,
+    "starts": 2,
+    "startsWithoutRoad": 0
+   },
+   "Warlords": {
+    "road": 929,
+    "startNets": 1,
+    "starts": 8,
+    "startsWithoutRoad": 0
+   },
+   "WarlordsA": {
+    "road": 929,
+    "startNets": 1,
+    "starts": 8,
+    "startsWithoutRoad": 0
+   },
+   "The_Five_Rings": {
+    "road": 944,
+    "startNets": 6,
+    "starts": 6,
+    "startsWithoutRoad": 0
+   }
+  }
+ },
+ "R141": {
+  "originals": {
+   "All_for_One": {
+    "easiest": 7245,
+    "level": 4
+   },
+   "And_One_for_All": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Ascension": {
+    "easiest": 8840,
+    "level": 4
+   },
+   "A_Viking_We_Shall_Go": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "A_Warm_and_Familiar_Place": {
+    "easiest": 1500,
+    "level": 1
+   },
+   "Barbarian_Breakout": {
+    "easiest": 16254,
+    "level": 6
+   },
+   "Barbarian_BreakoutA": {
+    "easiest": 16254,
+    "level": 6
+   },
+   "Battle_of_the_Sexes": {
+    "easiest": 16254,
+    "level": 6
+   },
+   "Caught_in_the_Middle": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Chasing_a_Dream": {
+    "easiest": 9930,
+    "level": 3
+   },
+   "Dawn_of_War": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Deluge": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Divided_Loyalties": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Divided_LoyaltiesA": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Dragon_Orb": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Dragon_Pass": {
+    "easiest": 204040,
+    "level": 7
+   },
+   "Dungeon_Keeper": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Dwarven_Gold": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "Dwarven_Tunnels": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Emerald_Isles": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "Emerald_IslesA": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "For_Sale": {
+    "easiest": 2625,
+    "level": 1
+   },
+   "Freedom": {
+    "easiest": 2625,
+    "level": 1
+   },
+   "Free_for_All": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Gelea_s_Champions": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Goblins_in_the_Pantry": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Golems_Aplenty": {
+    "easiest": 8100,
+    "level": 5
+   },
+   "Hold_the_middle": {
+    "easiest": 4056,
+    "level": 3
+   },
+   "Irrational_Hostility": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "Islands_and_Caves": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "Jihad": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "King_of_Pain": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Knight_of_Darkness": {
+    "easiest": 2625,
+    "level": 1
+   },
+   "Loss_of_Innocence": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Marshland_Menace": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Meeting_in_Muzgob": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Merchant_Princes": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Middletown": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "One_Bad_Day_-_Allied": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Overthrow_Thy_Neighbors": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Peaceful_Ending": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Peacemaker": {
+    "easiest": 4446,
+    "level": 3
+   },
+   "Pestilence_Lake": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Pirates": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Realm_of_Chaos": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Realm_of_ChaosA": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Rebellion": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Rediscovery": {
+    "easiest": 16254,
+    "level": 6
+   },
+   "Resource_War": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Rise_of_the_Phoenix": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Rumble_in_the_Bogs": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Rumble_in_the_BogsA": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "Sands_of_Blood": {
+    "easiest": 16254,
+    "level": 6
+   },
+   "Serpents_Treasure": {
+    "easiest": 2625,
+    "level": 1
+   },
+   "Shadow_Valleys": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Step_by_Step": {
+    "easiest": 3657,
+    "level": 2
+   },
+   "Tale_of_two_lands": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "The_Battle_of_Daeyan_s_Ford": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "The_Mandate_of_Heaven": {
+    "easiest": 4446,
+    "level": 3
+   },
+   "Titans_Winter": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Tovar_s_Fortress": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Undead_Unrest": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Vial_of_Life": {
+    "easiest": 5296,
+    "level": 3
+   },
+   "Warmongers": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "When_Dragons_Clash": {
+    "easiest": 6624,
+    "level": 4
+   },
+   "Wings_of_War": {
+    "easiest": 10608,
+    "level": 5
+   },
+   "Xathras_Prize": {
+    "easiest": 3450,
+    "level": 1
+   }
+  },
+  "templates": {
+   "Headquarters": {
+    "low": 8058,
+    "mid": 48950,
+    "level": 5,
+    "maps": 20
+   },
+   "Jebus Cross": {
+    "low": 10400,
+    "mid": 48668,
+    "level": 4,
+    "maps": 20
+   },
+   "Coldshadow's Fantasy": {
+    "low": 21680,
+    "mid": 28480,
+    "level": 5,
+    "maps": 10
+   },
+   "Golems Aplenty": {
+    "low": 3975,
+    "mid": 4290,
+    "level": 1,
+    "maps": 9
+   }
+  }
+ }
+}

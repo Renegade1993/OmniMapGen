@@ -26,14 +26,13 @@ CLEAR.sort((a, b) => Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.ab
  * and walks on) and out of every stack's ring? The game lets a hero take a pickup from the tile beside it whatever guards the pickup's own tile
  * (CGameHandler::moveHero, a blocking visit ignores guards), so a ring over the pickup alone guards nothing. A pickup that had no such way must not get one
  * where it is moved to (S048, 2026-12-21, Classic 72x72 eight players seed 10: a major artifact moved from (31,6) to (32,5), still beside its guard at
- * (31,5), was open from the east and gave one start 20,000). VMAPGEN_DECLIP_WAYS=0 off.
+ * (31,5), was open from the east and gave one start 20,000).
  */
 function openWays(plan, W, H, l, blocked, monsters, taken) {
-	const base = l * W * H, ring = new Uint8Array(W * H), off = process.env.VMAPGEN_DECLIP_WAYS === '0';
+	const base = l * W * H, ring = new Uint8Array(W * H);
 	for (const m of monsters) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = m.x + dx, y = m.y + dy; if (x >= 0 && y >= 0 && x < W && y < H) ring[y * W + x] = 1; }
 	// `self`: the tile the pickup leaves, open ground once it is gone
 	return (c, self) => {
-		if (off) return false;
 		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
 			const x = c % W + dx, y = ((c / W) | 0) + dy, n = y * W + x;
 			if ((!dx && !dy) || x < 0 || y < 0 || x >= W || y >= H || ring[n]) continue;
@@ -117,6 +116,9 @@ function declipMonsters(plan, W, H, l, blocked, blockingCells, footprintCells) {
 				if (!watched.every(g => Math.max(Math.abs(g.x - q.x), Math.abs(g.y - q.y)) <= 1)) continue;
 				if (plan.zone && plan.zone[q.y * W + q.x] !== plan.zone[p.y * W + p.x]) continue;
 				if (cellsOf(q, q.x, q.y).some(c => shadow.has(c))) continue;
+				// and never onto a place it could be taken from with no fight when its own is shut, as the move above asks (S166, S616: Coldshadow 144 seed 1, a relic put back at (2,106) beside its hell
+				// hounds at (1,105), open from below)
+				if (free(q.y * W + q.x) && !free(p.y * W + p.x)) continue;
 				// visited from the same sides, so neither lands where its own way in is shut (a lost wagon, visited from below only, swapped onto a
 				// relic's tile whose lower side was taken sealed a Goblin Tower behind it: K's October 18th seed 1244039256)
 				const vf = o => JSON.stringify(o.template.visitableFrom || ['+++', '+-+', '+++']);

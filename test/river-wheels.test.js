@@ -59,10 +59,10 @@ function run(lines) {
 	return dry;
 }
 
-test('S058, S449, S614: on 60 road layouts the wheels have their river, it begins at the wheel, and none runs beside a road', () => { const d = run(9); assert.ok(d.length <= 1, d.join(', ')); });
+test('S058, S449, S614: on 60 road layouts the wheels have their river, it begins at the wheel, and none runs beside a road', () => { const d = run(9); assert.ok(d.length <= 3, d.join(', ')); });
 
-// thirteen roads: 5 of 120 have no legal way since the wheel's own first tiles count too (2026-12-21; 3 when they did not); generate.js puts another building there
-test('the same with thirteen roads: at most 5 of 120 wheels without a legal way', () => { const d = run(13); assert.ok(d.length <= 5, d.join(', ')); });
+// thirteen roads: 5 of 120 have no legal way since the wheel's own first tiles count too (2026-12-21; 3 when they did not), and 8 since a wheel's river keeps two tiles off a road as every river does (S780, 2026-12-26; 3 with nine roads, 1 before; none of them has a way when the search is let loose either); generate.js puts another building there
+test('the same with thirteen roads: at most 8 of 120 wheels without a legal way', () => { const d = run(13); assert.ok(d.length <= 8, d.join(', ')); });
 
 test('a wheel whose cheapest way runs down the side of a road takes a dearer legal one', () => {
 	// open ground is a lane beside the road (cheap: straight to the edge) and a second lane, longer, three tiles off it; scenery (under) makes the second one dear

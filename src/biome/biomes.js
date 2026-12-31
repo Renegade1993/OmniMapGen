@@ -213,14 +213,13 @@ function rimLobeScale(p) {
 /**
  * S442 (K: Classic modelled on the originals; the lead: the lever's three ends map to the originals' blocked share of land, None 0.53 (10th percentile), Band 0.66 (median), Solid 0.72 (90th)): how much
  * blocking mass a free-layout map carries, from Border solidity. decor multiplies the Scenery slider's reach inside a zone (plan.js rimBlockD), rim multiplies the corpus shares of the rim lobes
- * (rimfill.js). A template map is unchanged. VMAPGEN_MASS_DECOR and VMAPGEN_MASS_RIM set the factors by hand (calibration), VMAPGEN_MASS=0 gives the earlier maps.
+ * (rimfill.js). A template map is unchanged.
  */
 function massOf(p) {
 	if (p && p.zonePlan) return { decor: 1, rim: 1, interior: 0 };
-	if (process.env.VMAPGEN_MASS_DECOR || process.env.VMAPGEN_MASS_RIM || process.env.VMAPGEN_MASS_INT) return { decor: Number(process.env.VMAPGEN_MASS_DECOR) || 1, rim: Number(process.env.VMAPGEN_MASS_RIM) || 1, interior: Number(process.env.VMAPGEN_MASS_INT) || 0 };
 	// Border solidity from 0.5 (Band) to 1 (Solid) grows the interior row from none to 0.95 of the ground six or more tiles from a zone line (rimfill.js), after every object is placed, so no object loses its room
 	const s = p && Number.isFinite(p.borderSolidity) ? p.borderSolidity : 1;
-	const interior = process.env.VMAPGEN_MASS === '0' ? 0 : 0.95 * Math.max(0, Math.min(1, (s - 0.5) / 0.5));
+	const interior = 0.95 * Math.max(0, Math.min(1, (s - 0.5) / 0.5));
 	return { decor: 1, rim: 1, interior };
 }
 /** No border scenery at all: zone lines are terrain changes only. */
@@ -449,9 +448,9 @@ function partitionBiomes(W, H, playerStarts, targetCount, rng, params, water = n
 	// the warp make of it, and the balancing below sizes the zone round that. A start inland had its zone's line at the town's wall on one town in four
 	// (Classic 72x72 eight players, two tiles or fewer from the town's middle; the originals' towns stand a median 9 tiles from the next terrain). The room is
 	// 0.6 of the half width of the area a start is owed, 3 to 8 tiles; between two starts the nearer town has the tile. The town's anchor is the right end of its
-	// mask, so its middle is two tiles left and one up. VMAPGEN_START_ROOM=0 off.
+	// mask, so its middle is two tiles left and one up.
 	const core = new Int16Array(W * H).fill(-1);
-	if (startCells > 0 && process.env.VMAPGEN_START_ROOM !== '0') {
+	if (startCells > 0) {
 		const room = Math.max(3, Math.min(8, Math.round(0.6 * Math.sqrt(startCells) / 2))) + 0.5;
 		for (let c = 0; c < W * H; c++) {
 			if (water && water[c]) continue;
@@ -1525,8 +1524,8 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 	// map was through another player's area"; the lead, 2026-12-21). A way to the middle alone left the large biomes behind the other starts: Classic 72x72
 	// six players seed 4, three of nine neutral biomes opened to other starts only. For a start under half, the widest shut border between the neutral
 	// ground it reaches and the neutral ground it does not is opened as a road, and the next, until it holds; then a border of its own biome. Never a border
-	// of another start's. VMAPGEN_START_HALF=0 off
-	if (ctx.zone && process.env.VMAPGEN_START_HALF !== '0') {
+	// of another start's.
+	if (ctx.zone) {
 		const ground = new Map(others.map(i => [i, 0]));
 		for (let c = 0; c < W * H; c++) if (ground.has(ctx.zone[c]) && !(ctx.water && ctx.water[c])) ground.set(ctx.zone[c], ground.get(ctx.zone[c]) + 1);
 		const all = [...ground.values()].reduce((a, b) => a + b, 0);

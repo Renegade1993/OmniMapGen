@@ -1,4 +1,5 @@
 'use strict';
+const { writesCreatures } = require('./lendguard');
 const { claimed } = require('./goldfront');
 /**
  * guardhigh.js - a guard on every high-class pile a hero can take without a fight (K, 2026-10-04, on much loot out in the
@@ -137,8 +138,8 @@ function guardHigh(plan, W, H, l, blocked, d) {
 		// closing, which move it into a guard's ring
 		// (the flyer pass runs last, after the starts' floor and the evened takes: a guard that takes more than its own nine tiles and two of a start's ground walked
 		// with no fight shuts the start in again with nothing to free it. Classic 72x72 eight players seed 4: the guard of an artifact beside the town left a start
-		// 59 tiles of its 289 and 12,600 of the 36,500 it had been given. S048, 2026-12-21. VMAPGEN_FLYER_CALM=0 off)
-		const calm = d.calm && process.env.VMAPGEN_FLYER_CALM !== '0' ? d.calm() : null;
+		// 59 tiles of its 289 and 12,600 of the 36,500 it had been given. S048, 2026-12-21)
+		const calm = d.calm ? d.calm() : null;
 		const spaced = cands.filter(k => !near(k % W, (k / W) | 0, 2));
 		let c = calm ? spaced.find(k => calm(null, k % W, (k / W) | 0) <= 11) : spaced[0];
 		// no tile for a guard: the piece trades places, in the last pass only where a hero or a flyer stands beside it outside every ring (a free side in a ring is a fight; those are most of what is counted here)
@@ -156,7 +157,7 @@ function guardHigh(plan, W, H, l, blocked, d) {
 		{
 			let best = null, bd = Infinity;
 			for (const m of plan.objects) {
-				if ((m.l || 0) !== l || !m.guardCreature || !/^randomMonsterLevel/.test(m.type)) continue; if (m.doorway || (plan.zone && plan.zone[m.y * W + m.x] !== plan.zone[c])) continue;   // only a guard of the zone the new one stands in lends its creature, and not a doorway guard (as pileseal.js)
+				if ((m.l || 0) !== l || !m.guardCreature || !/^randomMonsterLevel/.test(m.type)) continue; if (m.doorway || !writesCreatures(plan, m.y * W + m.x) || (plan.zone && plan.zone[m.y * W + m.x] !== plan.zone[c])) continue;   // only a guard of the zone the new one stands in lends its creature, and not a doorway guard (as pileseal.js)
 				const d = Math.max(Math.abs(m.x - (x)), Math.abs(m.y - (y)));
 				if (d < bd) { bd = d; best = m; }
 			}

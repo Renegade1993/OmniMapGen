@@ -26,7 +26,9 @@ function stepLongRuns(roads, W, H, { ok, keep = null, limit = LIMIT } = {}) {
 		const { x, y, dx, dy, n } = run, at = (i, s) => [x + dx * i + dy * s, y + dy * i + dx * s];
 		let best = null;
 		// the moved part runs from i to i + m - 1; its two end tiles stay as corners. The longest run left is the least, then the longer moved part, then the side by the place (no draw is taken)
-		for (let m = 10; m >= 6; m--) for (let i = 2; i + m <= n - 2; i++) for (const s of ((x + y) & 1 ? [1, -1] : [-1, 1])) {
+		// 6 to 10 tiles; where none of those has ground (a gate and a side road on a run past a town left 19 tiles straight), 4 or 5 will do
+		const sizes = [10, 9, 8, 7, 6, 5, 4];
+		for (const m of sizes) for (let i = 2; i + m <= n - 2 && !(best && m < 6 && best.m >= 6); i++) for (const s of ((x + y) & 1 ? [1, -1] : [-1, 1])) {
 			const worst = Math.max(i + 1, n - i - m + 1, m);
 			if (best && (worst > best.worst || (worst === best.worst && m <= best.m))) continue;
 			let fits = true;

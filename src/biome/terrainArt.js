@@ -118,6 +118,16 @@ function allowed(art, terrain) {
 	return c >= MIN_ON || c / art.n >= MIN_SHARE ? c : 0;
 }
 
+/**
+ * suits(type, subtype, short): whether the type has a picture of the base game for that ground, so that it may take another building's place there (R130, S850: a corpse on dirt, a tree of knowledge on snow). A type the tables do not know suits any.
+ * The corpse has one picture, for sand and rough ground (Objects.txt; 271 of 305 on 150 originals lie there or underground).
+ */
+const ONE_PICTURE = { corpse: ['sand', 'rough', 'subterra'] };
+function suits(type, subtype, short) {
+	const terrain = CORE[short]; if (!terrain) return true; if (ONE_PICTURE[type]) return ONE_PICTURE[type].includes(terrain);
+	const arts = byType.get(`${type}|${subtype || 'object'}`) || byType.get(`${type}|${type}`); return !arts || arts.reduce((a, x) => a + x.n, 0) < MIN_SEEN || arts.some(a => !/[/]/.test(a.anim) && allowed(a, terrain));
+}
+
 /** True when real maps never stood this art on that ground although it had the chance (the metrics' test). */
 function violates(type, subtype, animation, short) {
 	const terrain = CORE[short];
@@ -267,10 +277,71 @@ function kinSwap(objects, groundAt, mineArt, freeTile = null, painted = null) {
 	return n;
 }
 
+/**
+ * The last word on pictures, after every pass that moves or lays something (S671, rulecheck R130): an object on a mod's ground takes that mod's own picture for it where there is one (a deadland wagon, a
+ * highlands faerie ring: the corpus knows nothing of those grounds, so only the game's pictures were ever tried), and a pickup a later pass moved onto another of the game's grounds takes one made for it
+ * (a snow campfire on sand). The blocked and visited cells stay the same, and the new picture covers nothing the old one left free. objects: the level's; groundAt(o) -> the two-letter ground under its way
+ * in; own(o, g) -> the mods' templates of o's kind made for that ground, or []. Returns how many changed.
+ */
+function groundArt(objects, groundAt, own, rng) {
+	const solid = m => { const out = []; for (let r = 0; r < m.length; r++) { const line = String(m[r]); for (let c = 0; c < line.length; c++) if ('BHAT'.includes(line[c])) out.push(`${line.length - 1 - c},${m.length - 1 - r},${line[c]}`); } return out.sort().join(';'); };
+	const cellsOf = (m, x, y) => { const out = []; for (let r = 0; r < m.length; r++) { const line = String(m[r]); for (let c = 0; c < line.length; c++) if (line[c] !== ' ' && line[c] !== '0') out.push(`${x - (line.length - 1 - c)},${y - (m.length - 1 - r)}`); } return out; };
+	const used = q => q.template.mask.some(r => /[AT]/.test(String(r))), usedAt = new Map();
+	for (const q of objects) if (q && q.template && q.template.mask && used(q)) for (const k of cellsOf(q.template.mask, q.x, q.y)) { if (!usedAt.has(k)) usedAt.set(k, []); usedAt.get(k).push(q); }
+	const name = a => String(a || '').toLowerCase().replace(/\.def$/, '');
+	// every side it is entered from stays one (the middle cell of visitableFrom is the thing's own tile and says nothing)
+	const { allowedDirs } = require('./content'), keeps = (was, will) => { const now = new Set(allowedDirs(will).map(String)); return allowedDirs(was).every(d => (!d[0] && !d[1]) || now.has(String(d))); };
+	let n = 0;
+	for (const o of objects) {
+		if (!o || !o.template || !o.template.mask || !o.template.animation || !used(o) || /^(mine|abandonedMine|town|randomTown|monster|randomMonster|hero|randomHero|prison|boat)/.test(o.type)) continue;
+		const g = groundAt(o);
+		if (!g) continue;
+		let cand = null;
+		const mods = own(o, g);
+		if (mods.length) {
+			if (mods.some(t => name(t.animation) === name(o.template.animation))) continue;
+			const fit = mods.filter(t => t.mask && solid(t.mask) === solid(o.template.mask) && keeps(o.template, t));
+			if (fit.length) cand = fit[(rng() * fit.length) | 0];
+		} else if (CORE[g] && /^(resource|randomResource|treasureChest|campfire)$/.test(o.type)) {
+			const r = artFor(o.type, o.subtype, o.template, g, rng, true);
+			if (r && r !== o.template && solid(r.mask) === solid(o.template.mask)) cand = r;
+		}
+		if (!cand || !cand.animation || name(cand.animation) === name(o.template.animation)) continue;
+		const mine = new Set(cellsOf(o.template.mask, o.x, o.y));
+		if (cellsOf(cand.mask, o.x, o.y).some(k => !mine.has(k) && (usedAt.get(k) || []).some(q => q !== o))) continue;
+		// S249, as in kinSwap: other pixels with the same cells can draw over a neighbor; a building keeps its picture when the new one covers 512 px or more of another's and more than the old did
+		const C = require('./content');
+		if (C.isBuilding(o.template) && objects.some(q => { if (!q || q === o || !q.template || !q.template.mask || Math.abs(q.x - o.x) > 8 || Math.abs(q.y - o.y) > 8 || !C.isBuilding(q.template)) return false; const px = C.artOverlapPx(cand, o.x, o.y, q.template, q.x, q.y); return px >= 512 && px > C.artOverlapPx(o.template, o.x, o.y, q.template, q.x, q.y); })) continue;
+		o.template ={ ...o.template, animation: cand.animation, mask: cand.mask, ...(cand.visitableFrom ? { visitableFrom: cand.visitableFrom } : {}) };
+		n++;
+	}
+	return n;
+}
+
 /** The arts of one type and subtype, the one real maps stand most often first: [{ anim, mask, visitableFrom, n, terrains }] or null (special.js). */
 function artsOf(type, subtype) {
 	const a = byType.get(`${type}|${subtype || 'object'}`);
 	return a ? [...a].sort((x, y) => y.n - x.n) : null;
 }
 
-module.exports = { artFor, violates, CORE, artNeutral, essential, setKin, kinOf, kinSwap, artsOf };
+/**
+ * Every building, mine and pickup of a finished map in the picture of the ground it stands on (rules R68, R130; Kaylan: "incorrect resource generation in my biome ... needs a systemic fix", "still seeing the frozen well in a highlands biome"):
+ * a planned map lays its patches and moves its loot after the pictures were drawn (S779, 2026-12-27: 60 on 16 maps). The first art of the type's own ground whose blocked and visited tiles are the same goes on; one with others where
+ * reshape(object, art) says it fits and makes the room. Core grounds only; a mod's art only where the map carries that mod already.
+ * wearGround({ objects, groundAt(o), mineArt(subtype, ground), rng, reshape, enters(o, art): whether a hero can still come to it in that picture }) -> { put, left: [object] }
+ */
+function wearGround({ objects, groundAt, mineArt, rng, reshape = () => false, enters = () => true }) {
+	const solid = m => { const out = []; m.forEach((l, r) => [...String(l)].forEach((ch, c, a) => { if ('BHAT'.includes(ch)) out.push(`${a.length - 1 - c},${m.length - 1 - r},${ch}`); })); return out.sort().join(';'); }, low = a => String(a || '').toLowerCase().replace(/\.def$/, '');
+	const mods = new Set(objects.map(o => /^([^/]+)[/]/.exec(low(o.template && o.template.animation))).filter(Boolean).map(q => q[1])), have = a => { const q = /^([^/]+)[/]/.exec(low(a)); return !q || mods.has(q[1]); }; let put = 0; const left = [];
+	for (const o of objects) {
+		if (!o.template || !o.template.animation || !o.template.mask) continue; const g = groundAt(o), on = CORE[g]; if (!on) continue; const now = low(o.template.animation); let can = [];
+		if (o.type === 'mine') { if (require('./economy').mineFitsGround(o.subtype, g, o.template.animation)) continue; const t = mineArt(o.subtype, g); if (!t || low(t.animation) === now) continue; can = [t]; }
+		else { const arts = byType.get(`${o.type}|${o.subtype || 'object'}`) || byType.get(`${o.type}|${o.type}`), own = arts && arts.find(a => low(a.anim) === now); if (!own || allowed(own, on)) continue; const l = arts.map(a => ({ a, w: allowed(a, on) })).filter(v => v.w && have(v.a.anim)); if (!l.length) { if (Object.keys(own.terrains).length < 3) left.push(o); continue; }
+			can = l.map(v => [v.w * (0.5 + rng()), v.a]).sort((a, b) => b[0] - a[0]).map(v => ({ animation: v[1].anim, mask: v[1].mask, visitableFrom: v[1].visitableFrom })); }
+		const was = solid(o.template.mask), dirs = JSON.stringify(o.template.visitableFrom || null), /* a picture with the same feet may be entered from fewer sides: an idol on the lowest row, open from above alone, got the one entered from below (seed 649725907, 2026-12-28) */ open = can.filter(a => enters(o, a)), t = open.find(a => solid(a.mask) === was) || open.find(a => reshape(o, a)); if (!t) { left.push(o); continue; }
+		o.template = { ...o.template, animation: t.animation, mask: t.mask, ...(t.visitableFrom && JSON.stringify(t.visitableFrom) !== dirs ? { visitableFrom: t.visitableFrom } : {}) }; put++;
+	}
+	return { put, left };
+}
+
+module.exports = { artFor, violates, CORE, artNeutral, essential, setKin, kinOf, kinSwap, groundArt, artsOf, wearGround, suits };

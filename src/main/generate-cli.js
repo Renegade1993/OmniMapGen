@@ -11,9 +11,10 @@ const KNOWN = new Set(['w', 'h', 'players', 'out', 'seed', 'threads', 'perode',
 	'density', 'difficulty', 'underground', 'fixedfactions', 'name', 'road',
 	'nocache', 'declaremods', 'rivers', 'rivershare', 'teams',
 	'template', 'accommodate', 'listtemplates', 'humans', 'render', 'observer',
-	'aionly', 'preset', 'listknobs', 'vcmiroot', 'vcmiuserdir', 'guardtheme',
+	'aionly', 'noart', 'preset', 'listknobs', 'vcmiroot', 'vcmiuserdir', 'guardtheme',
 	'guardthemeshare', 'theme', 'dwellingthemeshare', 'bankthemeshare', 'strict', 'factions',
-	'humancolors', 'heroes', 'layout', 'listbands', 'colors', 'feel', 'settingsversion']);
+	'humancolors', 'heroes', 'layout', 'listbands', 'colors', 'feel', 'settingsversion', 'noplan']);
+let planTried = false;   // a planned map was begun: if it fails, it is made again with --noplan
 // --layout: the layout only (S035, DMB Dev's preview of the map the settings would make): plan the zones, links, starts and portal pairs, write
 // one JSON line to stdout, make no map. The other options are the lobby's own (--w --h --players --template --underground --seed, the levers).
 if (process.argv.includes('--layout')) {
@@ -84,6 +85,13 @@ if (opt.template && require('../rmg/template').isOpenLayoutName(opt.template)) d
 if (opt.vcmiroot) process.env.VCMI_ROOT = opt.vcmiroot;
 if (opt.vcmiuserdir) process.env.VCMI_USER_DIR = opt.vcmiuserdir;
 
+// Without the game's pictures every tile of a piece counts as full: woods come out as strewn plants and single small mountains. The maps of a blind test were made so and nobody was told (S752, 2026-12-25). A run of our own stops
+// here; a player's game never fails to make a map because of it (the lead): the lobby names its user folder on the command line, and then the map is made and the line handed back. --noart 1 goes on in a run of our own.
+const noArt = opt.listknobs || opt.listtemplates || opt.listbands || require('../biome/pictures').artThere() ? null
+	: 'the game\'s pictures were not found (H3sprite.lod in the Data folder of VCMI_USER_DIR, VCMI_ROOT or VMAPGEN_SPRITE_ROOT): woods come out as strewn plants and single small mountains';
+if (noArt && !opt.vcmiuserdir && !(Number(opt.noart) > 0)) { console.error(`Error: ${noArt}. --noart 1 makes the map all the same`); process.exit(3); }
+if (noArt) console.error(`Warning: ${noArt}`);
+
 // Generator levers: a named preset first (default 'nostalgia', which is the
 // calibrated defaults and moves nothing), then --bio.<key> <float> on top,
 // e.g. --bio.interconnectivity 0.8 --bio.borderSolidity 0.35.
@@ -137,6 +145,8 @@ const classicBandsFor = (W, H, levels, players, named) => require('../biome/clas
 	Object.fromEntries(require('../biome/knobs').KNOBS.filter(k => !k.cli && k.min !== undefined && k.max !== undefined).map(k => [k.key, { min: k.min, max: k.max }])), players, named);
 // the levers the player set, as numbers: the lean works its zone count from them (S358)
 const namedLevers = () => Object.fromEntries(Object.entries(opt).filter(([k, v]) => k.startsWith('bio.') && Number.isFinite(parseFloat(v))).map(([k, v]) => [k.slice(4), parseFloat(v)]));
+// the levers whose value differs from the base: a step that follows a template's own numbers stands back where the player has set the thing himself (S358)
+const leversSet = (() => { const base = leverBase(); return Object.entries(opt).filter(([k]) => k.startsWith('bio.')).map(([k, v]) => [k.slice(4), parseFloat(v)]).filter(([k, v]) => Number.isFinite(v) && (base[k] === undefined || Math.abs(base[k] - v) > 1e-9)).map(([k]) => k); })();
 let settingsLine = (() => {
 	const base = leverBase();
 	const changed = Object.entries(opt).filter(([k]) => k.startsWith('bio.')).map(([k, v]) => [k.slice(4), parseFloat(v)])
@@ -278,6 +288,7 @@ async function main() {
 		return !tplMod.checkConstraints(tpl.raw, tplMod.resolveZones(tpl.raw), req, new Set()).violations.length;
 	}, roll);
 	const template = picked && tplMod.isOpenLayoutName(picked) ? undefined : picked;
+	let buildFeel, ownPosts = false;   // buildFeel: how near stock Nostalgia the map's economy is; ownPosts: nobody set the special buildings (S052, src/biome/classicBuildings.js)
 	let specialLean, layoutFeel = 0, artFeel;   // artFeel: how near stock Nostalgia the map's scenery is (S480, src/biome/artpass.js)
 	// Classic follows the map's size (S320): every lever the player did not name takes the value of the band this map is in
 	if (!template) {
@@ -297,6 +308,7 @@ async function main() {
 			// Special buildings on Template (S365): the lean draws the count, 1x on an old-school map down to none on a Nostalgia one (resolved with the mode below)
 			specialLean = feelMod.specialLean(d);
 			artFeel = d.group.dressing !== undefined ? d.group.dressing : d.f;
+			buildFeel = d.group.economy !== undefined ? d.group.economy : d.f;
 			const line = `feel ${d.f.toFixed(2)} (${Object.entries(d.group).filter(([g]) => feelMod.feelTable().groups[g] && Object.keys(feelMod.feelTable().groups[g]).length).map(([g, v]) => `${g} ${v.toFixed(2)}`).join(', ')})`;
 			biomes.pilesApart = require('../biome/lean').pilesApart(opt.seed, d.group.economy !== undefined ? d.group.economy : d.f);   // S727, rule 5
 			if (opt['bio.keymasterPockets'] === undefined && d.pockets) { biomes.keymasterPockets = d.pockets; roll.rolled.push(`keymaster pockets ${d.pockets}`); }
@@ -325,6 +337,7 @@ async function main() {
 		const res = sp.resolveMode({ mode, amount, template: !!template, lean: specialLean, seed: Number(opt.seed) || 1 });
 		biomes.specialDensity = res.amount;
 		biomes.specialForce = res.force ? 1 : 0;
+		ownPosts = res.mode === 0 && amount === undefined && !template;
 		if (res.mode === 0 && amount === undefined && !template && specialLean !== undefined) settingsLine += `; specialDensity ${res.amount}`;
 		else if (res.mode !== 0 || amount !== undefined) settingsLine += `; special buildings ${sp.MODE_NAMES[res.mode]}, amount ${res.amount}`;
 	}
@@ -348,8 +361,7 @@ async function main() {
 			+ mapColors.join(', '));
 	// S042 (K, 2026-11-05: "are we so sure that notalgia and other classic templates always start in corners"): Classic's starts stand where the original
 	// scenarios' and stock Nostalgia's do, a different set of spots on every seed
-	// VMAPGEN_CLASSIC_STARTS=0: the corner list, for a proof and for test cases chosen on it
-	if (!template && !observerColor && process.env.VMAPGEN_CLASSIC_STARTS !== '0' && !require('../rmg/classicStarts').seaInside(biomes, W, H)) {
+	if (!template && !observerColor && !require('../rmg/classicStarts').seaInside(biomes, W, H)) {
 		const drawn = require('../rmg/classicStarts').classicStarts(W, H, mapColors.length, opt.seed || '1');
 		corners = drawn.spots;
 		console.log(`start spots: ${drawn.spots.map(([x, y]) => `(${x},${y})`).join(' ')}; nearest two ${Number.isFinite(drawn.nearest) ? drawn.nearest.toFixed(0) + ' tiles' : 'none'}, `
@@ -365,21 +377,48 @@ async function main() {
 	// S676 (K, 2026-12-03: "All six, with these names."): Classic's layout type, drawn from the seed among those the settings allow and that are built (classicTypes.js BUILT). None is built for players now (S752).
 	if (!template) {
 		const shapes = require('../biome/water').WATER_SHAPES, sh = shapes[Math.max(0, Math.min(shapes.length - 1, Math.round(Number(biomes.waterShape)) || 0))];
-		const kind = require('../rmg/classicTypes').drawType({
+		// S907: Open Country is a map planned from the originals. Where a map cannot be planned (two levels, water, an observer, under 72, nine players), or its plan has failed (--noplan), Classic has no type, as in 0.3.41
+		const types = require('../rmg/classicTypes'), canPlan = !opt.noplan && !underground && !observerColor && !(Number(biomes.waterCoverage) > 0) && mapColors.length >= 2 && mapColors.length <= 8 && Math.min(W, H) >= 72;
+		const kind = types.drawType({
 			W, H, levels: underground ? 2 : 1, players: mapColors.length, water: biomes.waterCoverage, shape: sh && sh.id,
 			cave: biomes.subterraneanOpen !== undefined ? biomes.subterraneanOpen : leverBase().subterraneanOpen, teams: teamGroups ? teamGroups.length : 0,
-		}, opt.seed || '1');
+		}, opt.seed || '1', canPlan ? types.BUILT : []);
 		if (kind.type) console.log(`classic type: ${kind.type}; the settings allow ${kind.allowed.join(', ') || 'none of the six'}${kind.fallback ? '; none of those is built' : ''}`);
-		// step 4: its treasure zones are drawn among all, unless the player set Rich zones (plan.js richKeys). VMAPGEN_OPEN_RICH=0 takes the farthest from the starts
-		if (kind.type === 'Open Country' && namedLevers().richPlacement === undefined && process.env.VMAPGEN_OPEN_RICH !== '0') biomes.openRich = true;
+		// step 4: its treasure zones are drawn among all, unless the player set Rich zones (plan.js richKeys)
+		if (kind.type === 'Open Country' && namedLevers().richPlacement === undefined) biomes.openRich = true;
+		// the monster sliders the player set: the step that brings the stacks to the original's (stacksown.js) adds them on top (S358, S881)
+		biomes.ownSliders = Object.fromEntries(['monsterStrength', 'stackScale', 'guardDensity', 'guardShare', 'guardTreasure'].filter(k => namedLevers()[k] !== undefined).map(k => [k, namedLevers()[k]]));
 		// step 5: how much of the land its leading terrain takes, from the originals' own shares or, by the map's layout feel, from Nostalgia's (src/biome/leadground.js).
-		// VMAPGEN_OPEN_GROUND=0 leaves each area its own
-		if (kind.type === 'Open Country' && process.env.VMAPGEN_OPEN_GROUND !== '0') { const lg = require('../biome/leadground'); // every map of the type, whatever its feel (the lead, 2026-12-24: a map of this name that kept its lands would bring K's "I don't see much of a difference" back)
+		// S752: the plan of the map before anything else (biome/mapplan.js): one level, dry, no observer; its starts, its roads, its towns. A player's own levers stand
+		const planned = kind.type === 'Open Country' && !underground && !observerColor && !(Number(biomes.waterCoverage) > 0) && mapColors.length >= 2 && mapColors.length <= 8 && Math.min(W, H) >= 72;   // seven and eight players too (S752P): their countries come out as even as with six, 530 to 610 tiles each on 72x72, the castles 13 to 19 tiles apart (plan78.js)
+		if (planned) {
+			planTried = true;
+			if (process.env.VMAPGEN_PLAN_FAIL) throw new Error('a plan made to fail (VMAPGEN_PLAN_FAIL)');   // the fallback's own test
+			// the keymaster pockets the feel rolled (one map in five, S344) need a plan with side lands between two countries: until the plan was told of them not one of 89 maps had a tent
+			const own = namedLevers(), rolled = own.keymasterPockets === undefined ? Math.round(Number(biomes.keymasterPockets)) || 0 : 0;
+			const plan = biomes.mapPlan = require('../biome/mapplan').drawPlan({ W, H, players: mapColors.length, seed: opt.seed || '1', levers: { ...(rolled ? { ...own, keymasterPockets: rolled, rolledPockets: true } : own), ...(biomes.waterContentMode === 0 ? { noLakes: true } : {}) } }); corners = plan.starts;
+			// the originals' own number of trading posts, universities and the like (biome/special.js): a planned map is one of theirs whatever its feel. The player's slider stands
+			if (opt['bio.specialDensity'] === undefined && !(parseFloat(opt['bio.specialMode']) > 0)) biomes.specialDensity = 1;
+			// the plan's own roads (none, each castle's own, a net), but whoever moves a slider about roads wants the net
+			const roads = ['roadNetwork', 'roadType', 'openPathRoad', 'openPathNoRoad', 'roadDirt', 'roadGravel', 'roadCobblestone'].some(k => own[k] !== undefined); if (roads) { plan.roads = 'net'; plan.roadGoal = undefined; } /* Off too: it is the plan of On with none of its roads drawn (K, 2026-11-05) */ else if (plan.roads !== 'net') { plan.roadsOff = own.roadNetwork !== undefined; biomes.roadNetwork = 0; } else if (own.roadType === undefined) biomes.roadType = plan.seat.roadType;
+			if (plan.roads === 'net' && !roads) { plan.roadShare = 1; plan.rings = plan.seat.rings; }   // its rings are opened to what the originals have (roadswing.js openRings); a player who moved a slider about roads keeps the whole net
+			if (roads) { const r = Number(biomes.openPathRoad === undefined ? 0.26 : biomes.openPathRoad), n = Number(biomes.openPathNoRoad === undefined ? 0.55 : biomes.openPathNoRoad); plan.roadShare = r + n > 0 ? r / (r + n) : 0; }
+			// the amounts of the originals (mapplan.js amountsOf); a slider the player moved stands, as a share of its default where the plan deals the thing
+			if (own.artifactDensity === undefined) biomes.artifactDensity = Math.max(0.0005, (plan.amounts.artifacts - 1.2) / 1000);
+			// stacks: 17 to 19 to 1,000 tiles at 144x144, the originals 5 to 15 (72x72: 9 to 12 against 11 to 17)
+			if (own.guardDensity === undefined) biomes.guardDensity = (Number(biomes.guardDensity) || 1) * (Math.min(W, H) >= 140 ? 0.65 : Math.min(W, H) >= 100 ? 0.85 : 1) * Math.max(0.35, Math.min(1.7, (plan.amounts.stacks || 12.2) / 12.2));   // and as many as the map's own original has: theirs 7 to 17, ours 9.5 to 15.8 whatever it drew (thingsown.js)
+			plan.by = { ...(own.mineDensity === undefined ? {} : { mines: Number(own.mineDensity) }), ...(own.dwellingDensity === undefined ? {} : { dwellings: Number(own.dwellingDensity) }) };
+			if (own.riverAmount === undefined) biomes.riverAmount = plan.seat.rivers;   // 8 of the 28 originals have none
+			if (own.pickupDensity === undefined) biomes.pickupDensity = plan.amounts.chests / 13; if (own.resourceDensity === undefined) biomes.resourceDensity = plan.amounts.piles / 16;   // read on 15 maps: so many chests and piles to 1,000 tiles for each 1 of the slider
+			if (own.decorDensity === undefined) biomes.decorDensity = plan.bare ? 0.35 : 0.62;   // dead trees on lava stood as a mesh over the land, and the ranges drowned in it
+			console.log(`the map's plan (${plan.family}): ${plan.say}; roads: ${plan.roads}; starts ${plan.starts.map(s => s.join(',')).join(' ')}`);
+		}
+		if (!planned && kind.type === 'Open Country') { const lg = require('../biome/leadground'); // every map of the type, whatever its feel (the lead, 2026-12-24: a map of this name that kept its lands would bring K's "I don't see much of a difference" back)
 			biomes.openGround = lg.drawGround(opt.seed || '1', 0);
 			// one field (biome/openfield.js, S728), one ground for the whole map and no walls between lands, unless the player set Border solidity
 			if (biomes.openGround.grounds) { biomes.openGround.field = true; biomes.openGround.want = 1; if (namedLevers().borderSolidity === undefined) biomes.borderSolidity = 0; } }
-		// step 3: Open Country's neutral towns are drawn for the map from the originals' own counts (src/rmg/classicTowns.js). VMAPGEN_CLASSIC_TOWNS=0 is the count by land
-		if (kind.type === 'Open Country' && process.env.VMAPGEN_CLASSIC_TOWNS !== '0') {
+		// step 3: Open Country's neutral towns are drawn for the map from the originals' own counts (src/rmg/classicTowns.js)
+		if (kind.type === 'Open Country') {
 			const base = Number(leverBase().townRatio) || 0.1, asked = biomes.townRatio === undefined ? base : Number(biomes.townRatio);
 			biomes.openTowns = require('../rmg/classicTowns').drawTowns({
 				seed: opt.seed || '1', players: mapColors.length, levels: underground ? 2 : 1, scale: asked / base,
@@ -418,7 +457,8 @@ async function main() {
 		// beside the map in its .zones.json (generate.js), so a map from K's game can be made again with the same options
 		cliOptions: { ...opt, w: String(W), h: String(H) },   // the size as made (a Random size is the one it rolled)
 		settingsLine,
-		artFeel,
+		leversSet,
+		artFeel, buildFeel, ownPosts,
 		rolled: roll.rolled.slice(),
 		seed: parseInt(opt.seed || '1', 10),
 		threads: parseInt(opt.threads || '0', 10) || undefined,
@@ -471,7 +511,7 @@ async function main() {
 		dwellingThemeShare,
 		bankThemeShare,
 	});
-	console.log('generated:', JSON.stringify(res));
+	console.log('generated:', JSON.stringify(noArt ? { ...res, warning: noArt } : res));
 	if (opt.render) {
 		const { renderVmap } = require('../preview/render');
 		require('fs').writeFileSync(opt.render, renderVmap(res.outFile));
@@ -480,4 +520,12 @@ async function main() {
 	process.exit(0); // workers may linger on stdio flush; CLI is done
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => {
+	console.error(e);
+	if (!planTried) process.exit(1);
+	// S907: a planned map that cannot be made still gives a map: the same settings once more from the next original of the pool (bodies.js, VMAPGEN_PLAN_NEXT), and if that fails too, without the plan
+	const next = !process.env.VMAPGEN_PLAN_NEXT;
+	console.log(next ? 'the planned map could not be made; it is planned once more from the next original' : 'the planned map could not be made; Classic without a plan is made instead');
+	const again = require('child_process').spawnSync(process.execPath, [__filename, ...process.argv.slice(2), ...(next ? [] : ['--noplan', '1'])], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VMAPGEN_PLAN_NEXT: next ? '1' : '' } });
+	process.exit(again.status === null ? 1 : again.status);
+});

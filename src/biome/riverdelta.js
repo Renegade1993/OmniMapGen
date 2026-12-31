@@ -22,9 +22,9 @@ const deltaName = (stem, t) => `${stem}${TURNED[stem] ? TURNED[stem][t] : t + 1}
 
 /**
  * The places for a delta on a level, none touching another. water(c), ground(c): dry open ground a delta may be drawn on; kind(c): the river's delta stem there, or null (a ground whose river has none gets no place);
- * has(name): the picture exists; rng picks among places that overlap. Returns [{ entry, from, x, y, art, shut }]: the river's last tile, the tile it comes from, the object's anchor, its picture, the tiles no river may take.
+ * has(name): the picture exists; rng picks among places that overlap, all: true gives every place, overlapping or not (lakeriver.js picks one itself). Returns [{ entry, from, x, y, art, shut }]: the river's last tile, the tile it comes from, the object's anchor, its picture, the tiles no river may take.
  */
-function findMouths(W, H, { water, ground, kind, has = () => true, rng }) {
+function findMouths(W, H, { water, ground, kind, has = () => true, rng, all = false }) {
 	const found = [];
 	for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
 		if (water(y * W + x) || !ground(y * W + x)) continue;
@@ -45,8 +45,9 @@ function findMouths(W, H, { water, ground, kind, has = () => true, rng }) {
 		}
 	}
 	for (let i = found.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [found[i], found[j]] = [found[j], found[i]]; }
+	if (all) return found.map(({ all: _, ...m }) => m);
 	const taken = new Set(), out = [];
-	for (const { all, ...m } of found) { if (all.some(c => taken.has(c))) continue; for (const c of all) taken.add(c); out.push(m); }
+	for (const { all: own, ...m } of found) { if (own.some(c => taken.has(c))) continue; for (const c of own) taken.add(c); out.push(m); }
 	return out;
 }
 

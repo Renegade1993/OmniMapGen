@@ -59,7 +59,7 @@ const ROAD_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 test('72x72 free layout, seeds 1 to 8: roads reach the town gates and are one tile wide; prisons clear of buildings', { timeout: 900000 }, t => {
 	let towns = 0, onGate = 0, blocks = 0, prisonsAll = 0, near = 0;
 	for (const seed of ROAD_SEEDS) {
-		const { objects, levels } = generate(`free_${seed}`, ['--w', '72', '--h', '72', '--players', '4',
+		const { objects, levels } = generate(`free_${seed}`, ['--bio.roadNetwork', '1', '--w', '72', '--h', '72', '--players', '4',
 			'--seed', String(seed), '--factions', 'random,random,random,random']);
 		const lv = levels[0], H = lv.rows.length, W = lv.rows[0].length;
 		// every town whose gate has road within one tile has it on the gate tile itself
@@ -98,7 +98,7 @@ test('tools/map_metrics.js measures a generated map the way the log says', { tim
 	const { analyse, lookups, loadIndex, FIELDS } = require('../tools/map_metrics');
 	const out = path.join(testTmp(), 'vmapgen_k0930_metrics.vmap');
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out,
-		'--declaremods', '0', '--w', '72', '--h', '72', '--players', '4', '--seed', '5',
+		'--bio.roadNetwork', '1', '--declaremods', '0', '--w', '72', '--h', '72', '--players', '4', '--seed', '5',
 		'--factions', 'random,random,random,random'],
 	{ encoding: 'utf8', timeout: 200000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
@@ -129,7 +129,7 @@ test('tools/map_metrics.js measures a generated map the way the log says', { tim
 	for (const s of ['6', '7', '8']) {
 		const o2 = path.join(testTmp(), `vmapgen_k0930_metrics_${s}.vmap`);
 		const r2 = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', o2,
-			'--declaremods', '0', '--w', '72', '--h', '72', '--players', '4', '--seed', s,
+			'--bio.roadNetwork', '1', '--declaremods', '0', '--w', '72', '--h', '72', '--players', '4', '--seed', s,
 			'--factions', 'random,random,random,random'],
 		{ encoding: 'utf8', timeout: 200000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 		assert.strictEqual(r2.status, 0, r2.stderr.slice(-600));

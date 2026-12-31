@@ -14,9 +14,10 @@
  * Patches by growth: from a seed tile the nearest tile by a cost of its own (a rough noise) joins until the patch has its size, so that its rim is ragged and no two are alike.
  * W, H; land(c): dry open or blocked ground; rng; lead, woven: { ground, share, sizes: [least, most] } or null, fields: { ground, share, count } or null, as ground codes;
  * towns: the gates of all towns of the surface; townLand: the tiles a land with a start on it has at least (0: not asked), and a start lies wholly in a patch of grass or wholly out of it;
+ * fits(c, ground): whether what stands at the tile has a picture for that ground (a tree of knowledge has none for snow: its place stays the leading ground's; R130);
  * starts: tiles of the starting towns; heart: the tile of the neutral town the fields lie round, or -1; far(c): whether a field may lie there. Returns { ground: Array per tile (null off the land), stats }.
  */
-function weaveGrounds({ W, H, land, rng, lead, woven = null, fields = null, starts = [], heart = -1, far = () => true, towns = [], townLand = 0 }) {
+function weaveGrounds({ W, H, land, rng, lead, woven = null, fields = null, starts = [], heart = -1, far = () => true, towns = [], townLand = 0, fits = () => true }) {
 	const N = W * H, out = new Array(N).fill(null), all = []; for (let c = 0; c < N; c++) if (land(c)) { out[c] = lead; all.push(c); }
 	const stats = { land: all.length, woven: [], fields: [] }; if (!all.length) return { ground: out, stats };
 	const xy = c => [c % W, (c / W) | 0], apart = (a, b) => { const [x, y] = xy(a), [u, v] = xy(b); return Math.hypot(x - u, y - v); };
@@ -47,18 +48,27 @@ function weaveGrounds({ W, H, land, rng, lead, woven = null, fields = null, star
 	if (fields && heart >= 0 && fields.count > 0) {
 		const each = fields.share * all.length / fields.count, seeds = [heart], gap = 1.9 * Math.sqrt(each);
 		// the others as near the first as they fit, away from the starts
-		const spots = all.filter(c => far(c) && starts.every(s => apart(s, c) > 0.8 * Math.sqrt(each)));
+		const spots = all.filter(c => far(c) && fits(c, fields.ground) && starts.every(s => apart(s, c) > 0.8 * Math.sqrt(each)));
 		while (seeds.length < fields.count) { const fit = spots.filter(c => seeds.every(s => apart(s, c) >= gap)); if (!fit.length) break; const rank = new Map(fit.map(c => [c, apart(heart, c) * (0.85 + 0.3 * rng())])); seeds.push(fit.reduce((a, b) => (rank.get(b) < rank.get(a) ? b : a))); }
-		for (const s of seeds) { const from = out[s] === lead ? s : step(s, 6); if (from >= 0) stats.fields.push(grow(from, Math.round(each * (0.85 + 0.3 * rng())), fields.ground, c => out[c] === lead && far(c) && clear(c, 1))); }
+		// a field shut in by buildings that have no picture for its ground comes out as a scrap: it is taken back and laid from another place, four times at most (seed 809101: a third field of no tile at all)
+		for (const s0 of seeds) {
+			let best = 0, kept = null; const size = Math.round(each * (0.85 + 0.3 * rng())), was = out.slice();
+			for (let k = 0, s = s0; k < 5 && s >= 0; k++) {
+				const from = out[s] === lead && fits(s, fields.ground) ? s : step(s, 6); let got = 0; if (from >= 0) got = grow(from, size, fields.ground, c => out[c] === lead && far(c) && fits(c, fields.ground) && clear(c, 1));
+				if (got > best) { best = got; kept = out.slice(); } for (let c = 0; c < N; c++) out[c] = was[c]; if (best >= 0.7 * size || s0 === heart) break;
+				const fit = spots.filter(c => clear(c, 3) && seeds.every(q => q === s0 || apart(q, c) >= 0.75 * gap)); s = fit.length ? fit[(rng() * fit.length) | 0] : -1;
+			}
+			if (kept) { for (let c = 0; c < N; c++) out[c] = kept[c]; stats.fields.push(best); }
+		}
 	}
 	if (woven) {
 		const [least, most] = woven.sizes, goal = woven.share * all.length; let had = 0;
 		const turn = rng(); let k = 0; const size = big => Math.round(big ? most * (0.55 + 0.45 * rng()) : least * Math.pow(most / least, (turn + 0.618 * k++) % 1));   // small, middling and large ones by turns, so that no map draws large ones alone
-		const lay = (from, n) => { if (from < 0) return; const got = grow(from, Math.min(n, Math.round(goal - had)), woven.ground, c => out[c] === lead && clear(c, 1) && !town.has(c)); had += got; if (got) stats.woven.push(got); };
+		const lay = (from, n) => { if (from < 0) return; const got = grow(from, Math.min(n, Math.round(goal - had)), woven.ground, c => out[c] === lead && clear(c, 1) && !town.has(c) && fits(c, woven.ground)); had += got; if (got) stats.woven.push(got); };
 		// a start's patch: a country with the whole town in it, or none
 		const country = s => {
 			const box = (boxes.find(([t]) => t === s) || [s, new Set(boxOf(s))])[1], theirs = c => town.has(c) && !box.has(c); if ([...box].some(c => out[c] !== lead)) return; const was = out.slice();
-			grow(s, Math.round(townLand * (1.1 + 0.25 * rng())), woven.ground, c => out[c] === lead && clear(c, 1) && !theirs(c)); for (const c of box) out[c] = woven.ground;
+			grow(s, Math.round(townLand * (1.1 + 0.25 * rng())), woven.ground, c => out[c] === lead && clear(c, 1) && !theirs(c) && fits(c, woven.ground)); for (const c of box) out[c] = woven.ground;
 			const got = joined(s).length; if (got < townLand) { for (let c = 0; c < N; c++) out[c] = was[c]; return; } had += got; stats.woven.push(got);
 		};
 		// one start of four in a patch, as there (its gate on 371 tiles of grass, the other three on the dirt); where no smallest land is asked, every other one

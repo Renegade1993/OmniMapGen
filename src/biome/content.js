@@ -1657,7 +1657,8 @@ function isBuilding(tpl) {
 	// the Mystical Garden's art is AVTmyst0 (and AVTmystd), also under the AVT prefix: 31 on the first four of Opus Map Vision's Coldshadow maps, and it hid under a windmill, a sawmill, a witch hut
 	// and a dragon utopia on 5 of the 11 buildings still under another's picture (S249, 2026-11-16); (?!cave|myst) leaves the gate and the garden buildings
 	// and a player's town, the stand-in AVTOWN: taken for a pickup, no player's town ever counted as a building, so loot and buildings stood behind its towers and against its walls (S748, 2026-12-24)
-	return !/^(avwm(rnd|on)|avt(?!cave|myst|own)|ava|adcfr|avxcf|treasurepile|spellstones|lostwagon)/i.test(String(tpl.animation).replace(/^.*[\/]/, ''));
+	// and the wagon, AVTwagn0: it stood against banks and corpses (S608, rulecheck R124, 2026-12-27)
+	return !/^(avwm(rnd|on)|avt(?!cave|myst|own|wagn)|ava|adcfr|avxcf|treasurepile|spellstones|lostwagon)/i.test(String(tpl.animation).replace(/^.*[\/]/, ''));
 }
 function artPix(tpl) {
 	const key = String(tpl.animation).toLowerCase();
@@ -1679,9 +1680,15 @@ function artPix(tpl) {
 		const m = tpl.mask;
 		for (let i = 0; i < m.length; i++) for (let j = 0; j < m[i].length; j++) if (m[i][j] !== '0') out.push([-(m[i].length - 1 - j), -(m.length - 1 - i), FULL_TILE]);
 	}
-	ART_PIX.set(key, out);
+	ART_PIX.set(key, out); ART_READ.asked++; if (out.length && out.every(q => q[2] === FULL_TILE)) ART_READ.blind++;
 	return out;
 }
+/**
+ * How many pictures were asked for and how many were not found, so that every tile of them counted as full (S752, 2026-12-25: the maps of a blind test were made without the game's Data; trees were refused because they "covered" the
+ * open tile above them, flowers and single small mountains stood in for them, 87 plants to 1,000 tiles where the game's maps have 19, and nothing in the log said why). Returns the line for the log, or null where the art is there.
+ */
+const ART_READ = { asked: 0, blind: 0 };
+const artMissing = (r = ART_READ) => (r.asked >= 20 && r.blind > 0.5 * r.asked ? `WARNING: ${r.blind} of ${r.asked} pictures not found, every tile of them counts as full: scenery comes out as strewn plants and single small mountains. The game's Data is looked for in VCMI_USER_DIR (--vcmiuserdir), VCMI_ROOT and VMAPGEN_SPRITE_ROOT` : null);
 function bodyCells(tpl, x, y) {
 	const out = [], m = tpl.mask;
 	for (let i = 0; i < m.length; i++) for (let j = 0; j < m[i].length; j++) if (/[BAT]/.test(m[i][j])) out.push([x - (m[i].length - 1 - j), y - (m.length - 1 - i)]);
@@ -1719,9 +1726,24 @@ function behindTown(tpl, x, y, l, W, H, blocked) {
 	}
 	return own > 0 && hid >= own / 4;
 }
+/**
+ * Whether a building or a dear piece at (x, y) could have its guard behind a castle: a tile a hero comes from, and so one a stack before it may take, lies under the picture of a town further south. The passes that post guards take
+ * the tile at the door and ask no picture, and 28 of 1,350 towns on 210 maps hid a stack, eleven of the 28 at a mine (R83, S829).
+ */
+const DEAR_ART = /^(AVArnd[1-5]|AVA0128|AVArand|ava0128|AVA0001)/i;
+function guardBehindTown(tpl, x, y, l, W, H, blocked) {
+	const reg = ART_STACK.get(blocked); if (!reg || !reg.towns || !tpl.mask || isTownTpl(tpl) || isStackArt(tpl) || !(isBuilding(tpl) || DEAR_ART.test(String(tpl.animation).replace(/^.*[\/]/, '')))) return false;
+	if (!reg.towns.some(t => t.l === l && t.y > y && t.y - y <= 9 && Math.abs(t.x - x) <= 9)) return false;
+	const own = new Set(bodyCells(tpl, x, y).map(([a, b]) => b * W + a)), base = l * W * H;
+	for (const [vx, vy] of visitableCells(tpl, x, y)) for (const [a, b] of allowedDirs(tpl)) {
+		const u = vx + a, v = vy + b; if (u < 0 || v < 0 || u >= W || v >= H || own.has(v * W + u) || (blocked[base + v * W + u] & OCCUPIED)) continue;
+		if (behindTown(OBJECT_TEMPLATES.randomMonster, u, v, l, W, H, blocked)) return true;
+	}
+	return false;
+}
 function artStacks(tpl, x, y, l, W, H, blocked) {
 	if (process.env.VMAPGEN_ART_STACK === '0') return false;
-	if (behindTown(tpl, x, y, l, W, H, blocked)) return true;
+	if (behindTown(tpl, x, y, l, W, H, blocked) || guardBehindTown(tpl, x, y, l, W, H, blocked)) return true;
 	if (!isBuilding(tpl)) {
 		// S616: a pickup stands clear of every building's drawn art, whichever is drawn over the other
 		if (isLoot(tpl) && !isStackArt(tpl) && lootOnArt(tpl, x, y, l, W, H, blocked)) return true;   // a stack is no pickup here: isLoot takes the random-monster stand-in for loot, but a guard stands against the building it guards (at 32 pixels S616 round 2 refused every such guard)
@@ -1730,7 +1752,7 @@ function artStacks(tpl, x, y, l, W, H, blocked) {
 	const reg = ART_STACK.get(blocked);
 	if (!reg) return false;
 	const base = l * W * H;
-	const body = new Set(bodyCells(tpl, x, y).map(([fx, fy]) => base + fy * W + fx));
+	const body = new Set((WHOLE_BODIES ? blockingCells : bodyCells)(tpl, x, y).map(([fx, fy]) => base + fy * W + fx));
 	// S608 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a stone tower against a wooden hill fort: "deserter tower too close to a hill fort near
 	// purple's start"): no building's body (its blocked and visited cells) stands beside another's, one tile of ground between them at least; the engine's maps have
 	// 2.4 such pairs in 100 buildings, ours 9.6 (Opus Map Vision, 20 maps of Coldshadow's Fantasy 216). Always on, no switch.
@@ -1910,6 +1932,9 @@ function buildingOverLoot(tpl, x, y, l, W, H, blocked) {
 }
 function tallStat() { return { ...TALL_STAT }; }
 
+// a planned map counts a building's blocked tiles that show none of its picture too, a castle's upper corners and the ones hidden behind it: castles stood against mines and wells there (R124, S608: 11 of 16 pairs on 16 maps, 2026-12-27). The other
+// templates keep the count they were tuned with
+let WHOLE_BODIES = false; const wholeBodies = on => { WHOLE_BODIES = on; }, NO_ROWS = new Uint32Array(32);
 function artStackMark(tpl, x, y, l, W, H, blocked) {
 	if (process.env.VMAPGEN_ART_STACK === '0') return;
 	const bld = isBuilding(tpl);
@@ -1931,6 +1956,7 @@ function artStackMark(tpl, x, y, l, W, H, blocked) {
 		if (!reg.pix.has(c)) reg.pix.set(c, []);
 		reg.pix.get(c).push({ id, y, rows, body: onBody, town });
 	}
+	if (WHOLE_BODIES) for (const [fx, fy] of blockingCells(tpl, x, y)) { if (fx < 0 || fy < 0 || fx >= W || fy >= H) continue; const c = base + fy * W + fx, had = reg.pix.get(c); if (had && had.some(e => e.id === id && e.body)) continue; if (!had) reg.pix.set(c, []); reg.pix.get(c).push({ id, y, rows: NO_ROWS, body: true }); }
 	reg.bodyPx.set(id, px);
 	if (reg.allPx) reg.allPx.set(id, all);
 }
@@ -2229,6 +2255,16 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		for (const k in f) if (Number.isFinite(fill[k])) fill[k] *= f[k];
 		for (const k in half) if (Number.isFinite(fill[k])) fill[k] *= half[k];
 	}
+	// a planned map has as many small buildings as the originals (S752, typerates.js, 2026-12-25: 15 to 17 to 1,000 tiles of land there, 11 to 13 on ours, obelisks 1.18 and 0.40), and draws their kinds by the numbers there: by the pools' own
+	// weights every fifth was a shrine of the first level, and a fountain of fortune stood on one map of ten, theirs on two of three. A draw that would be a pair of monoliths or a crypt is lost in the pools and not here. The factors are set on 37 finished maps against the 30 originals with as little water
+	// And a map has some kinds and lacks others, as one original does (biome/mapkinds.js): more or less of a pool by what this map has of it
+	wholeBodies(!!params.planDeal);
+	const PLAN_SHARE = params.planDeal ? (p.mapPlan && p.mapPlan.kinds) || require('./mapkinds').buildingKinds(p.seed) : null;
+	if (params.planDeal) { const has = pool => { const t = [...new Set(pool.map(e => e.type || e))]; return Math.max(0.4, Math.min(1.9, t.reduce((a, k) => a + (PLAN_SHARE[k] || 0), 0) / Math.max(0.01, require('./mapkinds').meanOf(t)))); };
+		const own = 1;   // how many there are follows from the kinds, which are those of the map's own original (mapkinds.js): theirs 7.5 to 26 to 1,000 tiles, ours 12 to 20 whatever it drew (thingsown.js, 2026-12-25)
+		fill = { ...fill, skills: fill.skills * own * has(FILL_TYPES.skillStructures), bonuses: fill.bonuses * 1.05 * own * has(BONUS_POOL), utils: fill.utils * 0.72 * own * has(UTIL_POOL.filter(e => !e.pair && e.type !== 'crypt')), generators: fill.generators * 1.95 * own * has(FILL_TYPES.resourceGenerators), obelisks: fill.obelisks * 2.8 * own * (PLAN_SHARE.obelisk ? has(['obelisk']) : 0) }; }
+	const planPick = pool => { const l = pool.filter(e => !e.pair && e.type !== 'crypt'), some = l.some(e => PLAN_SHARE[e.type] > 0), w = l.map(e => (PLAN_SHARE[e.type] === undefined ? 0.1 : some ? PLAN_SHARE[e.type] : 1) / l.filter(q => q.type === e.type).length), sum = w.reduce((a, b) => a + b, 0); return () => { let u = rng() * sum; for (let i = 0; i < l.length; i++) { u -= w[i]; if (u < 0) return l[i]; } return l[l.length - 1]; }; };
+	const planKind = params.planDeal ? { util: planPick(UTIL_POOL), bonus: planPick(BONUS_POOL), skill: planPick(FILL_TYPES.skillStructures), generator: planPick(FILL_TYPES.resourceGenerators) } : null;
 	// Every rate in CLASS_FILL is "per 1000 cells", and the cells that count
 	// are the ones an object could stand on. On the surface that is nearly all
 	// of them so this changes little, but an underground biome is mostly solid
@@ -2545,12 +2581,23 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		const base = l * W * H, ring = ringTiles(tpl), want = LEAN.drawLean(kind, rng);
 		return list => LEAN.leanPick(list, want, { ring, W, H, rng, scenery: c => !!(blocked[base + c] & OCCUPIED) && !things.has(c), fits: c => !(blocked[base + c] & OCCUPIED) && footprintFits(tpl, c % W, (c / W) | 0, l, W, H, blocked) });
 	};
+	// a planned map's buildings keep the room the makers give them (S752, bigpairs.js and nearplaces.js, 2026-12-25): of the mines, dwellings, guarded places and castles 14 to 17 percent have another one within three tiles and 33 to 37
+	// within four, on ours 30 and 51. How much room one asks for is drawn, so that some still stand close; the last quarter of the tries asks for none
+	const BIG_PLACE = /^(mine|abandonedMine|creatureGenerator\w*|randomDwelling\w*|creatureBank|crypt|dragonUtopia|pyramid|town|randomTown)$/, doorsBig = [], doorsAll = []; let doorsOf = -1;
+	const doorOf = o => { if (!o || (o.l || 0) !== l || !o.template || !o.template.mask || MONSTER_TYPE.test(o.type) || REMOVABLE_TYPES.has(o.type)) return; const v = visitableCells(o.template, o.x, o.y)[0]; if (!v) return; doorsAll.push(v); if (BIG_PLACE.test(o.type)) doorsBig.push(v); };
+	const readDoors = () => { if (doorsOf < 0) { (params.levelObjects || []).forEach(doorOf); doorsOf = 0; } for (; doorsOf < out.length; doorsOf++) doorOf(out[doorsOf]); };
+	const roomWish = (type, tpl) => { if (!params.planDeal || MONSTER_TYPE.test(type) || REMOVABLE_TYPES.has(type) || !visitableCells(tpl, 0, 0).length) return null; readDoors(); const u = rng(), big = BIG_PLACE.test(type); return { big: big ? (u < 0.15 ? 0 : u < 0.45 ? 5 : 6) : 0, any: u < 0.15 ? 0 : u < 0.5 ? 3 : 4 }; };
+	const crowdsDoor = (wish, tpl, x, y) => { const [vx, vy] = visitableCells(tpl, x, y)[0], near = (list, r) => r > 0 && list.some(([a, b]) => Math.max(Math.abs(a - vx), Math.abs(b - vy)) < r); return near(doorsBig, wish.big) || near(doorsAll, wish.any); };
+	// A planned map's grounds are painted after the filling (generate.js, plan.ground1), and a mine that had been given the picture of its land's first ground was often too large to change it later (R68: 11 mines of 16 maps).
+	// So a mine is laid by the ground it will stand on: mineGround is that ground while it looks for a place, and only tiles of it are asked
+	const lateGround = params.planDeal && l === 0 && p.mapPlan && p.mapPlan.ground1 ? (g1 => { const core = require('./terrainArt').CORE, short = Object.fromEntries(Object.entries(core).map(([k, v]) => [v, k])); return c => short[g1.grounds[g1.at[c]]] || null; })(p.mapPlan.ground1) : null;
+	let mineGround = null;
 	const put = (type, tpl, opts, subtype, tryBudget = 32, pickFrom = null,
 			noEdge = false, onlyPick = false, wantHold = false) => {
 		// the art real maps put on this zone's ground, or none: a frost well or a lean-to never stands
 		// on dirt or lava (terrainArt.js; VMAPGEN_TERRAIN_ART=0 turns it off)
 		if (TERRAIN_ART) {
-			let art = artFor(type, subtype, tpl, terrain, rng);
+			let art = artFor(type, subtype, tpl, mineGround || terrain, rng);
 			// A dwelling keeps its own art where real maps never stood it: the game's object table allows the creature
 			// generators on any land (OBJECTS.TXT rows 17.62-65, the neutral dragons' among them), and the corpus rule
 			// threw out every dragon dwelling of a one-level Coldshadow's Fantasy, whose dragon zones move from the
@@ -2564,6 +2611,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		let edgeSkips = 0;
 		const lean = leaner(type, tpl), clear = offRing(type) && !onlyPick;
 		if (clear) readThings();
+		const roomy = roomWish(type, tpl), roomyLess = roomy && { big: Math.min(4, roomy.big), any: Math.min(2, roomy.any) };
 		for (let tries = 0; tries < tryBudget && free.length; tries++) {
 			const usePick = pickFrom && pickFrom.length && (onlyPick || tries < tryBudget - 4);
 			if (onlyPick && !usePick) break;
@@ -2583,7 +2631,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				// 'sliver' is the one gate that is not monotone (a cell that
 				// would leave a sliver now can be fine once its neighbour
 				// fills), so it never prunes.
-				if (usePick && r !== 'sliver'
+				// (nor 'place': how much room a building asks for is drawn anew each time)
+				if (usePick && r !== 'sliver' && r !== 'place'
 						&& (r === 'flag' || pickFrom === fitCache.get(tpl))) {
 					const pi = pickFrom.indexOf(i);
 					if (pi >= 0) pickFrom.splice(pi, 1);
@@ -2610,10 +2659,13 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			if (blocked[l * W * H + i] & 1) { rej('flag'); continue; }
 			if (clear && (tries < tryBudget * 0.5 ? byRing : ringAt).has(i) && tries < tryBudget * 0.75) { rej('ring'); continue; }
 			const x = i % W, y = (i / W) | 0;
+			// (the last quarter of the tries asks for four tiles, only the last twentieth for none: with none in the whole quarter 28 percent of the big ones still stood within three tiles of another on 56 maps, theirs 14 to 17)
+			if (roomy && tries < tryBudget * 0.95 && crowdsDoor(tries < tryBudget * 0.75 ? roomy : roomyLess, tpl, x, y)) { rej('place'); continue; }
 			// an anchor the top-edge rule refuses costs no try (bounded): a zone along the top or left edge of a small map drew mostly such anchors
 			// and was left nearly empty (36x36, three zones of about 220 tiles with 2 objects each, 2026-10-08)
 			// (template zones only: the free layout's start balancing ran short with it on 36x36, 8 players, seed 2, the fill leaving its starts no room)
 			if (crossesEdge(tpl, x, y)) { if (zoneMeta && edgeSkips++ < tryBudget * 6) tries--; rej('edge'); continue; }
+			if (mineGround) { const v = visitableCells(tpl, x, y)[0]; if (!v || lateGround(v[1] * W + v[0]) !== mineGround) { rej('place'); continue; } }
 			if (!footprintFits(tpl, x, y, l, W, H, blocked,
 					REMOVABLE_TYPES.has(type))) { rej('fits'); continue; }
 			// no picture over a monolith's or a gate's (markShadow, plan.js fillLevel): a pile or a dwelling drawn into one
@@ -2652,6 +2704,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			// S432 audit (K via S433: "a player found 2 alchemist labs right next to each other"): two mines of one kind keep MINE_GAP tiles between their pictures for the first three quarters of the tries (stock:
 			// 2 same-kind mine pairs within 3 tiles over 7 maps, none over 5 at 144; ours 0.9 a 72-wide map). VMAPGEN_MINE_GAP=0 off.
 			if (type === 'mine' && MINE_GAP > 0 && tries < tryBudget * 0.75 && mineNear(subtype || 'mine', tpl, x, y)) { rej('mineGap'); continue; }
+			// a template's start castles have no mine nearer than its original's (startRing.mines, S829), while a zone has other room
+			if (type === 'mine' && p && p.mineClear && tries < tryBudget * 0.97 && visitableCells(tpl, x, y).some(([vx, vy]) => p.mineClear.gates.some(([gx, gy]) => Math.max(Math.abs(vx - gx), Math.abs(vy - gy)) < p.mineClear.least))) { rej('startRing'); continue; }
 			if (type === 'prison' && PRISON_GAP > 0 && nearBuilding(tpl, x, y, PRISON_GAP)) { rej('prisonGap'); continue; }
 			if (type === 'prison' && nearTownPic(tpl, x, y)) { rej('prisonTown'); continue; }
 			if (/^(town|randomTown)$/.test(type) && townNearPrison(x, y)) { rej('townPrison'); continue; }
@@ -2863,7 +2917,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// the tries last, so the hop is worth taking (the S350 special buildings)
 	const putPair = (u, tries = 24, v = u) => {
 		// a one-way pair puts only its entrance down here; the exit goes down when the whole level is filled, far from it (placeOneWayExits, S189)
-		if (v !== u && params.oneWayExits && process.env.VMAPGEN_ONEWAY_FAR !== '0') {
+		if (v !== u && params.oneWayExits) {
 			for (let t = 0; t < tries && free.length; t++) {
 				const iA = free[(rng() * free.length) | 0];
 				if (iA === undefined) break;
@@ -3149,7 +3203,12 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		}
 	};
 	// the start's own mines, placed before the fill (plan.js placeStarterMines)
-	for (const e of preplaced) if (e.type === 'mine') besideMine(e);
+	for (const e of preplaced) if (e.type === 'mine') {
+		besideMine(e);
+		// and the second of its kind keeps MINE_GAP from it too (S433, R66): the start's first wood and ore are laid before this fill, and their gap was not asked (Coldshadow's start lands list two of each:
+		// an ore pit 3 and a sawmill 4 tiles from the first)
+		if (e.template && !minesHere.some(m => m.of === e)) minesHere.push({ sub: e.subtype, cells: footprintCells(e.template, e.x, e.y), of: e });
+	}
 	// the zone's free tiles nearest its centre, and those farthest from every object placed so far (towns, mines,
 	// everything in `out`, the start's mines), for the mines' placement below
 	const zcx = cells.reduce((a, c) => a + c % W, 0) / Math.max(1, cells.length), zcy = cells.reduce((a, c) => a + ((c / W) | 0), 0) / Math.max(1, cells.length);
@@ -3168,6 +3227,12 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// A mine a template lists gets that last look at every spot on any ground (S717): 40 draws had to find the few places where a gold mine's guard fits too, and Golems Aplenty 72 seed 3 gave a start none of
 	// its two gold mines, seed 1 one of two. Nothing is drawn where the mine stands already, so a map that has all its mines stays the map it was.
 	const mineOrOld = (mt, subtype, spots) => {
+		if (lateGround) {
+			// the grounds of what is still free here, each as likely as it is large
+			const has = new Map(); for (const c of free) { const g = lateGround(c); if (g) has.set(g, (has.get(g) || 0) + 1); }
+			// (first a spot with none of its kind near, on any of them: with every way to place it tried on one ground before the next, mines of one kind stood 4 tiles apart, R66)
+			const order = [...has].map(([g1, n]) => [rng() ** (1 / n), g1]).sort((a, b) => b[0] - a[0]).map(v => v[1]); for (const first of [true, false]) for (const g of order) { mineGround = g; const e1 = spots(mineTemplate(subtype, g), first); mineGround = null; if (e1) return e1; }
+		}
 		let e = spots(mt);
 		const own = ownMineChoices(subtype, terrain);
 		if (e || !mt || (!own && !zoneMeta)) return e;
@@ -3236,7 +3301,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// that was spread over both levels, 0.9 now that each level gets the
 		// full rate (plan.js p.mineRate), so the underground count is unchanged.
 		const caveMines = openMask ? 0.9 : 1;
-		const mineCount = Math.round(scale * (p.mineRate || 2.6) * mines.weight * p.mineDensity * caveMines);
+		const mineCount = params.planDeal ? params.planDeal.mines : Math.round(scale * (p.mineRate || 2.6) * mines.weight * p.mineDensity * caveMines);
 		// S433 (K via a fellow player: "found 2 alchemist labs right next to each other on this map as well"): a mine first looks for a spot with no
 		// mine of its kind within MINE_WISH tiles of its door (every mine of the level counts, the start's own too); where the zone has
 		// none, it is placed as before, so no mine is lost to it. The free layout only. VMAPGEN_MINE_WISH=0 off.
@@ -3256,13 +3321,14 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			return e;
 		};
 		for (let i = 0; i < mineCount; i++) {
-			const subtype = mines.pool[(rng() * mines.pool.length) | 0];
+			const drawn = mines.pool[(rng() * mines.pool.length) | 0], deck = params.planDeal && params.planDeal.deck, subtype = deck ? deck.list[deck.at++ % deck.list.length] : drawn;   // a planned map deals its mines (mapplan.js mineDeck)
 			if (subtype === 'goldMine') goldAsked = GOLD.wantsGuard(p, rng);
 			// a gold mine turns down the spots where one guard cannot cover its front (S110), and ran out of tries for it: 363 of 386 stood on the 80-map grid. So it gets the last look a template's
 			// mine has, at every cell it fits.
-			const mt = mineTemplate(subtype, terrain), e = mineOrOld(mt, subtype, t => wished(t, subtype)
+			const mt = mineTemplate(subtype, terrain), e = mineOrOld(mt, subtype, (t, first) => (first ? wished(t, subtype) : null) || (first ? null : wished(t, subtype)
 				|| put('mine', t, undefined, subtype, 48, earlyEdge)
-				|| (subtype === 'goldMine' && t ? put('mine', t, undefined, subtype, 40, fitAnchors(t), true) : null));
+				|| (subtype === 'goldMine' && t ? put('mine', t, undefined, subtype, 40, fitAnchors(t), true) : null)));
+			if (deck && !e) deck.list.splice((deck.at + 1) % deck.list.length, 0, subtype);   // no room for it: its turn comes again after the next one
 			if (subtype === 'goldMine') goldCount(e);
 			besideMine(e);
 		}
@@ -3295,6 +3361,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			prisons: Math.ceil(Math.max(0, SPECIALS.prison.heroes.length - 16 * Math.max(1, players.length)) / Math.max(1, zoneMeta.zoneCount || 1)),
 			// the objects with a template for this ground (piles.js groundsOf)
 			terrain: ((objectPools.terrainNames && objectPools.terrainNames.get(terrain)) || {}).name || null,
+			// the zone's own choice of objects, or the one our settings give the template (piles.js ownObjects, S829)
+			custom: zoneMeta.spec.customObjects || ((p.zonePlan && p.zonePlan.templateSettings) || {}).customObjects || null,
 		}, rng);
 	};
 	const wholePiles = !!(p.lateScenery && zoneMeta && zoneMeta.spec && TPL_PILE_MODEL === 'engine' && objectPools.pileCommon);
@@ -3536,8 +3604,14 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			for (let n = manCount(type, b ? p.bonusDensity : 1), k = 0; n > 0; n--, k++) landmark.push(lookOf(drawn[k % drawn.length]));
 		}
 	}
+	// Classic's hand of kinds (classicBuildings.js, S052): a building about to be placed may give its place to one of the mods'
+	const deal = !zoneMeta && objectPools.classicDeal, hand = deal ? require('./classicBuildings').zoneDraw(deal, { ground: String(((objectPools.terrainNames && objectPools.terrainNames.get(terrain)) || {}).name || '').replace(/^.*:/, '').toLowerCase(),
+		maxValue: FREE_ZONE_MAX[cls] || Infinity, rich: !(FREE_ZONE_MAX[cls] < Infinity), rng: deal.rng }) : null;
+	const swapped = () => { const h = hand && hand.swap(); return !!(h && put(h.type, h.tpl, h.rewardable ? emptyRewardable() : undefined, h.subtype, 40, fitAnchors(h.tpl), true, false, !!h.guardAsk)); };
 	for (let i = pileMan ? 0 : rare(fill.utils); i > 0; i--) {
-		const u = pickUtil(rng);
+		let u = planKind ? planKind.util() : pickUtil(rng);
+		// one black market a map (stock 0.25; the list alone gave 2.8 on a 108 map); a planned map has them as the originals do
+		if (deal && !planKind) while (u.type === 'blackMarket' && deal.dark++ > 0) u = pickUtil(deal.rng);
 		if (fillStat) {
 			const k = 'draw|' + u.type + (u.pair ? '(pair)' : '');
 			fillStat[k] = (fillStat[k] || 0) + 1;
@@ -3550,15 +3624,15 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// the Crypt comes from the bank draw now (economy.js CORE_BANKS), where
 		// the engine's piles put it; the draw is spent the same way
 		if (u.type === 'crypt') continue;
-		landmark.push(u);
+		landmark.push((hand && u.type !== 'seerHut' && hand.swap()) || u);
 	}
 	for (let i = pileMan ? 0 : Math.round(scale * fill.bonuses * p.bonusDensity); i > 0; i--) {
-		const b = pickBonus(rng);
+		const b = planKind ? planKind.bonus() : pickBonus(rng);
 		if (fillStat) {
 			const k = 'bdraw|' + b.type;
 			fillStat[k] = (fillStat[k] || 0) + 1;
 		}
-		landmark.push(b);
+		landmark.push((hand && hand.swap()) || b);
 	}
 	// The special buildings (S350: trading posts, universities, sanctuaries, hill forts, cartographers, signs, one-way monolith pairs) at the originals' rate
 	// times the Special buildings amount, on the open layout, and in the neutral zones of a named template when the mode puts them there (S366, S388: On, Random on,
@@ -3572,8 +3646,17 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// each building draws its own guard ask here, at the originals' share thinned by the Monster count and guard pulls, and holds the guard's tile when it is
 		// placed, as stock lays a pile with its guard (S350: drawn at the guard pass, 32 to 41 percent of the asks found no tile left under the stock spacing rules)
 		const guardP = type => process.env.VMAPGEN_SPECIAL_OWN_GUARD === '0' ? 0 : process.env.VMAPGEN_SPECIAL_ASK_ALL === '1' ? 1 : Math.min(1, SPECBLD.GUARD_SHARE[type] * Math.min(1, zoneMeta ? userGuardDensity : p.guardDensity) * guardContextWeight(type, p));   // a template zone's own monster scale does not thin them (S366)
-		for (const s of SPECBLD.draw({ rare: perGround, rng, lever: p.specialDensity, underground: l > 0 && !mirrored, terrain: tn, seed: (p.layoutSeed || p.seed || 1) + W * 7919, guardP }))
+		// the kinds of S052 draw from a stream of their own: on a map that has none of them nothing moves
+		let own1 = (Math.imul((Number(p.seed) || 1) ^ (l * 0x51ed27 + (cells[0] || 0) * 0x1f35 + 0x5052), 0x9e3779b1) >>> 0) || 1; const ownRng = () => { own1 = (own1 + 0x6D2B79F5) >>> 0; let t = own1; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+		const start = cls === BIOME_CLASS.PLAYER || !!params.startZone, magi = objectPools.__magi || (objectPools.__magi = ['hutOfTheMagi', 'eyeOfTheMagi']);
+		for (const s of SPECBLD.draw({ rare: perGround, rng, lever: p.specialDensity, underground: l > 0 && !mirrored, terrain: tn, seed: (p.layoutSeed || p.seed || 1) + W * 7919, guardP, own: { rng: ownRng, rare: rate => { const n = ground * rate; return Math.floor(n) + (ownRng() < n - Math.floor(n) ? 1 : 0); } },
+			start, sea: !!(l === 0 && p.water), row: params.planDeal && !p.specialForce ? require('./bodies').drawCharacter(p.seed).row : null, magi: ground >= 0.25 ? magi : [], first: ground >= 0.15 ? objectPools.__first || (objectPools.__first = ['abandonedMine']) : [] }))
 			landmark.push(s);
+	}
+	// the trading post most maps have, in the land dealt for it, where the special buildings gave it none
+	if (deal && deal.post && deal.post[0] === l && cells.includes(deal.post[1])) {
+		if (!landmark.some(o => /^tradingPost/.test(o.type))) { const t = SPECBLD.post(String(((objectPools.terrainNames && objectPools.terrainNames.get(terrain)) || {}).name || '').toLowerCase()); if (t) landmark.push(t); }
+		deal.post = null;
 	}
 	// A draw paid for in one biome does not have to die there: the big
 	// masks (schoolOfWar's 8-cell L, dragonUtopia's 7x7) fit nowhere in
@@ -3603,7 +3686,11 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	for (const o of landmark) {
 		if (o.oneWay) { if (!putPair(o, 24, o.exit)) owed.push(o); continue; }
 		if (o.pair) { putPair(o); continue; }
-		const anchors = spacedAnchors(o);
+		// an abandoned mine left over from another land does not go into a start's (special.js, S052)
+		if (/^abandon/.test(o.type === 'mine' ? o.subtype : o.type) && (cls === BIOME_CLASS.PLAYER || params.startZone)) { owed.push(o); continue; }
+		let anchors = spacedAnchors(o);
+		// a lighthouse stands at the water's edge: one step from it on half of the originals' and three at most on 99 of 100
+		if (o.coast) { const wetAt = c => { const x = c % W, y = (c / W) | 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (x + a >= 0 && y + b >= 0 && x + a < W && y + b < H && p.water && p.water[(y + b) * W + x + a]) return true; return false; }; anchors = anchors.filter(wetAt); if (!anchors.length) continue; }
 		// owed only when the gap emptied the list: an empty list from fitAnchors goes to put as it always did
 		if (!anchors.length && anchors !== fitAnchors(o.tpl)) { owed.push(o); continue; }
 		const e = BONUS_POOL.includes(o)
@@ -3612,7 +3699,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 					? undefined : emptyRewardable(),
 				o.subtype, 40, anchors, true)
 			: put(o.type, o.tpl,
-				o.type === 'seerHut' ? seerHutOptions(rng)
+				o.type === 'seerHut' ? seerHutOptions(rng) : o.options ? JSON.parse(JSON.stringify(o.options))
 					: (o.type === 'crypt' || o.type === 'redwoodObservatory' || o.generic || o.rewardable)
 						? emptyRewardable() : undefined,
 				o.subtype, 40, anchors, true, false, !!o.guardAsk);
@@ -3786,7 +3873,9 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		const near = cands.filter(d => Math.abs((d.level || 1) - lvl) === gap);
 		return near[(rng() * near.length) | 0];
 	};
-	const pickDwellingFor = lvl => {
+	// no golem factory on a planned map: they belong to Golems Aplenty (R104, S340); another of the level instead
+	const pickDwellingFor = lvl => { let d = drawDwelling(lvl); for (let t = 0; params.planDeal && t < 30 && d && /golemFactory/i.test(d.subtype); t++) d = drawDwelling(lvl); return d; };
+	const drawDwelling = lvl => {
 		if (!zf || !objectPools.dwellingFactions) return pickDwelling(lvl, rng, objectPools.dwellings);
 		if (ownShare < 1 && rng() >= ownShare) { const o = otherDwelling(lvl, DWELLING_POOL.concat(objectPools.dwellings || [])); if (o) return o; }
 		const pool = DWELLING_POOL.concat(objectPools.dwellings || []).filter(d => dwellingFaction(d) === zf);
@@ -4103,7 +4192,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		}
 		return e;
 	};
-	const dwellCount = dwellPicks ? dwellPicks.length
+	const dealtLevels = !dwellPicks && params.planDeal ? params.planDeal.dwellings : null;   // a planned map deals them by level (mapplan.js dealOf)
+	const dwellCount = dwellPicks ? dwellPicks.length : dealtLevels ? dealtLevels.length
 		: Math.floor(dwellExpect) + (rng() < dwellExpect % 1 ? 1 : 0);
 	for (let i = dwellCount; i > 0; i--) {
 		if (dwellPicks) {
@@ -4143,8 +4233,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// dwelling subtype where the corpus has seventy. Mostly concrete,
 		// drawn from the level band the placeholder would have rolled; a
 		// thin placeholder share keeps the faction-following variety.
-		if (zf || rng() < 0.85) {
-			const lvl = Math.max(1, Math.min(7,
+		if (zf || dealtLevels || rng() < 0.85) {
+			const lvl = dealtLevels ? dealtLevels[dwellCount - i] : Math.max(1, Math.min(7,
 				tierLo + ((rng() * (tierHi - tierLo + 1)) | 0)));
 			// a creature theme (--theme) draws its share from the family's
 			// dwellings, the one nearest the level wanted
@@ -4154,7 +4244,9 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				: pickDwellingFor(lvl);
 			// a walled pocket with the guard's tile in its mouth first, as a template zone's dwellings (the free layout's dwellings stood open on
 			// 40 to 58% of them once a second guard beside the first was refused, 2026-10-08)
-			const goodF = d && process.env.VMAPGEN_DWELL_POCKET !== '0' ? fitAnchors(d.tpl).filter(c => guardableAt(d.tpl, c % W, (c / W) | 0)) : [];
+			let goodF = d && process.env.VMAPGEN_DWELL_POCKET !== '0' ? fitAnchors(d.tpl).filter(c => guardableAt(d.tpl, c % W, (c / W) | 0)) : [];
+			// on a planned map only the pockets with room to the next mine, dwelling or guarded place, else it stands open with that room: the few pockets of a land lie at its mines (dwelling beside mine 16 percent of the big buildings, theirs 12)
+			if (goodF.length && params.planDeal) { const wish = roomWish(d.type, d.tpl); if (wish) goodF = goodF.filter(c => !crowdsDoor(wish, d.tpl, c % W, (c / W) | 0)); }
 			const e = d && ((goodF.length ? putLoot(d.type, d.tpl, undefined, d.subtype, goodF) : null)
 				|| put(d.type, d.tpl, undefined, d.subtype, 40, fitAnchors(d.tpl), true));
 			if (e) {
@@ -4172,6 +4264,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				minLevel: Math.max(1, tierLo + ((rng() * 2) | 0) - 1),
 				maxLevel: Math.min(7, tierHi - ((rng() * 2) | 0) + 1),
 			};
+			if (dealtLevels) o.minLevel = o.maxLevel = dealtLevels[dwellCount - i];
 			if (o.minLevel > o.maxLevel) o.minLevel = o.maxLevel;
 			if (towns.length) o.sameAsTown = nearest(towns, x, y).instanceName;
 			return o;
@@ -4189,10 +4282,13 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	for (let i = rare(fill.skills); i > 0; i--) {
 		let roll = rng() * skillW, s = skillPool[0];
 		for (const e of skillPool) { roll -= e.w; if (roll <= 0) { s = e; break; } }
+		if (planKind) s = planKind.skill();
+		if (hand && swapped()) continue;
 		put(s.type, s.tpl, undefined, s.subtype, 40, fitAnchors(s.tpl), true);
 	}
 	for (let i = rare(fill.generators); i > 0; i--) {
-		const g = FILL_TYPES.resourceGenerators[(rng() * FILL_TYPES.resourceGenerators.length) | 0];
+		const drawn = FILL_TYPES.resourceGenerators[(rng() * FILL_TYPES.resourceGenerators.length) | 0], g = planKind ? planKind.generator() : drawn;
+		if (hand && swapped()) continue;
 		put(g.type, g.tpl, undefined, g.subtype, 40, fitAnchors(g.tpl), true);
 	}
 	}
@@ -4312,7 +4408,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			for (let n = Math.floor(expect) + (rng() < expect % 1 ? 1 : 0); n > 0; n--) bankDraws.push(null);
 		if (tplMode === 'elig') eligWeight = mixByAdmission(piles);
 	} else {
-		for (let n = Math.round(scale * fill.banks * bankWeight / CORE_BANK_WEIGHT
+		for (let n = params.planDeal ? params.planDeal.banks : Math.round(scale * fill.banks * bankWeight / CORE_BANK_WEIGHT
 			* (zoneMeta ? 1 : FREE_BANK_SCALE)); n > 0; n--) bankDraws.push(null);
 		// VMAPGEN_FREE_BANK_BANDS=1 mixes a free-layout zone's banks by the bands
 		// its class stands in for (FREE_ZONE_BANDS). Off: the free layout puts
@@ -4474,6 +4570,9 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// identifier falls back to spell 0 rather than to a random one.
 	if (SPELL_SCROLL && SPELL_SCROLL.spells.length)
 		for (let i = pileMan ? manCount('spellScroll', p.pickupDensity / lootDiv) : Math.round(scale * fill.scrolls * p.pickupDensity); i > 0; i--) {
+			const arts = params.planDeal && params.planDeal.arts; if (arts && rng() >= arts.scroll) {   // a planned map: an artifact of its land's classes in place of most scrolls (mapplan.js dealOf); Artifact quality leans them too
+				const lean = Number.isFinite(p.artifactRichness) ? 2 ** ((p.artifactRichness - BIOME_DEFAULTS.artifactRichness) * 4) : 1, w = arts.tiers.map((v, k) => v * (k > 1 ? lean : 1)); let v = rng() * w.reduce((a, b) => a + b, 0), k = 0; while (k < 3 && v >= w[k]) v -= w[k++];
+				putLoot(ART_TIERS[k].type, ART_TIERS[k].tpl); continue; }
 			const spell = SPELL_SCROLL.spells[(rng() * SPELL_SCROLL.spells.length) | 0];
 			put(SPELL_SCROLL.type, SPELL_SCROLL.tpl, { spell }, SPELL_SCROLL.subtype);
 		}
@@ -5525,6 +5624,11 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			// a mine's extra resources take their tile and push nothing away: the engine lays them without measuring from them (ObjectManager createRequiredObjects: placeObject(rmgNearObject, false, false))
 			const g = zoneGround(W, H, { zone: cells, possible, free: way, road, objects: stand.filter(o => !o.__beside).map(o => cellsAt(blockingCells(o.template, o.x, o.y))).filter(c => c.some(n => zoneCellSet.has(n))) });
 			for (const o of stand) for (const c of cellsAt(visitableCells(o.template, o.x, o.y))) g.used[c] = 1;
+			// the tiles on and round every building of the level: the engine measures a pile's distance from the objects of its own land and lays a cheap one right beside them (26 pairs on one Jebus Cross 108, rulecheck R124, 2026-12-27);
+			// Kaylan's rule is one free tile between any two (S608, S249)
+			const housed = new Uint8Array(N), house = (tpl, x, y) => { for (const [a, b] of [...blockingCells(tpl, x, y), ...visitableCells(tpl, x, y)]) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (a + i >= 0 && b + j >= 0 && a + i < W && b + j < H) housed[(b + j) * W + a + i] = 1; };
+			const clearOfHouses = (tpl, x, y) => ![...blockingCells(tpl, x, y), ...visitableCells(tpl, x, y)].some(([a, b]) => a >= 0 && b >= 0 && a < W && b < H && housed[b * W + a]);
+			for (const o of stand) if (!REMOVABLE_TYPES.has(o.type) && visitableCells(o.template, o.x, o.y).length) house(o.template, o.x, o.y);
 			// ---- drawn, leaned by the sliders, laid
 			const pool = makePilePool(), n0 = lootCells(cells.length, zoneMeta), rich = zoneMeta.richScale || 1, commonOf = type => pool.find(o => o.type === type);
 			// K, 2026-10-04, on prisons side by side: PRISON_RATE prisons to a 1000 tiles and PRISON_SPACING tiles between them hold here as in the fill above; without them a 108 Coldshadow
@@ -5556,9 +5660,11 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			};
 			const done = WHOLE.layPiles(g, rows, { partFor, guardFor, rng, shareOf, again, dearFrom: bands.reduce((a, b) => Math.max(a, b.max || 0), 0) / 3, 
 				// a gold mine's front is its own guard's (S110); on the outermost row or column the creature's picture leaves the map
-				noGuard: c => { const x = c % W, y = (c / W) | 0; return x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || GOLD.claimed(blocked, base + c); },
+				noGuard: c => { const x = c % W, y = (c / W) | 0; return x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || GOLD.claimed(blocked, base + c)
+					// nor, on a template that says how near things come to a start castle (startRing, S829), before its gate: what is worth a guard lies farther out, as on the scenario
+					|| !!(p.mineClear && p.mineClear.gates.some(([gx, gy]) => Math.max(Math.abs(x - gx), Math.abs(y - gy)) < p.mineClear.least)); },
 				// what later passes would move or take away is not laid there: a picture over the top or left edge, a building within its gap of another of its kind (K, 2026-11-02; generate.js)
-				partFits: (q, x, y) => !crossesEdge(q.tpl, x, y) && (q.type !== 'prison' || !prisonBlocked(x, y)) && (!q.gap || !(kin.get(kinKey(q)) || []).some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < q.gap)),
+				partFits: (q, x, y) => !crossesEdge(q.tpl, x, y) && (q.pickup || clearOfHouses(q.tpl, x, y)) && (q.type !== 'prison' || !prisonBlocked(x, y)) && (!q.gap || !(kin.get(kinKey(q)) || []).some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < q.gap)),
 				// the ways past a guard are shut from now on, like the zone's line, and get their scenery with it (latescenery.js layScenery)
 				// (far ground too, which is only shut for the time being)
 				shut: list => { for (const c of list) if (zoneCellSet.has(c) && (p.lateShut[c] === 2 || !(blocked[base + c] & OCCUPIED))) { blocked[base + c] |= OCCUPIED; p.lateShut[c] = 1; } },
@@ -5568,7 +5674,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 					if (q.mod) e.mod = q.mod;
 					// one owner: the passes that move single pickups leave a pile's alone
 					e.__walled = [x, y]; e.__pile = pile.no; if (pile.guard) e.__pileGuard = true; pocketed.add(e);
-					out.push(e); footprintBlock(q.tpl, x, y, l, W, H, blocked); markApproach(q.tpl, x, y, l, W, H, blocked); addFront(blocked, l, W, H, q.type, q.tpl, x, y);
+					out.push(e); if (!q.pickup) house(q.tpl, x, y); footprintBlock(q.tpl, x, y, l, W, H, blocked); markApproach(q.tpl, x, y, l, W, H, blocked); addFront(blocked, l, W, H, q.type, q.tpl, x, y);
 					if (q.gap) { const k = kinKey(q); if (!kin.has(k)) kin.set(k, []); kin.get(k).push([x, y]); }
 					if (q.type === 'prison') prisonsHere.push([x, y]);
 					if (q.done) q.done(e);
@@ -6240,7 +6346,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
  * (biomes.js portalShare, PORTAL_FAR: a quarter of the side or more), measured from every entrance of the exit's colour, since the engine
  * sends a hero from an entrance to any exit of its colour; the distance is drawn between that and the farthest place, so pairs vary. The
  * ground is outside the players' start zones and a hero can walk on from it. Where no such place is far enough, the farthest one that fits
- * is taken and named in the log: the exit is never dropped. VMAPGEN_ONEWAY_FAR=0 places both ends inside one zone as before.
+ * is taken and named in the log: the exit is never dropped.
  * pending: [{ entry (the entrance), exit: { type, subtype, tpl } }]; out: the level's object list. Returns a log line, or ''.
  */
 function placeOneWayExits(pending, out, { blocked, W, H, l, rng, reachable, connectivity, water, openMask, isStartCell }) {
@@ -6362,7 +6468,7 @@ function mineWish(objects, subtype, tpl, W, gap) {
 	};
 }
 
-module.exports = { stackTile, behindTown, floodFrom, largestRegion, heldFloor,
+module.exports = { stackTile, behindTown, guardBehindTown, artMissing, floodFrom, largestRegion, heldFloor,
 	prisonGuarded, placeOneWayExits, stuckOneWayExits, mineWish,
 	isBuilding, artPix, roamStats, artStackLastId, artStackDrop, artStackMark, artStacks, artOverlapPx, setTallArt, tallStat, pandoraBoxValue, LOOT_GUARD_STRENGTH, guardFitter, dearNeed, stackWorth, targetValue,
 	GUARD_GAP, fillBiome, FILL_TYPES, CLASS_FILL, pickArtifactTier,

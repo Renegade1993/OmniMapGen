@@ -71,12 +71,6 @@ test('a guarded crystal that no hero could take without a fight does not move wh
 	assert.deepStrictEqual(waysOpen(now), [], 'the premise: no way in without a fight');
 	declipPictures(now.plan, W, H, 0, blockedOf(now.plan), blockingCells, footprintCells, ROOTS);
 	assert.deepStrictEqual(waysOpen(now), [], `now at (${now.hidden.x},${now.hidden.y})`);
-	process.env.VMAPGEN_DECLIP_WAYS = '0';
-	try {
-		const old = build();
-		declipPictures(old.plan, W, H, 0, blockedOf(old.plan), blockingCells, footprintCells, ROOTS);
-		assert.ok(waysOpen(old).length > 0, `the premise: the old rule moved it to (${old.hidden.x},${old.hidden.y}), open to any hero`);
-	} finally { delete process.env.VMAPGEN_DECLIP_WAYS; }
 });
 
 test('a crystal with no free tile beside it stays; a sprite that cannot be read moves nothing', () => {

@@ -68,7 +68,7 @@ function traceRiver(W, H, rng, cells, budget = Infinity) {
  * 176 river ends in the open, 52% of river tiles under an object (the engine's own maps: 76 of 119 and 9%; K's rule is stricter).
  * Returns the set of river cells.
  */
-function routeRivers(W, H, rng, share, { forbid = null, water = null, open = null, under = null, nodes = null, road = null, mountain = null, lake = null, drawnLength = false, mouths = null } = {}) {
+function routeRivers(W, H, rng, share, { forbid = null, water = null, open = null, under = null, nodes = null, road = null, mountain = null, lake = null, drawnLength = false, long = false, mouths = null } = {}) {
 	const cells = new Set();
 	const target = Math.round(W * H * share);
 	if (target < 4) return cells;
@@ -101,6 +101,12 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	const roadNear = new Uint8Array(PARALLEL ? W * H : 0);
 	if (PARALLEL) for (let c = 0; c < W * H; c++) if (road[c]) { const x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) roadNear[v * W + u] = 1; } }
 	const NEAR_COST = 10;
+	// S780 (K, 2026-12-26: "there's a river running paralllel with multiple roads"; the lead the same day: five tiles two tiles off look parallel): roadBy marks a tile within two of a road. A river
+	// has at most four such tiles in a row, eight where it crosses the road; one that winds along it, a tile off and back again, passed for several crossings before (rulecheck R20)
+	const roadBy = new Uint8Array(PARALLEL ? W * H : 0);
+	if (PARALLEL) for (let c = 0; c < W * H; c++) if (roadNear[c]) { const x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) roadBy[v * W + u] = 1; } }
+	const BY_COST = 3;
+	const winds = path => { let run = 0, roads = 0; if (PARALLEL) for (const c of path) { if (!roadBy[c]) { run = 0; roads = 0; continue; } run++; if (onRoad(c)) roads++; if (run > (roads ? 8 : 4)) return true; } return false; };
 	const parallelRun = path => {
 		if (!PARALLEL) return false;
 		let run = 0, roads = 0;
@@ -116,6 +122,12 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		const on = new Set(path.filter(onRoad));
 		for (const c of on) { const x = c % W, y = (c / W) | 0; for (const [dx, dy] of [[1, 0], [0, 1]]) { const u = x + dx, v = y + dy; if (u < W && v < H && on.has(v * W + u)) return true; } }
 		return false;
+	};
+	// nor does one river, with those it joins, cross roads three times within 16 tiles (rulecheck R19): the crossings of it that do, none when it is fine
+	const weaves = path => {
+		const wet = new Set(path), q = [...path], on = [], far = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0)));
+		for (let h = 0; h < q.length; h++) { const c = q[h], x = c % W, y = (c / W) | 0; if (onRoad(c)) on.push(c); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const u = x + a, v = y + b, n = v * W + u; if (u >= 0 && v >= 0 && u < W && v < H && cells.has(n) && !wet.has(n)) { wet.add(n); q.push(n); } } }
+		return on.find(c => on.filter(d => far(c, d) <= 16).length >= 3 && path.includes(c));
 	};
 	// a coarse value noise, 0..1, one knot every 6 tiles
 	const G = 6, gw = Math.ceil(W / G) + 2, gh = Math.ceil(H / G) + 2, knots = new Float32Array(gw * gh);
@@ -167,9 +179,12 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	const RULE = !!(mountain && lake);
 	const beside = (m, c) => { const x = c % W, y = (c / W) | 0; return N4.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && m[v * W + u]; }); };
 	const inView = c => free(c) && !onRoad(c) && !(under && under[c]);
+	// S780 (K, 2026-12-26: "one that terminates on the road dead-end style (illegal as far as i knew)"): a river neither begins nor ends within a tile of a road. Its way was held off the roads, its two ends were not asked:
+	// a mountain or a lake with a road beside it took the river up to the road, and there it stopped (rulecheck R22: 40 places on 32 of 84 Classic maps of 0.3.41)
+	const offRoad = c => !(PARALLEL && roadNear[c]);
 	const EDGE_RIVERS = 0.1, SPENT_AFTER = 120;
 	const starts = [];
-	for (let c = 0; c < N; c++) if (inView(c) && (RULE ? beside(mountain, c) && !mouthAt.has(c) && !onBeach[c] : onEdge(c) || seaEnd(c))) starts.push(c);
+	for (let c = 0; c < N; c++) if (inView(c) && offRoad(c) && (RULE ? beside(mountain, c) && !mouthAt.has(c) && !onBeach[c] : onEdge(c) || seaEnd(c))) starts.push(c);
 	const T =process.env.VMAPGEN_RIVER_TRACE ? { starts: starts.length, target, nogoal: 0, toolong: 0, laid: 0, skip: 0 } : null;
 	if (!starts.length && !(nodes && nodes.length)) { if (T) console.error("[river] " + JSON.stringify(T)); return cells; }
 	let failed = 0;
@@ -185,6 +200,11 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	// at all until the lead's ruling of 2026-12-21, K's "PARALLEL WITH IT SHOULD NEVER HAPPEN": Coldshadow seed 2 had 7 in a row, 2 of them on the road.) A wheel with no such way is named in cells.dryNodes,
 	// and generate.js puts another building in its place (wheelswap.js).
 	//   k 0..3: one to four road-near tiles from the wheel. 4: off the road's side. 5, 6, 7: one, two, three road-near tiles. 8..: a road tile met, run r (1..4), a tiles after it (0..2): 8 + (r - 1) * 3 + a.
+	// S780 (the Reviewer and the lead, 2026-12-26: "a water wheel's river gets the same rule as the others"): and the state knows the run of tiles within two of a road (roadBy) as `winds` counts it, so the cheapest
+	// way found keeps that rule too. Before, a wheel's river knew the tiles beside a road alone and ran nine tiles along one at two tiles (Classic 144, p3_144L2_s4).
+	//   b 0: none. 1 to 4: so many, no road tile among them. 5 to 12: one to eight with a road tile among them. A state is (tile * KS + k) * BS + b.
+	const BS = 13;
+	const byStep = (b, n) => (!roadBy[n] ? 0 : b > 4 ? (b < 12 ? b + 1 : -1) : onRoad(n) ? b + 5 : b < 4 ? b + 1 : -1);
 	const KS = PARALLEL ? 20 : 1, OPEN = 7;
 	const step = (k, n) => {
 		if (!PARALLEL) return 0;
@@ -194,54 +214,60 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		const r = ((k - 8) / 3 | 0) + 1, a = (k - 8) % 3;
 		return onRoad(n) || r > 3 || a > 1 ? -1 : 8 + r * 3 + a + 1;
 	};
-	const sd = nodes && nodes.length ? new Float64Array(N * KS) : null, sp = sd ? new Int32Array(N * KS) : null;
+	const tileOf = s => Math.floor(s / BS / KS);
 	let nodeRivers = 0;
 	const dry = [], dryNodes = [];
 	for (const [gi, group] of (nodes || []).entries()) {
 		if (group.some(c => cells.has(c))) continue;
 		const src = group.filter(c => free(c) && !onRoad(c));
 		let path = null;
+		// it begins on a tile of the pool that is not beside a road where there is one with a legal way (S780); a pool that lies beside a road whole keeps its river at the wheel (S058)
+		const away = src.filter(offRoad), firsts = away.length && away.length < src.length ? [away, src] : [src];
+		for (const from of firsts) {
+		if (path) break;
 		// a way that comes back to its own road crossing further on (touchesItself) shuts that road tile to this wheel and is looked for again
 		const shut = new Set();
-		for (let turn = 0; turn < 12 && src.length && !path; turn++) {
-			sd.fill(Infinity); sp.fill(-1);
+		for (let turn = 0; turn < 12 && from.length && !path; turn++) {
+			const sd = new Map(), sp = new Map();
 			const hp = [];
 			const hpush = (d, s) => { hp.push([d, s]); let i = hp.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hp[p][0] <= hp[i][0]) break; [hp[p], hp[i]] = [hp[i], hp[p]]; i = p; } };
 			const hpop = () => { const top = hp[0], last = hp.pop(); if (hp.length) { hp[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hp.length && hp[l][0] < hp[m][0]) m = l; if (r < hp.length && hp[r][0] < hp[m][0]) m = r; if (m === i) break; [hp[m], hp[i]] = [hp[i], hp[m]]; i = m; } } return top; };
-			for (const c of src) { const s0 = c * KS + (PARALLEL && !roadNear[c] ? 4 : 0); sd[s0] = 0; hpush(0, s0); }
+			for (const c of from) { const s0 = (c * KS + (PARALLEL && !roadNear[c] ? 4 : 0)) * BS + (roadBy[c] ? 1 : 0); sd.set(s0, 0); hpush(0, s0); }
 			let goal = -1, edgeGoal = -1, edgeAt = Infinity;
 			const EDGE_PAY = 80;
 			while (hp.length) {
 				const [d, s] = hpop();
-				if (d > sd[s]) continue;
-				const c = (s / KS) | 0, k = s % KS;
-				if (k !== OPEN && !onRoad(c) && (seaEnd(c) || joins(c) || (RULE && inView(c) && sp[s] >= 0 && !onBeach[c] && (beside(lake, c) || beside(mountain, c))) || (!RULE && onEdge(c)))) { goal = s; break; }
+				if (d > sd.get(s)) continue;
+				const c = tileOf(s), k = Math.floor(s / BS) % KS, b = s % BS;
+				if (k !== OPEN && !onRoad(c) && (seaEnd(c) || joins(c) || (RULE && inView(c) && offRoad(c) && sp.has(s) && !onBeach[c] && (beside(lake, c) || beside(mountain, c))) || (!RULE && onEdge(c)))) { goal = s; break; }
 				// the map's edge only when no better end comes within EDGE_PAY of it
-				if (RULE && k !== OPEN && !onRoad(c) && onEdge(c) && edgeGoal < 0) { edgeGoal = s; edgeAt = d + EDGE_PAY; }
+				if (RULE && k !== OPEN && offRoad(c) && !onRoad(c) && onEdge(c) && edgeGoal < 0) { edgeGoal = s; edgeAt = d + EDGE_PAY; }
 				if (edgeGoal >= 0 && d > edgeAt) break;
 				const cx = c % W, cy = (c / W) | 0;
 				// the last tiles of the way so far: a step beside one of them (its own last tile aside) would leave the road's side for a tile and come straight back, which the count alone allows
 				const back = [];
-				if (PARALLEL) for (let q = sp[s], i = 0; q >= 0 && i < 8; q = sp[q], i++) back.push((q / KS) | 0);
+				if (PARALLEL) for (let q = sp.get(s), i = 0; q !== undefined && i < 8; q = sp.get(q), i++) back.push(tileOf(q));
 				for (const [dx, dy] of N4) {
 					const u = cx + dx, v = cy + dy;
 					if (u < 0 || v < 0 || u >= W || v >= H) continue;
 					const n = v * W + u;
 					if (!free(n) || cells.has(n) || shut.has(n) || !intoMouth(c, n) || alongRoad(c, n) || (riverBeside(n) && !joins(n))) continue;
 					if (back.some(q => Math.abs(q % W - u) + Math.abs(((q / W) | 0) - v) <= 1)) continue;
-					const nk = step(k, n);
-					if (nk < 0) continue;
-					const nd = d + cost[n] + (PARALLEL && roadNear[n] ? NEAR_COST : 0), ns = n * KS + nk;
-					if (nd < sd[ns]) { sd[ns] = nd; sp[ns] = s; hpush(nd, ns); }
+					const nk = step(k, n), nb = byStep(b, n);
+					if (nk < 0 || nb < 0) continue;
+					const nd = d + cost[n] + (roadNear[n] ? NEAR_COST : roadBy[n] ? BY_COST : 0), ns = (n * KS + nk) * BS + nb;
+					if (!(nd >= sd.get(ns))) { sd.set(ns, nd); sp.set(ns, s); hpush(nd, ns); }
 				}
 			}
 			if (goal < 0) goal = edgeGoal;
 			if (goal < 0) break;
 			const p0 = [];
-			for (let s = goal; s >= 0; s = sp[s]) p0.push((s / KS) | 0);
+			for (let s = goal; s !== undefined; s = sp.get(s)) p0.push(tileOf(s));
 			if (touchesItself(p0)) { const on = p0.filter(onRoad), bad = on.find(c => on.some(q => q !== c && Math.abs(q % W - c % W) + Math.abs(((q / W) | 0) - ((c / W) | 0)) === 1)); shut.add(bad); continue; }
-			if (parallelRun(p0.slice(0, Math.max(0, p0.length - 4)))) { console.error(`[river] a wheel's way at (${p0[p0.length - 1] % W},${(p0[p0.length - 1] / W) | 0}) runs beside a road although its search forbids it: not laid`); break; }
+			{ const c = PARALLEL ? weaves(p0) : undefined; if (c !== undefined) { shut.add(c); continue; } }
+			if (parallelRun(p0.slice(0, Math.max(0, p0.length - 4))) || winds([...p0].reverse())) { console.error(`[river] a wheel's way at (${p0[p0.length - 1] % W},${(p0[p0.length - 1] / W) | 0}) runs beside a road although its search forbids it: not laid`); break; }
 			path = p0;
+		}
 		}
 		if (!path) { const c = group[0]; dryNodes.push(gi); dry.push(c === undefined ? '?' : `(${c % W},${(c / W) | 0})${src.length ? '' : ' no free ground beside it'}`); continue; }
 		for (const c of path) cells.add(c);
@@ -255,17 +281,18 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		const s = starts[(rng() * starts.length) | 0];
 		if (cells.has(s) || riverBeside(s)) continue;
 		const sx = s % W, sy = (s / W) | 0;
-		const toEdge = RULE && rng() < EDGE_RIVERS;
+		const toEdge = RULE && rng() < EDGE_RIVERS, toRock = long && RULE && rng() < 0.5;
 		// S754R: where no lake, sea or river is left to run to, a river runs from one mountain to another, as a wheel's may: 2 of 12 maps of 36x36 had the same two rivers at River amount 2 as at 1, 290 of 400 tries with no end
 		const spent = RULE && failed >= SPENT_AFTER;
-		const ends = RULE ? c => inView(c) && (toEdge ? onEdge(c) : (beside(lake, c) && !onBeach[c]) || seaEnd(c) || joins(c) || (spent && beside(mountain, c) && !onBeach[c])) : isEnd;
+		const ends = RULE ? c => inView(c) && (toEdge ? onEdge(c) && offRoad(c) : ((beside(lake, c) || ((toRock || spent) && beside(mountain, c))) && !onBeach[c] && offRoad(c)) || seaEnd(c) || joins(c)) : isEnd;
 		// end to end 15 to 35% of the map's span: a river that reads as one, crossing a zone wall or two under its scenery
 		// shorter after each try that found no end, down to 8 (an island is smaller than the span: K's islands map had none)
 		// a mountain and its lake are 5 to 14 tiles apart at the least (stock's rivers: median 23 to 38 tiles long, the originals' 17), nearer after many tries without one
 		// drawnLength (a free layout): and the river is at most twice that long, a little more after each try without one. With no upper end the cheapest way from a mountain with no lake near it ran on to one far off or into another river
 		// (Classic 144, 20 maps: 4.5 rivers a 10,000 land of 26 tiles at the median, 63 percent of the water in rivers over 60; the 159 originals 10.3, 17 and 25). Such a mountain is passed over and another drawn. A template's
 		// rivers keep the engine's way: its Coldshadow 200 has 2.6 a 10,000 land, 80 percent of the water in rivers over 60.
-		const draw = rng(), span = 5 + 9 * draw, maxLen = RULE && drawnLength ? Math.round(2 * span * Math.pow(1.01, failed)) : Infinity;
+		// long (a planned map, S752, rivercount.js 2026-12-25): the originals of its type have 0.97 rivers to 1,000 tiles of land, 8 / 16 / 27 tiles long and the longest of a map 41, ours 1.35 of 8 / 13 / 23; and of their ends 34 of 100 are at a mountain, 30 at a lake
+		const draw = rng(), span = long ? 9 + 26 * draw * draw : 5 + 9 * draw, maxLen = RULE && drawnLength ? Math.round(2 * span * Math.pow(1.01, failed)) : Infinity;
 		const minLen = RULE ? Math.max(5, Math.round(span * Math.pow(0.97, failed))) : Math.max(8, Math.round((W + H) * (0.15 + 0.2 * draw) * Math.pow(0.8, failed)));
 		dist.fill(Infinity); prev.fill(-1);
 		dist[s] = 0;
@@ -287,7 +314,7 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 				if (RULE && riverBeside(n) && !(ends(n) && Math.max(Math.abs(u - sx), Math.abs(v - sy)) >= minLen)) continue;
 				// short of the goal, a tile on the edge, beside water or beside a river is a way along it, not into it
 				const along = (onEdge(n) || wetBeside(n) || riverBeside(n)) && Math.max(Math.abs(u - sx), Math.abs(v - sy)) < minLen ? 8 : 0;
-				const nd = d + cost[n] + along + (PARALLEL && roadNear[n] ? NEAR_COST : 0);
+				const nd = d + cost[n] + along + (PARALLEL ? (roadNear[n] ? NEAR_COST : roadBy[n] ? BY_COST : 0) : 0);
 				if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push(nd, n); }
 			}
 		}
@@ -297,7 +324,7 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		if (path.length > maxLen) { failed++; if (T) T.toolong++; continue; }
 		// the river the network asked for, not much more: a river longer than what is left (and a quarter) is passed over and the next try is shorter
 		if (cells.size + path.length > target * 1.25 + 4) { failed++; if (T) T.toolong++; continue; }
-		if (touchesItself(path) || parallelRun(path)) { failed++; if (T) T.nogoal++; continue; }
+		if (touchesItself(path) || parallelRun(path) || winds(path) || (PARALLEL && weaves(path) !== undefined)) { failed++; if (T) T.nogoal++; continue; }
 		for (const c of path) cells.add(c);
 		take(path);
 		if (T) T.laid++;

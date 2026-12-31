@@ -61,3 +61,11 @@ test('a loose piece with nothing at either end goes whole', () => {
 	assert.strictEqual(run(p).cut, loose.length);
 	assert.strictEqual(p.roadCells.size, 0);
 });
+
+test('a crooked spur goes back to its junction however many bends it has (S781, rulecheck R1)', () => {
+	const S = 48, at = (x, y) => y * S + x, road = [], spur = []; for (let x = 3; x <= 44; x++) road.push([x, 44]);
+	// up from (8,43), well off the towns, one tile up and one to the right, 38 bends
+	for (let k = 0, x = 8, y = 43; k < 38; k++) { spur.push([x, y]); if (k % 2) x++; else y--; }
+	const p = { roadCells: new Set([...road, ...spur].map(([x, y]) => at(x, y))), objects: [town(2, 44), town(45, 44)] }; trimRoadStubs(p, S, S, 0, mock().visitableCells, mock().blockingCells, mock().allowedDirs);
+	assert.deepStrictEqual(spur.filter(([x, y]) => p.roadCells.has(at(x, y))), []); assert.ok(road.every(([x, y]) => p.roadCells.has(at(x, y))), 'the road between the towns stays');
+});

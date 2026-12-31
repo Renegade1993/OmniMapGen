@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { safeIsDir } = require('./modCrawler');
+const objectNames = require('./objectNames');
 
 /// Minimal zip reader for VCMI content.zip archives (store/deflate only).
 function listZipEntries(buf) {
@@ -462,6 +463,8 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 						...(owner ? { overrides: ownerId } : rmg ? { rmg } : {}),
 						...(creatureId ? { creature: creatureId, creatures: allCreatures } : {}),
 						...(bankCreatures.length ? { bankCreatures: [...new Set(bankCreatures)] } : {}),
+						// guards of its own in any of its rewards: the engine's creature bank, whatever its type is called (TreasurePlacer getObjectCategory, S829)
+						...([...(Array.isArray(sub.rewards) ? sub.rewards : []), ...(Array.isArray(sub.levels) ? sub.levels : [])].some(lv => lv && lv.guards && lv.guards.length) ? { ownGuards: true } : {}),
 						// the tiles it shows when visited (a reward's revealTiles radius: the Redwood Observatory's 20), for spacing
 						// only an object whose every reward reveals tiles (the observatory: that is what it does); a reveal among other rewards (a bank's, a
 						// den's, a temple's) is no sight building (the Reviewer, Coldshadow seed 1: banks, corpses and temples were taken off)
@@ -640,9 +643,14 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 		}
 	}
 
+	// every name a map object may carry, the core's and each active mod's (objectNames.js, rulecheck R142)
+	const core = coreConfigDir ? objectNames.corePayloads(path.dirname(coreConfigDir)) : null;
+	index.namePayloads = core ? [...core] : null;
+
 	// Active mods in dependency order
 	for (const m of orderedMods || []) {
 		for (const { name, json, category } of modConfigPayloads(m.__dir, m)) {
+			if (core && objectNames.CATEGORIES.includes(category)) index.namePayloads.push(objectNames.slim(m.__id, category, json));
 			ingest(m.__id, json, name, category);
 			if (category === 'biomes') readBiomes(m.__id, json);
 		}
@@ -665,4 +673,4 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 }
 
 module.exports = { buildAssetIndex, modConfigPayloads, templateFootprint,
-	listZipEntries, readZipEntry, stripJsonComments, dropTrailingCommas };
+	listZipEntries, readZipEntry, stripJsonComments, dropTrailingCommas, parseJsonSafe };

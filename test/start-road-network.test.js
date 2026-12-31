@@ -37,7 +37,7 @@ const gen = (seed, extra = [], opts = null) => {
 	const out = path.join(testTmp(), `vmapgen_startroad_${seed}.vmap`);
 	const a = [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out, '--declaremods', '0', '--seed', String(seed), ...extra];
 	if (opts) for (const [k, v] of Object.entries(opts)) a.push('--' + k, String(v));
-	else a.push('--w', '108', '--h', '108', '--players', '4', '--humans', '1');
+	else a.push('--bio.roadNetwork', '1', '--w', '108', '--h', '108', '--players', '4', '--humans', '1');   // a planned map has the net only where its plan or the player asks for it (S752)
 	const r = spawnSync(process.execPath, a, { encoding: 'utf8', timeout: 380000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 	return out;

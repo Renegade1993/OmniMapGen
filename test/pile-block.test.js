@@ -74,3 +74,11 @@ test('the same draw gives the same block', () => {
 	const one = () => pileBlock([bank, art, chest, chest], true, rngOf(77)), f = b => JSON.stringify([b.placed.map(p => [p.x, p.y]), b.guard]);
 	assert.strictEqual(f(one()), f(one()));
 });
+
+test('two buildings of one pile keep a free tile between them; loot lies right beside a building (S608, S249: "deserter tower too close to a hill fort")', () => {
+	const { buildBlock } = require('../src/biome/pileblock'), HOUSE = { mask: ['BA'], visitableFrom: ['+++', '+-+', '+++'] }, CHEST = { mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] }, part = (tpl, pickup) => ({ tpl, pickup, value: 1000 });
+	const near = (a, b) => { let d = 99; for (const p of a.t.own) for (const q of b.t.own) d = Math.min(d, Math.max(Math.abs(p % 1024 - q % 1024), Math.abs(((p / 1024) | 0) - ((q / 1024) | 0)))); return d; };
+	let seed = 1, made = 0; const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+	for (let n = 0; n < 60; n++) { const b = buildBlock([part(HOUSE, false), part(CHEST, true), part(HOUSE, false)], rng); if (!b) continue; made++; assert.ok(near(b.placed[0], b.placed[2]) >= 2, 'the houses'); assert.strictEqual(near(b.placed[0], b.placed[1]), 1, 'the chest'); }
+	assert.ok(made > 20, `${made} of 60 made`);
+});

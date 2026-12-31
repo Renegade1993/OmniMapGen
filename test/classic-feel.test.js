@@ -14,7 +14,7 @@ const { genEnv } = require('./_vcmi');
 const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'src', 'main', 'generate-cli.js');
 const feel = require(path.join(ROOT, 'src', 'biome', 'classicFeel'));
-const layout = (args, env) => spawnSync(process.execPath, [CLI, '--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--seed', '5', ...args],
+const layout = (args, env) => spawnSync(process.execPath, [CLI, '--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--underground', '1', '--seed', '5', ...args],
 	{ encoding: 'utf8', cwd: ROOT, env: { ...genEnv(), ...env }, windowsHide: true, timeout: 240000 });
 const zonesOf = out => JSON.parse(out.trim().split('\n').find(l => l.startsWith('{"plan"'))).plan.reduce((n, p) => n + p.zoneLand.length, 0);
 
@@ -40,19 +40,19 @@ test('feel 1 is the Nostalgia band as it is and feel 0 moves levers to the origi
 });
 
 test('a lever the player named is never touched, and --feel is in the settings of the map', () => {
-	const a = layout(['--feel', '0', '--bio.zoneCells', '400']);
+	const a = layout(['--feel', '0', '--settingsversion', '2', '--bio.zoneCells', '400']);
 	assert.strictEqual(a.status, 0, a.stderr);
-	// 18 to 19 zones on seeds 5 to 7 since S442 added a lever to the draw (the later levers' draws moved, the pinned seed 5 gave 21 before); the Nostalgia band's own count is 15
-	assert.ok(zonesOf(a.stdout) > 15, 'zoneCells 400 by hand keeps its own zone count');
+	// 18 to 19 zones on seeds 5 to 7 since S442 added a lever to the draw (the later levers' draws moved, the pinned seed 5 gave 21 before); the Nostalgia band's own count is 15 on one level, 30 on two (on one dry level Classic has a planned map, whose lands are its plan's; S752, S752P)
+	assert.ok(zonesOf(a.stdout) < 30, 'zoneCells 400 by hand, where the band has 329 on two levels, keeps its own zone count');
 	const b = layout(['--feel', '0']);
 	assert.ok(/feel 0\.00/.test(b.stdout), 'the draw is in the random line');
-	// the zone count at feel 0 is drawn between the Nostalgia band's 15 and the originals' count, so one pinned seed can land on 15 (seed 5 does since S442 moved the draws): any of three seeds off 15 is the proof
+	// the zone count at feel 0 is drawn between the Nostalgia band's 30 and the originals' count, so one pinned seed can land on 30: any of three seeds off it is the proof
 	const counts = [zonesOf(b.stdout), zonesOf(layout(['--feel', '0', '--seed', '6']).stdout), zonesOf(layout(['--feel', '0', '--seed', '7']).stdout)];
-	assert.ok(counts.some(c => c !== 15), 'at feel 0 the zone count is not the Nostalgia band\'s 15: ' + counts);
-	assert.strictEqual(zonesOf(layout(['--feel', '1']).stdout), 15, 'at feel 1 it is');
+	assert.ok(counts.some(c => c !== 30), 'at feel 0 the zone count is not the Nostalgia band\'s 30: ' + counts);
+	assert.strictEqual(zonesOf(layout(['--feel', '1']).stdout), 30, 'at feel 1 it is');
 });
 
-test('VMAPGEN_CLASSIC_FEEL=0 is the Nostalgia band alone: 15 zones at 108', () => {
+test('VMAPGEN_CLASSIC_FEEL=0 is the Nostalgia band alone: 30 zones at 108 on two levels', () => {
 	const r = layout([], { VMAPGEN_CLASSIC_FEEL: '0' });
-	assert.strictEqual(zonesOf(r.stdout), 15);
+	assert.strictEqual(zonesOf(r.stdout), 30);
 });

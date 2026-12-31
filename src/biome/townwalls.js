@@ -11,9 +11,9 @@
 /** Step costs added on the tiles round towns: what a road pays to run at a wall or under the picture, one tile farther out (the tile beside a road stays open, so a road there still keeps scenery off the wall), and two. */
 const WALL = 12, NEXT = 6, THIRD = 2;
 
-/** The tiles that touch a town's walls, its own left out. gate: [x, y]. The way straight out of the gate is no wall. */
-function wallTiles([gx, gy], W, H) {
-	const out = []; for (let y = gy - 3; y <= gy + 1; y++) for (let x = gx - 3; x <= gx + 3; x++) { if (x < 0 || y < 0 || x >= W || y >= H || (Math.abs(x - gx) <= 2 && y >= gy - 2 && y <= gy) || (x === gx && y > gy)) continue; out.push(y * W + x); }
+/** The tiles that touch a town's walls, its own left out. gate: [x, y]. The way straight out of the gate is no wall; with `front`, neither is the row before the gate. */
+function wallTiles([gx, gy], W, H, front = false) {
+	const out = []; for (let y = gy - 3; y <= gy + (front ? 0 : 1); y++) for (let x = gx - 3; x <= gx + 3; x++) { if (x < 0 || y < 0 || x >= W || y >= H || (Math.abs(x - gx) <= 2 && y >= gy - 2 && y <= gy) || (x === gx && y > gy)) continue; out.push(y * W + x); }
 	return out;
 }
 /** The tiles under the part of a town's picture that stands above its walls. */
@@ -22,11 +22,11 @@ function pictureTiles([gx, gy], W, H) {
 	return out;
 }
 /** Per tile the cost to add for a road, 0 away from towns. */
-function wallCost(gates, W, H) {
+function wallCost(gates, W, H, front = false) {
 	const add = new Float64Array(W * H);
 	for (const g of gates) {
-		for (const [r, v] of [[2, THIRD], [1, NEXT]]) for (let y = g[1] - 3 - r; y <= g[1] + 1 + r; y++) for (let x = g[0] - 3 - r; x <= g[0] + 3 + r; x++) if (x >= 0 && y >= 0 && x < W && y < H && !(x === g[0] && y > g[1])) add[y * W + x] = Math.max(add[y * W + x], v);
-		for (const c of [...wallTiles(g, W, H), ...pictureTiles(g, W, H)]) add[c] = WALL;
+		for (const [r, v] of [[2, THIRD], [1, NEXT]]) for (let y = g[1] - 3 - r; y <= g[1] + (front ? 0 : 1 + r); y++) for (let x = g[0] - 3 - r; x <= g[0] + 3 + r; x++) if (x >= 0 && y >= 0 && x < W && y < H && !(x === g[0] && y > g[1])) add[y * W + x] = Math.max(add[y * W + x], v);
+		for (const c of [...wallTiles(g, W, H, front), ...pictureTiles(g, W, H)]) add[c] = WALL;
 	}
 	return add;
 }
@@ -38,15 +38,17 @@ function wallCost(gates, W, H) {
  * counted eight ways (MapGen Dev, 2026-12-24: counted by sides alone a trunk was taken for an arm and parted); what hung together by its sides still does. Returns { towns, moved, left }.
  */
 const MORE = 16;
-function offWalls({ roads, W, H, gates, open, zone, doors = [], shore = null }) {
-	const out = { towns: 0, moved: 0, left: 0 }, add = wallCost(gates, W, H);
+// `front` (templates, S811): the row before a town's gate is left to a road that runs past below the town. VCMI's own maps of a template have road on 35 percent of the tiles that touch a town, ours 9: moved off the front
+// row, a passing road left the town one short road to its gate.
+function offWalls({ roads, W, H, gates, open, zone, doors = [], shore = null, front = false }) {
+	const out = { towns: 0, moved: 0, left: 0 }, add = wallCost(gates, W, H, front);
 	const around = (c, D) => { const x = c % W, y = (c / W) | 0, r = []; for (const [dx, dy] of D) if (x + dx >= 0 && y + dy >= 0 && x + dx < W && y + dy < H) r.push((y + dy) * W + x + dx); return r; };
 	const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], D8 = [...D4, [1, 1], [1, -1], [-1, 1], [-1, -1]], four = c => around(c, D4), eight = c => around(c, D8);
 	const netOf = (R, c, beside) => { const net = new Set([c]), q = [c]; for (let h = 0; h < q.length; h++) for (const n of beside(q[h])) if (R.has(n) && !net.has(n)) { net.add(n); q.push(n); } return net; };
-	const at = new Set(gates.flatMap(g => [...wallTiles(g, W, H), ...pictureTiles(g, W, H)])), bad = R => { let n = 0; for (const c of at) if (R.has(c)) n++; return n; };
+	const at = new Set(gates.flatMap(g => [...wallTiles(g, W, H, front), ...pictureTiles(g, W, H)])), bad = R => { let n = 0; for (const c of at) if (R.has(c)) n++; return n; };
 	const places = [...doors, ...gates.map(([x, y]) => [x - 1, x, x + 1].filter(u => u >= 0 && u < W && y + 1 < H).map(u => (y + 1) * W + u))], served = R => places.map(d => d.some(c => R.has(c)));
 	for (const g of gates) {
-		const mine = new Set([...wallTiles(g, W, H), ...pictureTiles(g, W, H)].filter(c => roads.has(c))); let did = false;
+		const mine = new Set([...wallTiles(g, W, H, front), ...pictureTiles(g, W, H)].filter(c => roads.has(c))); let did = false;
 		while (mine.size) {
 			const piece = [mine.values().next().value]; mine.delete(piece[0]); for (let h = 0; h < piece.length; h++) for (const n of eight(piece[h])) if (mine.delete(n)) piece.push(n);
 			const inP = new Set(piece), ends = [...new Set(piece.flatMap(eight).filter(n => roads.has(n) && !inP.has(n)))], now = new Set(roads); for (const c of piece) now.delete(c);

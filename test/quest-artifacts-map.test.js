@@ -10,13 +10,18 @@ const DATA = process.env.VMAPGEN_SPRITE_ROOT || '';
 const bare = s => String(s).split(':').pop();
 
 for (const [name, args] of [['Jebus Cross 108x108', ['--template', 'Jebus Cross', '--w', '108', '--h', '108', '--players', '4']], ['no template 108x108', ['--w', '108', '--h', '108', '--players', '4']]])
-	test(`${name}: every seer's hut asks for what lies on the map, and every mod on it is named`, { timeout: 200000 }, () => {
+	test(`${name}: every seer's hut asks for what lies on the map, and every mod on it is named`, { timeout: 900000 }, () => {
 		const out = path.join(testTmp(), `vmapgen_quest_${process.pid}_${args.length}.vmap`);
-		const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out, '--declaremods', DATA ? '1' : '0', '--seed', '4', ...(DATA ? ['--vcmiuserdir', DATA] : []), ...args],
-			{ encoding: 'utf8', timeout: 180000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
-		assert.strictEqual(r.status, 0, r.stderr.slice(-600));
-		const M = sight.load(out), huts = M.objs.filter(o => o.type === 'seerHut'), lying = new Map(M.objs.filter(o => o.type === 'artifact').map(o => [bare(o.subtype), o]));
-		assert.ok(huts.length > 0, 'no hut on this map');
+		// a map need not have a hut (the originals of 108x108 have 0 to 4; seed 4 drew none from December 2026): the first seed that draws one is the case, and one of five must
+		let M, huts = [];
+		for (const seed of ['4', '5', '6', '7', '8']) {
+			const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out, '--declaremods', DATA ? '1' : '0', '--seed', seed, ...(DATA ? ['--vcmiuserdir', DATA] : []), ...args],
+				{ encoding: 'utf8', timeout: 180000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
+			assert.strictEqual(r.status, 0, r.stderr.slice(-600));
+			M = sight.load(out); huts = M.objs.filter(o => o.type === 'seerHut'); if (huts.length) break;
+		}
+		const lying = new Map(M.objs.filter(o => o.type === 'artifact').map(o => [bare(o.subtype), o]));
+		assert.ok(huts.length > 0, 'no hut on five maps');
 		const asked = huts.map(h => h.options.quest.limiter).filter(l => { if (l.artifacts.length) return true; assert.ok(Object.keys(l.resources || {}).length === 1); return false; }).map(l => bare(l.artifacts[0]));
 		if (DATA) assert.ok(asked.length > 0, 'every hut asks for resources'); else assert.strictEqual(asked.length, 0);
 		assert.strictEqual(new Set(asked).size, asked.length, 'two huts ask for one artifact');

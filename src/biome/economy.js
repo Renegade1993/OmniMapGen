@@ -24,7 +24,6 @@ const { BIOME_CLASS } = require('./biomes');
 // asks getMostSpecificTemplates (lib/mapObjectConstructors/AObjectTypeHandler.cpp:235-254: the templates that fit the ground, those with
 // the fewest allowed terrains) and draws one at random. No mod and no mine is named here. Mod grounds only, and only on a map that declares
 // its mods; core grounds keep the art below. A ground whose data names no art for a mine keeps the kin art (terrainArt.js).
-// VMAPGEN_MINE_GROUND_ART=0 off.
 const OWN = new Map();       // "subtype|ground code" -> [{ animation, mask, visitableFrom }]
 const OWN_MOD = new Map();   // art (lower case) -> the mod whose template it is, for the map header
 let ownRng = () => 0;
@@ -37,7 +36,7 @@ function setModMineArt(assetIndex, seed = 1) {
 	OWN_MOD.clear();
 	let h = ((Number(seed) || 1) ^ 0x5059a) >>> 0 || 1;   // a stream of its own, so no other draw moves
 	ownRng = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
-	if (!assetIndex || !assetIndex.objects || !assetIndex.terrains || process.env.VMAPGEN_MINE_GROUND_ART === '0') return '';
+	if (!assetIndex || !assetIndex.objects || !assetIndex.terrains) return '';
 	const { CORE } = require('./terrainArt');
 	const grounds = new Set();
 	for (const [short, terrain] of assetIndex.terrains) {

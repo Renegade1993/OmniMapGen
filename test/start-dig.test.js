@@ -12,6 +12,7 @@ const fs = require('fs');
 const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 const { blockingCells, visitableCells, REMOVABLE_TYPES } = require('../src/biome/content');
+const { openSealedByObjects, guardDugBorders } = require('../src/biome/plan');
 
 const generate = (args, env = {}) => {
 	const out = path.join(testTmp(), `vmapgen_dig_${process.pid}_${args.join('_').replace(/[^a-z0-9_.]/gi, '')}.vmap`);
@@ -69,14 +70,31 @@ test('108x108, four players, Biome connections 0.35, no portals, seed 670084743:
 	fs.rmSync(out, { force: true });
 });
 
-// The dig itself needs a map that shuts a start in. Of the twelve seeds 670084743 to 670084754 of these settings one does on the generator of 0.3.30, 670084753 (found by scanning
-// the twelve, .tmp\m1107\dig_scan.js, 2026-11-07), so the dig's case is that seed: the start is dug out, the hole has a guard, and the four starts are in one piece.
-// Since S042 (2026-12-22) Classic's starts are drawn and each is joined to half of the ground, so this seed shuts none in: the case keeps the corners it was chosen on.
-test('108x108, four players, Biome connections 0.35, no portals, seed 670084753: a start shut in is dug out, the hole is guarded, and all four starts are in one piece', { timeout: 300000 }, () => {
-	const { r, out } = generate(DIG_ARGS('670084753'), { VMAPGEN_CLASSIC_STARTS: '0', VMAPGEN_START_HALF: '0', VMAPGEN_MIDDLE_DRAW: '0' });
-	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
-	assert.strictEqual(townPieces(out), 1, 'red, blue, tan and green walk to each other');
-	assert.ok(/dug out through them/.test(r.stderr), 'this seed needs the border dig');
-	assert.ok(/guard\(s\) on the holes dug through zone borders/.test(r.stderr), 'the hole it dug has a guard');
-	fs.rmSync(out, { force: true });
+// The dig itself on a level made by hand: two zones, a wall of scenery along their line, a town on each side. A whole map that shuts a start in went with each change to the zone cut
+// (the pinned seed 670084753 last, on December 27th, 2026), and since S042 each drawn start is joined to half of the ground, so the pass is asked directly.
+const walled = () => {
+	const W = 20, H = 20, objects = [], zone = new Int32Array(W * H), blocked = new Uint8Array(W * H);
+	for (let c = 0; c < W * H; c++) zone[c] = c % W < 10 ? 0 : 1;
+	const town = (x, y, owner) => ({ type: 'randomTown', l: 0, x, y, instanceName: `t${x}`, template: { mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] }, options: { owner } });
+	objects.push(town(3, 10, 'red'), town(16, 10, 'blue'));
+	for (let y = 0; y < H; y++) for (const x of [9, 10]) objects.push({ type: 'mountain', l: 0, x, y, instanceName: `m${x}_${y}`, template: { mask: ['B'] } });
+	for (const o of objects) blocked[o.y * W + o.x] |= 1;
+	return { W, H, objects, zone, blocked };
+};
+const dig = (m, digBorders) => openSealedByObjects(m.objects, m.W, m.H, 0, m.blocked, [{ x: 3, y: 10 }, { x: 16, y: 10 }], [], [], null, false, m.zone, digBorders);
+const walks = m => {
+	const at = (x, y) => y * m.W + x, seen = new Set([at(3, 11)]), q = [at(3, 11)];
+	while (q.length) { const c = q.pop(), x = c % m.W, y = (c / m.W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy, n = at(u, v); if (u < 0 || v < 0 || u >= m.W || v >= m.H || seen.has(n) || m.objects.some(o => o.type === 'mountain' && o.x === u && o.y === v)) continue; seen.add(n); q.push(n); } }
+	return seen.has(at(16, 11));
+};
+
+test('a start shut in by a wall along a zone border is dug out, and the hole gets a guard', () => {
+	const shut = walled();
+	dig(shut, false);
+	assert.strictEqual(walks(shut), false, 'the premise: without the last resort the wall on the border stays');
+	const m = walled();
+	assert.ok(dig(m, true) > 0, 'scenery was taken out');
+	assert.ok(walks(m), 'the two towns walk to each other');
+	assert.ok(m.objects.dugBorders && m.objects.dugBorders.length === 1, 'one hole through the border is on the list');
+	assert.strictEqual(guardDugBorders(m.objects, 0, m.W, m.H, m.blocked, m.zone, {}, 1), 1, 'and it is guarded');
 });

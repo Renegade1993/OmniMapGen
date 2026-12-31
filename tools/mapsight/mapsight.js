@@ -200,11 +200,21 @@ function render(file, out, args) {
 	fs.unlinkSync(dump);
 }
 
+/** Before a picture: the map rules the map breaks (src/rulecheck, S781). A picture with a broken rule is one to find the fault by, never one to show Kaylan. */
+function askRules(args) {
+	const f = args.find(a => /\.vmap$/i.test(a) && fs.existsSync(a)); if (!f) return; const { checkMap, linesOf } = require('../../src/rulecheck'), L = linesOf(checkMap(f), 3).filter(l => /^(BROKEN|NOT JUDGED)/.test(l));
+	if (L.length) console.error(`NOT FOR KAYLAN'S EYES: ${path.basename(f)} breaks a map rule, or one could not be judged\n  ${L.join('\n  ')}`);
+	return L;
+}
+/** ...and the picture itself says so: a red frame and the rules' names (S781: a break shows as red). */
+function stamp(png, L) { if (L && L.length && fs.existsSync(png)) spawnSync('py', [path.join(HERE, '../rulecheck/stamp.py'), png, L.map(l => l.replace(/^BROKEN (R\d+) \([^)]*\) (.*?): .*$/, '$1 $2').slice(0, 150)).join('|')], { encoding: 'utf8', timeout: 60000, ...NO_WINDOW }); }
+
 function main() {
 	const [cmd, ...args] = process.argv.slice(2);
+	const broken = cmd === 'card' || cmd === 'render' || cmd === 'minimap' ? askRules(args) : null;
 	if (cmd === 'card') return card(args[0], args.slice(1));
 	if (cmd === 'near') return near(args[0], args.slice(1));
-	if (cmd === 'render') return render(args[0], args[1], args.slice(2));
+	if (cmd === 'render') { render(args[0], args[1], args.slice(2)); return stamp(args[1], broken); }
 	if (cmd === 'convert') { console.log(resolveMap(args[0])); return; }
 	if (cmd === 'compare' || cmd === 'gate') return require('./lib/compare').main(cmd, args);
 	if (cmd === 'diff') return require('./lib/diff').main(args);

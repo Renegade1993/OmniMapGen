@@ -14,7 +14,10 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { genEnv, testTmp } = require('./_vcmi');
+const { genEnv, testTmp, useTestRoots } = require('./_vcmi');
+// the check below reads the maps in this process, and a dwelling's level comes from the test install's data: without this a run whose caller set no VCMI_ROOT counted every dwelling as level 4 or more, and the test
+// stood red at 22.5 percent on a generator that was at 11.9 (December 27th, 2026)
+useTestRoots();
 const { runChecks } = require('../tools/harness/playtest_checks');
 
 const OPTS = {
@@ -43,7 +46,7 @@ const OPTS = {
 // Since 2026-12-24 (the lead, by S055, K: "t4 and above usually require guard fights to access and flag") the bar holds for levels 4 and up on every Classic type, Open Country included; levels 1 to 3 are only told.
 const SEEDS = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
 test('K settings 108x108 two players free layout, seeds 20 to 29: fronts of dwellings of level 4 and up open under 20%, the playable gate limit', { timeout: 1200000 }, t => {
-	let open = 0, dwellings = 0, small = 0, nSmall = 0;
+	let open = 0, dwellings = 0, small = 0, nSmall = 0, bare = 0, dear = 0;
 	for (const seed of SEEDS) {
 		const out = path.join(testTmp(), `vmapgen_dwfront_${process.pid}_${seed}.vmap`);
 		const args = [...Object.entries(OPTS).flatMap(([k, v]) => ['--' + k, v]), '--seed', String(seed), '--out', out];
@@ -53,6 +56,7 @@ test('K settings 108x108 two players free layout, seeds 20 to 29: fronts of dwel
 			assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 			const a = runChecks(out, ['approach-open']).checks['approach-open'];
 			open += Math.round((a.nums.dwellings || 0) * (a.nums.nDwellings || 0)); dwellings += a.nums.nDwellings || 0; small += a.nums.small || 0; nSmall += a.nums.nSmall || 0;
+			bare += Math.round((a.nums.piles || 0) * (a.nums.nPiles || 0)); dear += a.nums.nPiles || 0;
 		} finally {
 			for (const f of [out, out + '.zones.json']) try { fs.unlinkSync(f); } catch (e) { /* gone already */ }
 		}
@@ -61,4 +65,8 @@ test('K settings 108x108 two players free layout, seeds 20 to 29: fronts of dwel
 	assert.ok(dwellings + nSmall >= 4 * SEEDS.length, `dwellings ${dwellings + nSmall}`);
 	assert.ok(dwellings >= 15, `dwellings of level 4 and up ${dwellings}`);
 	assert.ok(open / dwellings < 0.2, `dwelling fronts open ${open} of ${dwellings} (${(100 * open / dwellings).toFixed(1)}%), bar 20%`);
+	// the same maps: dear pieces a hero takes from behind their stack (S166, S050; on 28 of the originals 68 of 299, on planned maps 11 of 114 before the pieces in a narrow way traded places, 2026-12-26)
+	t.diagnostic(`dear pieces open on a side ${bare} of ${dear}`);
+	assert.ok(dear >= 4 * SEEDS.length, `dear pieces ${dear}`);
+	assert.ok(bare / dear < 0.08, `dear pieces open on a side ${bare} of ${dear}, bar 8%`);
 });

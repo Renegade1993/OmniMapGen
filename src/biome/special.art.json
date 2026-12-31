@@ -1,5 +1,5 @@
 {
- "_provenance": "Harvested 2026-11-19 (S350) from 127 converted original scenarios: the art of the hill fort, sign, cartographer and one-way monolith kinds and the core grounds each stood on. Same shape as objectTerrains.json art.",
+ "_provenance": "Harvested 2026-12-26 (S350) from 127 converted original scenarios: the art of the hill fort, sign, cartographer and one-way monolith kinds, of the cover of darkness, the eye and the hut of the magi, abandoned mines, magic springs and lighthouses (S052), and the core grounds each stood on. Same shape as objectTerrains.json art.",
  "art": {
   "AVXmn1y0": {
    "type": "monolithOneWayEntrance",
@@ -86,6 +86,74 @@
     "+++"
    ]
   },
+  "AVXhutm0": {
+   "type": "hutOfTheMagi",
+   "subtype": "object",
+   "n": 82,
+   "terrains": {
+    "grass": 22,
+    "swamp": 4,
+    "dirt": 17,
+    "subterra": 12,
+    "sand": 4,
+    "snow": 14,
+    "rough": 7,
+    "lava": 2
+   },
+   "mask": [
+    "VVV",
+    "VVV",
+    "VAV"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXeyem0": {
+   "type": "eyeOfTheMagi",
+   "subtype": "object",
+   "n": 141,
+   "terrains": {
+    "lava": 15,
+    "swamp": 17,
+    "dirt": 14,
+    "sand": 9,
+    "grass": 30,
+    "subterra": 20,
+    "rough": 25,
+    "snow": 9
+   },
+   "mask": [
+    "VV",
+    "VA"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXmags0": {
+   "type": "magicSpring",
+   "subtype": "magicSpring",
+   "n": 47,
+   "terrains": {
+    "rough": 45,
+    "dirt": 2
+   },
+   "mask": [
+    "VVV",
+    "VVV",
+    "VAA"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
   "AVXmapw0": {
    "type": "cartographer",
    "subtype": "cartographerWater",
@@ -95,6 +163,27 @@
     "VVV",
     "VVV",
     "VAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXabnd0": {
+   "type": "mine",
+   "subtype": "abandoned",
+   "n": 33,
+   "terrains": {
+    "sand": 5,
+    "dirt": 23,
+    "rough": 1,
+    "grass": 3,
+    "snow": 1
+   },
+   "mask": [
+    "VVVV",
+    "VBAB"
    ],
    "visitableFrom": [
     "---",
@@ -120,6 +209,31 @@
     "VV",
     "VV",
     "AB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXlths0": {
+   "type": "lighthouse",
+   "subtype": "lighthouse",
+   "n": 70,
+   "terrains": {
+    "sand": 12,
+    "grass": 23,
+    "dirt": 18,
+    "lava": 3,
+    "swamp": 5,
+    "rough": 5,
+    "snow": 4
+   },
+   "mask": [
+    "VVV",
+    "VVV",
+    "VVV",
+    "VVA"
    ],
    "visitableFrom": [
     "---",
@@ -263,6 +377,31 @@
     "VVV",
     "VVV",
     "VBA"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXcovr0": {
+   "type": "coverOfDarkness",
+   "subtype": "coverOfDarkness",
+   "n": 77,
+   "terrains": {
+    "lava": 12,
+    "grass": 19,
+    "swamp": 10,
+    "rough": 9,
+    "dirt": 14,
+    "snow": 4,
+    "subterra": 3,
+    "sand": 6
+   },
+   "mask": [
+    "VVV",
+    "VVV",
+    "VAB"
    ],
    "visitableFrom": [
     "---",
@@ -447,6 +586,26 @@
     "+++"
    ]
   },
+  "AvMAbMG": {
+   "type": "mine",
+   "subtype": "abandoned",
+   "n": 18,
+   "terrains": {
+    "swamp": 2,
+    "grass": 13,
+    "lava": 2,
+    "dirt": 1
+   },
+   "mask": [
+    "VVV",
+    "BAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
   "AVXmapu0": {
    "type": "cartographer",
    "subtype": "cartographerSubterranean",
@@ -460,6 +619,136 @@
     "VVV",
     "VVV",
     "VAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamSu": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 8,
+   "terrains": {
+    "subterra": 7,
+    "sand": 1
+   },
+   "mask": [
+    "VVVV",
+    "VBAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamSn": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 9,
+   "terrains": {
+    "snow": 9
+   },
+   "mask": [
+    "VVVV",
+    "VVVV",
+    "VBAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamGr": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 8,
+   "terrains": {
+    "grass": 6,
+    "dirt": 2
+   },
+   "mask": [
+    "VVV",
+    "BAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamRo": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 8,
+   "terrains": {
+    "rough": 5,
+    "lava": 1,
+    "dirt": 1,
+    "grass": 1
+   },
+   "mask": [
+    "VVV",
+    "VBB",
+    "BAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamLv": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 6,
+   "terrains": {
+    "lava": 6
+   },
+   "mask": [
+    "VVVV",
+    "VVBV",
+    "VBAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamDs": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 17,
+   "terrains": {
+    "sand": 17
+   },
+   "mask": [
+    "VVVV",
+    "VBBB",
+    "VBAB"
+   ],
+   "visitableFrom": [
+    "---",
+    "+-+",
+    "+++"
+   ]
+  },
+  "AVXamSw": {
+   "type": "abandonedMine",
+   "subtype": "mine",
+   "n": 10,
+   "terrains": {
+    "swamp": 7,
+    "grass": 3
+   },
+   "mask": [
+    "VVVV",
+    "VBBB",
+    "VBAB"
    ],
    "visitableFrom": [
     "---",

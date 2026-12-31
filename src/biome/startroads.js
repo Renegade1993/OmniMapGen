@@ -368,12 +368,12 @@ function joinStartRoads(plan, W, H, l, d) {
  * between the two main pieces over ground of those two zones only (a doorway guard's tile is passable: the road runs under it as the engine's does), at most 400 tiles long (seed 19 needed 181: the junction cave is a long thin way).
  * d.doors (Map from "a,b" to the tiles of that link's doorway): the road crosses the zone line there and nowhere else, so no wall between two zones opens (S277, 2026-12-22: on 5e3a90fa 34 of the 681 links a
  * template gives a road had none across the line, and 27 of 360 starts stood off their map's road net; the engine's maps 0 of 330).
- * VMAPGEN_LINK_ROADS=0 skips it. Returns { pairs, joined, tiles, cleared, left }.
+ * Returns { pairs, joined, tiles, cleared, left }.
  */
 function joinLinkRoads(plan, W, H, l, d) {
 	const R = plan.roadCells, N = W * H, zl = d.zone;
 	const out = { pairs: 0, joined: 0, tiles: 0, cleared: 0, left: 0 };
-	if (process.env.VMAPGEN_LINK_ROADS === '0' || !R || !R.size || !zl || !d.links || !d.links.length) return out;
+	if (!R || !R.size || !zl || !d.links || !d.links.length) return out;
 	const water = l === 0 && plan.p && plan.p.water, om = plan.openMask;
 	const hard = new Uint8Array(N), decor = new Uint8Array(N), loot = new Uint8Array(N), decorOf = new Map();
 	const solid = new Uint8Array(N), ring = new Uint8Array(N), goods = new Uint8Array(N);   // for the walk without a fight: what shuts a tile but scenery, the stacks' rings, the tiles something stands on or is entered from

@@ -21,7 +21,8 @@ function emptyZones(seed) {
 	const out = path.join(testTmp(), `vmapgen_zone_reach_${seed}.vmap`);
 	const a = [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out, '--declaremods', '0', '--seed', String(seed)];
 	for (const [k, v] of Object.entries(K)) a.push('--' + k, String(v));
-	const r = spawnSync(process.execPath, a, { encoding: 'utf8', timeout: 240000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
+	// ten minutes a map: the question is the zones, not the time (133 to 183 s on a quiet PC, more where other jobs share the processors; stopped at 240 s its status read null and the test spoke of a broken map)
+	const r = spawnSync(process.execPath, a, { encoding: 'utf8', timeout: 600000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
 	const M = sight.load(out);
 	const land = new Map(), loot = new Map();
@@ -39,11 +40,11 @@ function emptyZones(seed) {
 	return { empty: [...land].filter(([z, n]) => n >= 100 && !loot.get(z)).map(([z]) => z), bare };
 }
 
-test('K water settings, 144x144 one level 2 players: no zone is swept empty (seeds 3, 4 and 5 each lost one or two)', { timeout: 800000 }, () => {
+test('K water settings, 144x144 one level 2 players: no zone is swept empty (seeds 3, 4 and 5 each lost one or two)', { timeout: 1900000 }, () => {
 	for (const seed of [3, 4, 5]) assert.deepStrictEqual(emptyZones(seed).empty, [], `seed ${seed}`);
 });
 
-test('K water settings seed 7: the plain inside the hub zone is filled (16 bare 12x12 windows before the fill joined the pieces of a zone, 2 after)', { timeout: 500000 }, () => {
+test('K water settings seed 7: the plain inside the hub zone is filled (16 bare 12x12 windows before the fill joined the pieces of a zone, 2 after)', { timeout: 1300000 }, () => {
 	// seeds 7 and 8 summed, at most 5 a map: seed 7 alone read 7, 4 and 6 on successive builds of 2026-10-08 with the layout reshuffled each
 	// time (the 80-map grid: 3 and 4 bare windows over all of it), so one map swung across the bound; a broken fill reads 16 on seed 7 alone
 	const a = emptyZones(7), b = emptyZones(8);

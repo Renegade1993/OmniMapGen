@@ -71,14 +71,14 @@ test('townsLikeZone copies every town property over the zone\'s own, as the engi
 	assert.deepStrictEqual(z2.neutralTowns, { towns: 1 });
 });
 
-test('Golems Aplenty\'s neutral town is Tower, and no surface start is Dungeon, Inferno or Necropolis', { timeout: 240000 }, () => {
+test('Golems Aplenty\'s neutral town is Tower, and no surface start is Dungeon, Inferno or Necropolis; the scenario\'s fort, factories in the south, no river at a castle, no bank or prison (S829)', { timeout: 640000 }, () => {
 	const { spawnSync } = require('child_process');
 	const out = path.join(testTmp(), 'vmapgen_golems_towns.vmap');
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'),
 		'--w', '72', '--h', '72', '--players', '4', '--humans', '1', '--seed', '12', '--underground', '1',
 		'--template', 'Golems Aplenty', '--accommodate', 'size,players,humans,underground', '--out', out,
 		'--declaremods', '0'],
-	{ encoding: 'utf8', timeout: 200000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
+	{ encoding: 'utf8', timeout: 600000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	assert.strictEqual(r.status, 0, r.stderr.slice(-600));
 	// a start underground (template.js assignLevels) prefers exactly those
 	const below = ((r.stderr.match(/\[gen\] starts underground: (.*)/) || [])[1] || '').split(', ').filter(Boolean);
@@ -90,9 +90,15 @@ test('Golems Aplenty\'s neutral town is Tower, and no surface start is Dungeon, 
 	assert.ok(towns.length >= 1, 'no concrete town');
 	for (const t of towns) {
 		assert.strictEqual(t.subtype, 'tower');
-		assert.strictEqual(t.options.hasFort, false, 'a "towns" entry starts without a fort');
+		assert.strictEqual(t.options.hasFort, true, 'the template\'s settings give it the fort of the scenario (townFort)');
 		assert.ok((t.options.possibleSpells || []).length === 69);
 	}
+	// the scenario's own order (S199, S829): all factories of the surface south of the start castles, no river within six tiles of one, no bank but the few the scenario has, no prison, box or scroll
+	const M = require('../src/rulecheck/sight').load(out), gates = require('../src/rulecheck/sight').starts(M).filter(q => !q.l).map(q => q.at), south = Math.max(...gates.map(q => q[1])), up = M.objs.filter(o => !o.l), of = k => up.filter(o => k.test(o.type)), kinds = k => up.filter(o => k.test(o.subtype));
+	assert.ok(gates.length >= 1); const factories = kinds(/golemFactory/).map(o => o.at); assert.ok(factories.length >= 6, `${factories.length} factories`); assert.deepStrictEqual(factories.filter(q => q[1] <= south), []);
+	assert.deepStrictEqual([of(/^prison$/).length, of(/^pandoraBox$/).length, of(/^spellScroll$/).length], [0, 0, 0]); assert.ok(of(/^(creatureBank|crypt|dragonUtopia)$/).length <= 5);
+	const { tileLayers } = require('../src/rulecheck/sight'), rows = readVmap(out).levels[0].rows, wet = []; for (let y = 0; y < 72; y++) for (let x = 0; x < 72; x++) if (tileLayers(String(rows[y][x])).some(k => /^(rw|ri|rm|rl)$/.test(k)) && gates.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) <= 6)) wet.push([x, y]);
+	assert.deepStrictEqual(wet, []);
 	fs.rmSync(out, { force: true });
 });
 

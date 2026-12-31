@@ -1,7 +1,6 @@
 /**
- * teleport-road-prison.test.js - the road to a gate or monolith may lie under a prison's tiles, as under a chest: freeing the hero takes the prison away.
- * 72x72 two levels, interconnectivity 1 and decorDensity 2 (seed 1): the monolith (50,2,L1) and the gate (57,24,L1) stood in a pocket whose only way out
- * went over a prison, the pass counted the prison as a wall, and mapsight reported "teleport off road".
+ * teleport-road-prison.test.js - no road to a gate or monolith lies under a prison (Kaylan, 2026-10-31): where a prison closes the only way out of a pocket, it steps off the road.
+ * 72x72 two levels, interconnectivity 1 and decorDensity 2 (seed 1): the monolith (50,2,L1) and the gate (57,24,L1) stood in such pockets, and mapsight reported "teleport off road".
  */
 'use strict';
 

@@ -32,13 +32,14 @@ function layers(code) {
 	return out;
 }
 
-// the first seed from 3 whose map has two water wheels (any change to an earlier pass re-rolls the map: seed 3 had two on a34e1f2 and none on the combined play1129)
-test('72x72 four players, the first seed from 3 with two water wheels: every water wheel has a river tile on its visiting tile', { timeout: 900000 }, () => {
+// the first seed from 3 whose map has two water wheels (any change to an earlier pass re-rolls the map: seed 3 had two on a34e1f2 and none on the combined play1129). 108x108 since S752: a planned map of 72x72 has as many wheels
+// as the originals, one at the median, and none of seeds 3 to 14 had two
+test('108x108 four players, the first seed from 3 with two water wheels: every water wheel has a river tile on its visiting tile', { timeout: 900000 }, () => {
 	const out = path.join(testTmp(), `vmapgen_wheel_river_${process.pid}.vmap`);
 	try {
 		let M, wheels = [], seed = 3;
 		for (; seed <= 14 && wheels.length < 2; seed++) {
-			const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--w', '72', '--h', '72', '--players', '4', '--seed', String(seed), '--out', out],
+			const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--w', '108', '--h', '108', '--players', '4', '--seed', String(seed), '--out', out],
 				{ encoding: 'utf8', timeout: 280000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 			assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 			M = sight.load(out);

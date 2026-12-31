@@ -70,3 +70,17 @@ test('a rolled doorway guard on a one-tile way is never two hexes wide; off a on
 	assert.strictEqual(rollOn(true, false).g.subtype, 'bigwing');
 	assert.strictEqual(rollOn(false, true).g.subtype, 'bigwing');
 });
+
+// Kaylan's picture S578 is of a pathway, and the rule above was asked of the ways between two lands alone: 26 stacks on 21 Classic maps stood so inside a land (rulecheck R50, December 27th, 2026)
+test('narrowWays: a wide creature in a way one tile wide inside a land becomes another of its level and strength; one in a nook, one in a wider way and a narrow creature stay', () => {
+	const { narrowWays, swapper } = require('../src/biome/guardCreatures'), { visitableCells } = require('../src/biome/content'), W = 21, H = 21, C = (id, aiValue, faction, doubleWide) => [id, { id, name: id, scope: 'core', level: 6, aiValue, faction, special: false, noRandom: false, index: 1, doubleWide }];
+	const registry = new Map([C('champion', 2100, 'castle', true), C('knight', 1050, 'castle', false), C('naga', 2016, 'tower', false)]), h3 = new Map([[1, { animation: 'x', mask: ['VV', 'VA'], visitableFrom: ['+++', '+-+', '+++'] }]]);
+	const put = (x, y, subtype) => ({ type: 'monster', subtype, x, y, l: 0, options: { amount: 10 }, template: { animation: 'x', mask: ['VV', 'VA'], visitableFrom: ['+++', '+-+', '+++'] } });
+	const run = (o, wall) => { const r = narrowWays([o], { W, H, swapper: swapper([o], { registry, h3, useMods: false, W, H }), walk: (l, x, y) => !wall(x, y), stand: q => visitableCells(q.template, q.x, q.y)[0] }); return [r.swapped, o.subtype, o.options.amount, o.x, o.y]; };
+	const way = (x, y) => y === 10 && x !== 10;
+	assert.deepStrictEqual(run(put(10, 10, 'champion'), way), [1, 'knight', 20, 10, 10], 'of its own faction, twice as many at half the worth');
+	assert.deepStrictEqual(run(put(10, 10, 'champion'), (x, y) => way(x, y) && x !== 11), [0, 'champion', 10, 10, 10], 'two tiles wide');
+	assert.deepStrictEqual(run(put(10, 10, 'champion'), (x, y) => way(x, y) || (y < 10 && !(x === 10 && y === 9))), [0, 'champion', 10, 10, 10], 'a nook of one tile behind it');
+	assert.deepStrictEqual(run(put(10, 10, 'champion'), (x, y) => (y < 10 && x > 9) || (y > 10 && x < 11) || (y === 10 && x !== 10)), [1, 'knight', 20, 10, 10], 'aslant, from one corner to the other');
+	assert.deepStrictEqual(run(put(10, 10, 'knight'), way), [0, 'knight', 10, 10, 10]);
+});

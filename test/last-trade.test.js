@@ -82,3 +82,9 @@ test('on a template a land of the same kind lends the place, a start\'s land nev
 	assert.strictEqual(two('treasure', 'treasure'), true); assert.strictEqual(two('treasure', 'junction'), false); assert.strictEqual(two('playerStart', 'playerStart'), false); assert.strictEqual(two('treasure', 'playerStart'), false);
 	assert.strictEqual(run({ more: g => { for (let c = 0; c < W * H; c++) g.plan.zone[c] = c % W < 20 ? 0 : 1; } }).moved, false, 'a free layout keeps to the land');
 });
+
+// S829: a campfire came to lie in a snow field, where it has no picture (R130)
+test('a campfire is no partner where the dear piece lies on snow', () => {
+	const fire = g => { g.chest.type = 'campfire'; }; assert.strictEqual(run({ more: fire }).moved, true);
+	assert.strictEqual(run({ more: g => { fire(g); g.plan.noFire = c => c === at(14, 15); } }).moved, false); assert.strictEqual(run({ more: g => { g.plan.noFire = () => true; } }).moved, true, 'a chest may lie there');
+});

@@ -46,11 +46,11 @@ test('under the fade the lever defaults are Classic\'s own, and above 180 the No
 	for (const k of Object.keys(top)) assert.strictEqual(big[k], top[k], `${k} at 216`);
 });
 
-test('the zone count is the stock count: 15 on a 108 map, 24 on a 180 map on two levels, and VMAPGEN_CLASSIC_BANDS=0 gives the earlier layout', () => {
-	const a = cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--seed', '1']);
-	assert.strictEqual(zonesOf(a.stdout), 15);
-	const b = cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--seed', '1'], { VMAPGEN_CLASSIC_BANDS: '0' });
-	assert.ok(zonesOf(b.stdout) > 15, 'the earlier layout has more zones');
+test('the zone count is the stock count: 30 on a 108 map, 24 on a 180 map, both on two levels (on one dry level Classic has a planned map, whose lands are its plan\'s; S752, S752P), and VMAPGEN_CLASSIC_BANDS=0 gives the earlier layout', () => {
+	const a = cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--underground', '1', '--seed', '1']);
+	assert.strictEqual(zonesOf(a.stdout), 30);
+	const b = cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--underground', '1', '--seed', '1'], { VMAPGEN_CLASSIC_BANDS: '0' });
+	assert.ok(zonesOf(b.stdout) > 30, 'the earlier layout has more zones');
 	const c = cli(['--layout', '1', '--w', '180', '--h', '180', '--players', '8', '--underground', '1', '--seed', '1']);
 	assert.strictEqual(zonesOf(c.stdout), 24);
 });
@@ -60,11 +60,12 @@ test('a start zone keeps the stock size when fewer play: the share scales with t
 	assert.strictEqual(at(8).startZoneShare, 0.69);
 	assert.ok(Math.abs(at(4).startZoneShare - 0.345) < 1e-9, 'four players take half the share of eight');
 	assert.strictEqual(at(2).startZoneShare, 0.2, 'not below the slider\'s own minimum');
-	const four = zonesOf(cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '4', '--seed', '1']).stdout);
-	assert.strictEqual(four, 15, 'the stock zone count, starts included');
+	// on two levels, where no plan is drawn
+	const zones = n => zonesOf(cli(['--layout', '1', '--w', '108', '--h', '108', '--players', n, '--seed', '1', '--underground', '1']).stdout), eight = zones('8');
+	assert.strictEqual(eight, 30, 'the stock zone count of both levels, starts included'); assert.strictEqual(zones('4'), eight); assert.strictEqual(zones('2'), eight);
 });
 
 test('a lever the player moved is never overwritten', () => {
-	const r = cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--seed', '1', '--bio.zoneCells', '400']);
-	assert.ok(zonesOf(r.stdout) > 15, 'zoneCells 400 by hand keeps the earlier zone count');
+	const r = cli(['--layout', '1', '--w', '108', '--h', '108', '--players', '8', '--underground', '1', '--seed', '1', '--settingsversion', '2', '--bio.zoneCells', '400']);
+	assert.ok(zonesOf(r.stdout) < 30, 'zoneCells 400 by hand, where the band has 329 on two levels, gives fewer lands');
 });

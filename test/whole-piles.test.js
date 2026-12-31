@@ -231,3 +231,19 @@ test('a wagon a hero comes into from some sides only is not moved into a guard\'
 	};
 	assert.strictEqual(moved(ALL), true); assert.strictEqual(moved(['---', '+++', '+++']), false);
 });
+
+test('a dwelling\'s stack stands on the way a hero comes by, not in the dead end beside the door, unless it guards something there (S829, S055)', () => {
+	// the door at (10,10), a wall under it: (9,11) is a pocket with the stack in it, (11,11) the way in from the field; 28 of 31 open dwellings on 18 Classic maps were such ones
+	const C = require('../src/biome/content'), { closeApproaches } = require('../src/biome/approachclose'), { heroWays } = require('../src/biome/heroways'), w = 30, h = 30, N = w * h;
+	const run = ({ road = [], more = null } = {}) => {
+		const blocked = new Uint8Array(N), objects = [], put = (type, x, y, mask, visitableFrom) => { const template = { animation: type, mask, ...(visitableFrom ? { visitableFrom } : {}) }, o = { type, x, y, l: 0, template, subtype: 'object' }; objects.push(o); C.footprintBlock(template, x, y, 0, w, h, blocked); return o; };
+		put('town', 4, 24, ['BA'], LOW); const house = put('creatureGeneratorCommon', 10, 10, ['A'], LOW), m = put('randomMonsterLevel4', 9, 11, ['A'], ALL);
+		for (const [x, y] of [[9, 9], [10, 9], [11, 9], [9, 10], [11, 10], [10, 11], [8, 10], [8, 11], [8, 12], [9, 12], [10, 12], [12, 10]]) put('rock', x, y, ['B']); if (more) { const i = objects.findIndex(o => o.x === 8 && o.y === 11 && o.type === 'rock'); blocked[11 * w + 8] = 0; objects.splice(i, 1); put(more, 8, 11, ['A'], ALL); }
+		const r = closeApproaches({ objects, zone: new Int32Array(N), biomeTerrain: ['gr'], roadCells: new Set(road), p: {} }, 0, w, h, blocked, {}, { OCCUPIED: C.OCCUPIED, RESERVED: C.RESERVED, APPROACH: C.APPROACH, markApproach: C.markApproach, blockingCells: C.blockingCells, visitableCells: C.visitableCells, allowedDirs: C.allowedDirs, footprintBlock: C.footprintBlock, footprintFits: C.footprintFits,
+			objectEntry: (type, x, y, l, template, subtype, options) => ({ type, x, y, l, template, subtype, options }), singleTemplate: () => ({ type: 'rock', subtype: 'object', tpl: { animation: 'r', mask: ['B'] } }), monsterTpl: { animation: 'm', mask: ['A'], visitableFrom: ALL }, monsterOptions: () => ({}), rng: rngOf(6) });
+		const ways = heroWays({ W: w, H: h, objects, ground: () => true, C }), stacks = objects.filter(o => /onster/.test(o.type)), front = C.visitableCells(house.template, house.x, house.y).flatMap(([x, y]) => C.allowedDirs(house.template).map(([a, b]) => [x + a, y + b])).filter(([x, y]) => ways.reached(y * w + x));
+		return { r, at: [m.x, m.y], stacks: stacks.length, comes: front.length, bare: front.filter(([x, y]) => !stacks.some(q => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) <= 1)) };
+	};
+	const q = run(); assert.strictEqual(q.r.toWay, 1); assert.deepStrictEqual(q.bare, [], `the stack at ${q.at}`); assert.ok(q.comes > 0, 'he still comes to it'); assert.strictEqual(q.stacks, 1, 'the same stack, no second one');
+	const held = run({ more: 'randomArtifactMajor' }); assert.deepStrictEqual([held.r.toWay, held.at], [0, [9, 11]], 'it stays where it guards an artifact');
+});

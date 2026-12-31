@@ -29,12 +29,3 @@ test('no start town has its zone\'s line at its wall, and the start zones keep t
 				assert.ok(r.area > 0.6 && r.area < 1.4, `${W}x${W} ${n} players seed ${seed} start ${i}: ${(100 * r.area).toFixed(0)} percent of the area it is owed`);
 			});
 });
-
-test('the premise: without the room some towns stand on the line', () => {
-	process.env.VMAPGEN_START_ROOM = '0';
-	try {
-		let near = 0;
-		for (let seed = 1; seed <= 12; seed++) near += layout(72, 8, seed).filter(r => r.d <= 2).length;
-		assert.ok(near >= 5, `${near} of 96 towns`);
-	} finally { delete process.env.VMAPGEN_START_ROOM; }
-});

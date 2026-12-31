@@ -157,6 +157,14 @@ def work(slug, name, template, levers, n, f, out, gen, env):
                "layers": layers, "legendFile": os.path.basename(prefix) + "-legend.png"}, None
 
 
+def broken_rules(vm, gen, env):
+    """The map rules a finished map breaks (tools/rulecheck, S781), or None: no picture is shown of a map with a broken rule (the lead, 2026-12-26, for Kaylan's S781)."""
+    r = subprocess.run(["node", os.path.join("tools", "rulecheck", "rulecheck.js"), "--places", "2", vm], cwd=gen, env=env, capture_output=True, text=True, timeout=300, creationflags=NO_WINDOW)
+    if r.returncode == 0:
+        return None
+    return " | ".join(x.strip()[:160] for x in r.stdout.splitlines() if "BROKEN" in x or "NOT JUDGED" in x) or "the map rules could not be checked: " + (r.stderr or r.stdout)[-200:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -183,6 +191,9 @@ def main():
         for fu in cf.as_completed(futs):
             slug = futs[fu]
             n, meta, err = fu.result()
+            if not err:
+                broken = broken_rules(os.path.join(out, "maps", meta["map"]), os.path.abspath(a.gen), env)
+                err = broken and "no picture, a map rule is broken (take another seed or mend the generator): " + broken
             print(slug, n, err or meta["caption"], f"{time.time() - t0:.0f}s", flush=True)
             if err:
                 bad += 1

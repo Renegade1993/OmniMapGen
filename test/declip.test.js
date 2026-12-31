@@ -73,6 +73,21 @@ test('the pickup does not land on a road or in another monster\'s sprite', () =>
 	}
 });
 
+test('nor does it trade places with a cheap pickup that has such a way in, though the guard\'s ring covers it (S166)', () => {
+	// the ground west of the artifact is shut; the gold at (9,9) is in the ring of the stack at (8,8) and open from the east and from below. The other tiles ahead of the stack are taken, so that a trade is all there is
+	const go = shut => {
+		const a = { type: 'randomArtifactRelic', l: 0, x: 7, y: 8, template: { mask: ['A'] } }, m = horse(8, 8), gold = { type: 'resource', l: 0, x: 9, y: 9, template: { mask: ['A'] } }, openMask = new Uint8Array(W * H).fill(1);
+		for (const y of [7, 8, 9]) openMask[y * W + 6] = 0;
+		if (shut) for (let y = 6; y <= 12; y++) for (let x = 7; x <= 12; x++) if (x > 9 || y > 9) openMask[y * W + x] = 0;
+		const rocks = [[9, 7], [9, 8], [7, 9], [8, 9]].map(([x, y]) => ({ type: 'rock', l: 0, x, y, template: { mask: ['B'] } })), objects = [a, m, gold, ...rocks];
+		const blocked = new Uint8Array(W * H); for (const o of objects) blocked[o.y * W + o.x] |= 1;
+		declipMonsters({ objects, roadCells: new Set(), openMask, p: {}, zone: new Uint8Array(W * H) }, W, H, 0, blocked, blockingCells, footprintCells);
+		return [a.x, a.y];
+	};
+	assert.deepStrictEqual(go(false), [7, 8]);
+	assert.deepStrictEqual(go(true), [9, 9], 'a place as well shut as its own is still taken');
+});
+
 test('an artifact its guard shuts in stays under the sprite where every clear tile has a way in without a fight (S048)', () => {
 	// the ground west of the artifact is shut, so each tile beside it is in the guard's ring; ahead of the guard the ground is open
 	const go = () => {
@@ -83,6 +98,4 @@ test('an artifact its guard shuts in stays under the sprite where every clear ti
 		return [a.x, a.y];
 	};
 	assert.deepStrictEqual(go(), [7, 8]);
-	process.env.VMAPGEN_DECLIP_WAYS = '0';
-	try { assert.notDeepStrictEqual(go(), [7, 8], 'the premise: the old rule moved it into the open'); } finally { delete process.env.VMAPGEN_DECLIP_WAYS; }
 });

@@ -29,7 +29,8 @@ const TEST_USER_DIR = process.env.VMAPGEN_TEST_USER_DIR || null;
 
 /** Environment for a spawned generate-cli: the test install, nothing else. A number a test gives is meant, one equal to an old default too (leverStates.js oldDefaults). */
 function genEnv(extra = {}) {
-	const env = { ...process.env, VMAPGEN_OLD_DEFAULTS: '0', ...extra, VCMI_ROOT: TEST_ROOT };
+	const env = { ...process.env, ...extra, VCMI_ROOT: TEST_ROOT };
+	if (!env.TEST_STORED_NUMBERS) env.NODE_OPTIONS = `${env.NODE_OPTIONS || ''} --require "${require('path').join(__dirname, '_marked.js').replace(/\\/g, '/')}"`.trim();
 	if (TEST_USER_DIR) env.VCMI_USER_DIR = TEST_USER_DIR;
 	else delete env.VCMI_USER_DIR;
 	return env;
@@ -52,6 +53,13 @@ function testTmp() {
 	require('fs').mkdirSync(dir, { recursive: true });
 	return dir;
 }
+
+/**
+ * Every map a test makes is asked for Kaylan's map rules (src/rulecheck, S781), and what it breaks is kept in one file for the run: a line a map. tools/rulecheck/rulecheck.js --log FILE reads it, red when a rule is broken; the
+ * tests themselves stay about their own subject.
+ */
+process.env.VMAPGEN_RULES_LOG = process.env.VMAPGEN_RULES_LOG || require('path').join(testTmp(), 'rules.jsonl');
+process.env.VMAPGEN_RULES_TEST = require('path').basename(process.argv[1] || '', '.test.js');
 
 /**
  * The folders the game's sprites are read from. The test install has none, and the tests that judge pictures were skipped for it: five of them stood red from November 29th to December 21st, 2026 and no run

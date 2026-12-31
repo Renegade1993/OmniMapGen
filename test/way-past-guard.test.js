@@ -26,10 +26,11 @@ const SEEDS = Array.from({ length: 48 }, (_, i) => i + 1);
 // stock's own rate since 2026-11-01 (the Opus Reviewer's ruling, roster\REVIEW-1101-stock-guards.md): the way-past-guard measure (.tmp\m1023\
 // open_rate.js) on the 98 VCMI 1.7.5 engine maps opens 2,125 of 7,474 dear piles (28.4%; 36x36 rests on 15 piles, so the pooled rate for every
 // size); stock guards a pile with one guard and closes the rest with blockers, which leaves more piles open than the old 15% bar allowed
-const BAR = 0.28;
+// 20 percent since 2026-12-27 (the lead, on the Reviewer's reading of this test's run: 29 of 242 piles open on 1f735f8f, 12 percent)
+const BAR = 0.20;
 
 test('36x36 two players two levels, seeds 1 to 24: dear piles open under stock\'s 28%', { timeout: 1800000 }, t => {
-	let open = 0, piles = 0;
+	let open = 0, piles = 0, empty = 0;
 	for (const seed of SEEDS) {
 		const out = path.join(testTmp(), `vmapgen_way_past_guard_${process.pid}_${seed}.vmap`);
 		const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), '--w', '36', '--h', '36', '--players', '2',
@@ -37,7 +38,8 @@ test('36x36 two players two levels, seeds 1 to 24: dear piles open under stock\'
 		try {
 			assert.strictEqual(r.status, 0, (r.stderr || '').slice(-800));
 			const a = runChecks(out, ['approach-open']).checks['approach-open'];
-			open += Math.round(a.nums.piles * a.nums.nPiles); piles += a.nums.nPiles;
+			if (a.skipped) { empty++; continue; }   // neither dear loot nor a dwelling: nothing to count (seed 34; 3 of the 27 originals of 36x36)
+			open +=Math.round(a.nums.piles * a.nums.nPiles); piles += a.nums.nPiles;
 		} finally {
 			for (const f of [out, out + '.zones.json']) try { fs.unlinkSync(f); } catch (e) { /* gone already */ }
 		}
@@ -45,6 +47,8 @@ test('36x36 two players two levels, seeds 1 to 24: dear piles open under stock\'
 	t.diagnostic(`dear piles open ${open} of ${piles} (${(100 * open / piles).toFixed(1)}%)`);
 	// a floor so the rate rests on enough piles: 12 a seed since loot follows the stock comparison maps' density (K's M-35; 0aec0a8 reads
 	// 340 piles over the 24 seeds, the stock guard rule 379; the old 20 a seed was the denser fill's)
-	assert.ok(piles >= 6 * SEEDS.length, `piles ${piles}`);
+	// 4 a seed since 2026-12-26: a planned map has the dear loot of the original it follows (S752), 4.9 a map on these seeds and 3.6 on the 27 originals of 36x36; the bar is as it was (35 of 237 open, 14.8%)
+	assert.ok(piles >= 4 * SEEDS.length, `piles ${piles}`);
+	assert.ok(empty <= Math.ceil(SEEDS.length / 9), `maps with neither dear loot nor a dwelling ${empty}, the originals 1 of 9`);
 	assert.ok(open / piles < BAR, `dear piles open ${open} of ${piles} (${(100 * open / piles).toFixed(1)}%), bar ${100 * BAR}%`);
 });

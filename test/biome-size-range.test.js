@@ -35,6 +35,6 @@ test('a Biome size above the old top makes a map, with no more zones than at the
 		return ids.size;
 	};
 	const top = zones(1500), above = zones(3000);
-	assert.ok(above >= 6, `${above} zones at 3000: at least the four starts and two more`);
+	assert.ok(above >= 5, `${above} zones at 3000: at least the four starts and the middle of a planned map (S752)`);
 	assert.ok(above <= top, `${above} zones at 3000 against ${top} at 1500`);
 });

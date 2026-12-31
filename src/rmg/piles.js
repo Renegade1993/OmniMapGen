@@ -44,6 +44,43 @@ const H3_WATER = new Set(['flotsam', 'seaChest', 'shipwreckSurvivor', 'buoy', 'o
 const topVisitable = t => !(t.raw && Array.isArray(t.raw.visitableFrom))
 	|| String(t.raw.visitableFrom[0] || '').charAt(1) === '+';
 
+/** The kind a template's bannedCategories calls an object by (TreasurePlacer::ObjectPool::getObjectCategory). What pays out resources, artifacts or bonuses is not told apart from the others here: they are 'other'. */
+function categoryOf(o) {
+	const h = o.handler;
+	if (h === 'bank' || o.ownGuards) return 'creatureBank';
+	if (/^(dwelling|randomDwelling)$/.test(h)) return 'dwelling';
+	if (/^(resource|randomResource)$/.test(h) || /^(treasureChest|campfire|windmill|waterWheel|mysticalGarden|leanTo|wagon)$/.test(o.type)) return 'resource';
+	if (h === 'randomArtifact' || /^randomArtifact/.test(o.type)) return 'randomArtifact';
+	if (h === 'mine') return 'resourceGenerator';
+	return 'other';
+}
+
+const bareName = s => String(s).replace(/^.*:/, '');
+/** Whether pool entry e is the object a template names: type with or without its mod ('hota.mapobjects:townGate'), and the subtype where one is given. */
+const isNamed = (e, type, subtype) => bareName(e.type) === bareName(type) && (!String(type).includes(':') || String(type).startsWith('core:') || String(e.key).startsWith(`${String(type).split(':')[0]}:`))
+	&& (subtype === undefined || subtype === null || bareName(e.subtype) === bareName(subtype));
+
+/**
+ * A zone's own choice of objects, as VCMI's templates write it (`customObjects`, docs/modders/Random_Map_Template.md; ObjectConfig.cpp, ObjectPool::patchWithZoneConfig): bannedCategories and bannedObjects (a map, or the list of 1.6)
+ * leave the pool, commonObjects ({ type, subtype, rmg: { value, rarity, zoneLimit } }) stand in it with their own numbers and no other way. Ours read none of it: every template drew from the whole pool (S829: Golems Aplenty 32 creature
+ * banks a map, its scenario one). requiredObjects is not read yet.
+ * Returns { banned(category), pool(entries) }.
+ */
+function ownObjects(custom) {
+	const cats = new Set((custom && custom.bannedCategories) || []), all = cats.has('all'), names = [], c = (custom && custom.commonObjects) || [];
+	const b = (custom && custom.bannedObjects) || {};
+	if (Array.isArray(b)) for (const n of b) { const [, type, sub] = /^((?:[^:]*:)?[^.]+)(?:\.(.+))?$/.exec(String(n)) || []; if (type) names.push([type, sub]); }
+	else for (const [type, v] of Object.entries(b)) { if (v === true) names.push([type]); else if (v && typeof v === 'object') for (const [sub, on] of Object.entries(v)) if (on) names.push([type, sub]); }
+	const banned = category => all || cats.has(category);
+	// kinds with a pool of their own (dwellings by their creature, prisons, boxes, scrolls, seer huts) are banned by the bare name of their type
+	const out = type => names.some(([t, sub]) => !sub && bareName(t) === type);
+	return { banned, out, pool: entries => {
+		if (!custom) return entries;
+		const own = c.filter(o => o && o.type && o.rmg).flatMap(o => { const e = entries.filter(q => isNamed(q, o.type, o.subtype)); return (o.subtype === undefined ? e.slice(0, 1) : e).map(q => ({ ...q, value: o.rmg.value || 0, probability: o.rmg.rarity || 0, zoneLimit: o.rmg.zoneLimit || undefined, mapLimit: undefined })); });
+		return entries.filter(e => !banned(e.category) && !names.some(([t, s]) => isNamed(e, t, s)) && !c.some(o => o && o.type && isNamed(e, o.type, o.subtype))).concat(own);
+	} };
+}
+
 /**
  * Every object the engine's common pool can take, from the asset index:
  * non-static, an rmg value, not one of the objects with a pool of their own.
@@ -63,8 +100,10 @@ const topVisitable = t => !(t.raw && Array.isArray(t.raw.visitableFrom))
 function commonPool(objects, useMods = true, h3rows = null) {
 	const out = [];
 	for (const [key, o] of objects) {
-		if (o.overrides || !o.rmg || !(o.rmg.value > 0) || o.handler === 'static') continue;
-		if (OWN_POOL.has(o.type)) continue;
+		// a dwelling is no common object, but a template may name one with numbers of its own (ownObjects): kept with none, it is in no draw else
+		const named = !o.overrides && /^(randomDwellingLvl|creatureGeneratorCommon|creatureGeneratorSpecial)$/.test(o.type);
+		if (!named && (o.overrides || !o.rmg || !(o.rmg.value > 0) || o.handler === 'static')) continue;
+		if (!named && OWN_POOL.has(o.type)) continue;
 		const core = String(key).startsWith('core:');
 		if (!core && !useMods) continue;
 		let large, water, tpls = null;
@@ -85,9 +124,9 @@ function commonPool(objects, useMods = true, h3rows = null) {
 				&& t.allowedTerrains[0] === 'water';
 			water = own.every(onWater) ? 'only' : 'never';
 		}
-		out.push({ key, type: o.type, subtype: o.subtype, core, classIndex: o.classIndex, subIndex: o.subIndex,
-			value: o.rmg.value, probability: o.rmg.rarity || 0,
-			zoneLimit: o.rmg.zoneLimit, mapLimit: o.rmg.mapLimit, large, water, terrains: groundsOf(o, h3rows), tpls });
+		out.push({ key, type: o.type, subtype: o.subtype, core, handler: o.handler, removable: !!o.removable, category: categoryOf(o), classIndex: o.classIndex, subIndex: o.subIndex,
+			value: named ? 0 : o.rmg.value, probability: named ? 0 : o.rmg.rarity || 0, ...(named ? { named } : {}),
+			zoneLimit: named ? undefined : o.rmg.zoneLimit, mapLimit: named ? undefined : o.rmg.mapLimit, large, water, terrains: groundsOf(o, h3rows), tpls });
 	}
 	return out;
 }
@@ -148,15 +187,16 @@ function shareLimits(common, zones, rng) {
  *   seerHuts    quest artifacts the zone has room for (default 1; 0 without links)
  *   terrain     the zone's terrain, its lowercase name: an object none of whose
  *               templates can stand there is left out (commonPool's terrains)
+ *   custom      the zone's `customObjects`, as VCMI's templates write it (ownObjects)
  * rng: for the map-limited objects' share. Sorted by value, as the engine sorts.
  */
 function zonePool(common, opts = {}, rng = Math.random) {
 	const maxValue = opts.maxValue || 0;
 	const water = !!opts.water;
 	const total = opts.totalZones || 1, native = opts.nativeZones || 0;
-	const pool = [];
+	const pool = [], own = ownObjects(opts.custom);
 	const add = (e, left) => { if (left > 0 && e.value > 0 && e.value <= maxValue) pool.push({ ...e, left }); };
-	for (const e of common) {
+	for (const e of own.pool(common)) {
 		if (water ? e.water === 'never' : e.water === 'only') continue;
 		if (opts.terrain && e.terrains && !e.terrains.includes(opts.terrain)) continue;
 		if (e.mapLimit !== undefined) {
@@ -176,31 +216,32 @@ function zonePool(common, opts = {}, rng = Math.random) {
 	if (!water) {
 		// addDwellings: value x (1 + native / all + native / 2)
 		const mod = 1 + native / total + native / 2;
-		for (const d of opts.dwellings || []) {
+		for (const d of own.banned('dwelling') ? [] : opts.dwellings || []) {
 			if (d.fromRmg && d.value > maxValue) continue;
 			add({ key: 'dwelling', type: 'dwelling', value: Math.floor(d.value * mod), probability: d.prob, large: true, dw: d.dw }, Infinity);
 		}
 		// addPandoraBoxes
-		for (let i = 1; i < 5; i++) {
+		const box = !own.banned('pandorasBox') && !own.out('pandoraBox');
+		for (let i = 1; box && i < 5; i++) {
 			add({ key: 'pandoraGold', type: 'pandoraBox', value: i * PANDORA.gold, probability: 5, large: false }, Infinity);
 			add({ key: 'pandoraExperience', type: 'pandoraBox', value: i * PANDORA.experience, probability: 20, large: false }, Infinity);
 		}
-		for (const c of opts.creatures || []) {
+		for (const c of box ? opts.creatures || [] : []) {
 			const n = creatureCount(c);
 			if (n) add({ key: 'pandoraCreatures', type: 'pandoraBox', value: Math.floor(c.aiValue * n * (1 + native / total)), probability: 3, large: false, creature: c.id, amount: n }, Infinity);
 		}
 		// S253: each entry carries what the box will hold (the spell level, the school, the creature and its amount), so the generator builds the box the pile drew
-		for (let i = 1; i <= 5; i++)
+		for (let i = 1; box && i <= 5; i++)
 			add({ key: 'pandoraSpells', type: 'pandoraBox', value: (i + 1) * PANDORA.spells, probability: 2, large: false, spellLevel: i }, Infinity);
-		for (let i = 0; i < 4; i++)
+		for (let i = 0; box && i < 4; i++)
 			add({ key: 'pandoraSchool', type: 'pandoraBox', value: PANDORA.school, probability: 2, large: false, school: ['air', 'earth', 'fire', 'water'][i] }, Infinity);
-		add({ key: 'pandoraSpell60', type: 'pandoraBox', value: PANDORA.spell60, probability: 2, large: false }, Infinity);
+		if (box) add({ key: 'pandoraSpell60', type: 'pandoraBox', value: PANDORA.spell60, probability: 2, large: false }, Infinity);
 		// addSeerHuts (TreasurePlacer.cpp): placed at 500 whatever the reward, and only while the zone has quest artifacts. The engine
 		// offers one entry per native creature (a creature reward, probability 3) and two per quest reward value (experience and gold,
 		// probability 10), each once a zone and each only when its reward is within the zone's richest band; all of them draw from one
 		// stock of quest artifacts (the quota below). One entry at probability 3 placed 0.22 of the engine's seer huts on Coldshadow
 		// (0.3.21, K's mods: 0.040 per 1,000 walkable tiles against 0.179; seed 1's piles drew none).
-		const quota = { left: opts.seerHuts === undefined ? 1 : opts.seerHuts };
+		const quota = { left: own.banned('seerHut') || own.out('seerHut') ? 0 : opts.seerHuts === undefined ? 1 : opts.seerHuts };
 		if (quota.left > 0) {
 			const seer = (key, probability) => add({ key, type: 'seerHut', value: SEER_HUT_VALUE, probability, large: true, quota }, 1);
 			for (const c of opts.creatures || []) {
@@ -211,10 +252,10 @@ function zonePool(common, opts = {}, rng = Math.random) {
 				if (v <= maxValue) { seer('seerHutExperience', 10); seer('seerHutGold', 10); }
 		}
 		// addScrolls
-		SCROLL_VALUES.forEach(v => add({ key: 'spellScroll', type: 'spellScroll', value: v, probability: 30, large: false }, Infinity));
+		if (!own.banned('spellScroll') && !own.out('spellScroll')) SCROLL_VALUES.forEach(v => add({ key: 'spellScroll', type: 'spellScroll', value: v, probability: 30, large: false }, Infinity));
 	}
 	// addPrisons: the allowance goes to the dearest first
-	let prisonsLeft = opts.prisons === undefined ? 1 : opts.prisons;
+	let prisonsLeft = own.banned('other') || own.out('prison') ? 0 : opts.prisons === undefined ? 1 : opts.prisons;
 	for (let i = PRISON_VALUES.length - 1; i >= 0; i--) {
 		if (PRISON_VALUES[i] > maxValue) continue;
 		const n = Math.ceil(prisonsLeft / (i + 1));
@@ -324,5 +365,5 @@ function seerLooks(objects, useMods = true, h3rows = null) {
 	return out;
 }
 
-module.exports = { commonPool, seerLooks, zonePool, shareLimits, preparePile, zonePiles, creatureCount,
+module.exports = { commonPool, categoryOf, ownObjects, seerLooks, zonePool, shareLimits, preparePile, zonePiles, creatureCount,
 	PRISON_VALUES, SCROLL_VALUES, PANDORA, SEER_HUT_VALUE };

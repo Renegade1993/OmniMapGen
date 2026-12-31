@@ -57,13 +57,10 @@ test('a template\'s link decides whether its portals carry a road, both ends ali
 	for (const l of [0, 1]) assert.strictEqual(plans[l].objects[100]._roadWanted, true, 'a start\'s way out keeps its road on both ends');
 });
 
-test('VMAPGEN_PORTAL_ROAD_SHARE=1 wants every portal, as before', () => {
-	process.env.VMAPGEN_PORTAL_ROAD_SHARE = '1';
-	try {
-		const plans = [{ objects: [{ type: 'subterraneanGate', l: 0, x: 3, y: 3, template: {}, _pair: 'gate_3_3' }, { type: 'monolithOneWayExit', l: 0, x: 5, y: 5, template: MONO, _pair: 'ow_monolith2' }] }];
-		pickPortalRoads(plans, 1);
-		assert.ok(plans[0].objects.every(o => o._roadWanted === true));
-	} finally { delete process.env.VMAPGEN_PORTAL_ROAD_SHARE; }
+test('a link that asks a road puts one on a gate and on a one-way exit, past their share', () => {
+	const plans = [{ objects: [{ type: 'subterraneanGate', l: 0, x: 3, y: 3, template: {}, _pair: 'gate_3_3', _linkRoad: true }, { type: 'monolithOneWayExit', l: 0, x: 5, y: 5, template: MONO, _pair: 'ow_monolith2', _linkRoad: true }] }];
+	pickPortalRoads(plans, 1);
+	assert.ok(plans[0].objects.every(o => o._roadWanted === true));
 });
 
 test('a portal that carries no road is given none', () => {
@@ -115,4 +112,24 @@ test('a portal that carries a road keeps its door and loses the picture cells; t
 	teleportRoads(m.plan, W, H, 0, m.blocked, OCC, visit);
 	assert.ok(R.has(at(7, 7)));
 	for (const [x, y] of picture(7, 7)) assert.ok(!R.has(at(x, y)));
+});
+
+test('where trees stand against the picture the road goes round it through them, never where that opens a line between two lands (R5, S811)', () => {
+	// a gate's see-through left column is the only strip left: road down column 6 over the monolith's picture, trees from (5,5) to (5,8), a wall on the other side
+	const run = ({ zone = null, big = false } = {}) => {
+		const road = [[6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [11, 9], [12, 9]], trees = [[5, 5], [5, 6], [5, 7], [5, 8]].map(([x, y]) => ({ type: 'oakTrees', subtype: 'object', l: 0, x, y, template: { animation: 't', mask: ['B'] } })), wall = [];
+		for (let y = 4; y <= 8; y++) for (let x = 8; x < 14; x++) wall.push([x, y]); for (let y = 0; y < 14; y++) if (y < 5 || y > 8) wall.push([5, y]);
+		const m = level([mono(7, 7, false), ...trees, ...[[6, 2], [13, 9]].map(([x, y]) => ({ type: 'town', subtype: 'castle', l: 0, x, y, template: { animation: 'c', mask: ['A'] } }))], road, [...wall, ...trees.map(t => [t.x, t.y])]); if (zone) m.plan.zone = Int32Array.from({ length: W * H }, (_, c) => zone(c % W)); if (big) for (const t of trees) t.isBig = true; let gone = 0;
+		const r = portalPictureRoads(m.plan, W, H, 0, m.blocked, { visitableCells: (t, x, y) => [[x, y]], allowedDirs, isDecor: o => o.type === 'oakTrees' && !o.isBig, clearScenery: (pl, l, w, h, b, spot) => { for (const o of spot.gone) { b[at(o.x, o.y)] &= ~OCC; gone++; } pl.objects = pl.objects.filter(o => !spot.gone.has(o)); } });
+		return { r, gone, on: picture(7, 7).filter(([x, y]) => m.plan.roadCells.has(at(x, y))).length, joined: joined(m.plan.roadCells, at(6, 3), at(12, 9)) };
+	};
+	const q = run(); assert.deepStrictEqual([q.on, q.joined, q.r.left], [0, true, 0]); assert.ok(q.gone >= 1 && q.gone <= 4 && q.r.cleared === q.gone);
+	const line = run({ zone: x => (x < 5 ? 1 : 0) }); assert.deepStrictEqual([line.gone, line.r.left, line.joined], [0, 1, true], 'the trees are the line to the next land: they stay, and so does the road');
+	const rock = run({ big: true }); assert.deepStrictEqual([rock.gone, rock.r.left], [0, 1], 'nothing but plain scenery gives way');
+});
+
+test('a road that reaches the door of a portal across its picture comes off the picture though the door is one of the loose ends', () => {
+	const m = level([mono(7, 7, true)], [...Array.from({ length: 10 }, (_, i) => [i + 2, 5]), [6, 6], [6, 7], [7, 7]]), r = portalPictureRoads(m.plan, W, H, 0, m.blocked, { visitableCells: visit, allowedDirs });
+	assert.deepStrictEqual([r.cut, r.left], [1, 0]); for (const [x, y] of picture(7, 7)) assert.ok(!m.plan.roadCells.has(at(x, y)));
+	teleportRoads(m.plan, W, H, 0, m.blocked, OCC, visit); assert.ok(m.plan.roadCells.has(at(7, 7)), 'and the door gets its road from a side'); for (const [x, y] of picture(7, 7)) assert.ok(!m.plan.roadCells.has(at(x, y)));
 });

@@ -18,4 +18,12 @@ test('where scenery would cut a way the stack moves to cover the front, unless s
 	const s = run({ stacks: [{ x: 7, y: 6 }], closes: () => false, watched: () => [[at(8, 7)]] }); assert.deepStrictEqual([s.r.moved, s.r.posted, s.r.left], [0, 1, 0], 'it stays and a second one is set');
 	const own = { x: 8, y: 6 }, t = run({ stacks: [own, { x: 0, y: 10 }], closes: () => false, watched: () => [[at(9, 7)]], more: [{ front: [at(9, 6)], level: 5 }] }); assert.deepStrictEqual([t.r.posted, t.r.left], [1, 0]); assert.deepStrictEqual(t.open, []);
 });
+test('a dear piece with its stack beside it is shut from behind by scenery or by that stack, never by a new one (S166, R40)', () => {
+	const round = [at(1, 8), at(2, 8), at(3, 8), at(1, 9), at(3, 9), at(1, 10), at(2, 10), at(3, 10)], shut = (stacks, closes, spot = () => true) => {
+		const taken = new Set([at(1, 8), at(3, 8), at(1, 9), at(1, 10)]), r = coverFronts({ W, H, dwellings: [{ front: round }], stacks, open: c => !taken.has(c) && c !== at(2, 9), spot, watched: (g, d) => { assert.strictEqual(d.front, round); return [[at(2, 9)]]; }, holds: () => () => true, joined: () => true, place: () => { }, closes: () => closes, close: c => { taken.add(c); return true; }, post: null });
+		return { r, open: round.filter(c => !taken.has(c) && !stacks.some(g => Math.max(Math.abs(c % W - g.x), Math.abs(((c / W) | 0) - g.y)) <= 1)) }; };
+	const a = shut([{ x: 3, y: 8 }], true); assert.deepStrictEqual([a.r.closed, a.r.moved, a.open.length], [2, 0, 0]);
+	const g = { x: 3, y: 8 }, b = shut([g], false); assert.deepStrictEqual([b.r.closed, b.r.moved, b.open.length], [0, 1, 0]); assert.deepStrictEqual([g.x, g.y], [3, 9]);
+	const c = shut([{ x: 3, y: 8 }], false, () => false); assert.deepStrictEqual([c.r.posted, c.r.left], [0, 1]);
+});
 test('a front with no place for a stack and no tile to close is counted, not forced', () => { const q = run({ stacks: [{ x: 7, y: 6 }], closes: () => false, spot: () => false }); assert.strictEqual(q.r.left, 1); assert.strictEqual(q.laid.length, 0); });

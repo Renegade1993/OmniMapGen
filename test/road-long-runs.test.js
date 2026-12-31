@@ -30,6 +30,13 @@ test('no ground beside it: the run stays as it is; a run of 18 is left alone', (
 	assert.deepStrictEqual(stepLongRuns(S, W, H, { ok: () => true }), { stepped: 0, left: 0 });
 });
 
+test('where no step of 6 tiles has ground, a step of 4 breaks the run (a run of 19 past a town, S295)', () => {
+	const R = new Set(); for (let x = 8; x < 27; x++) R.add(at(x, 20));
+	const r = stepLongRuns(R, W, H, { ok: c => Math.floor(c / W) === 21 && c % W >= 21 && c % W <= 24 });
+	assert.deepStrictEqual(r, { stepped: 1, left: 0 }, JSON.stringify(r));
+	assert.ok(longest(R) <= 18 && whole(R, at(8, 20)) && R.has(at(26, 20)) && R.has(at(22, 21)) && !R.has(at(22, 20)));
+});
+
 test('stepLateRuns: a run made longer by a later join gets its step on the finished map; a tile beside a building\'s entry or a stack stays, one beside a chest may move', () => {
 	const { stepLateRuns } = require('../src/biome/roadruns'), { blockingCells, visitableCells } = require('../src/biome/content');
 	const W2 = 40, H2 = 40, thing = (type, x, y) => ({ type, x, y, l: 0, template: { mask: ['A'], visitableFrom: ['+++', '+-+', '+++'] } });

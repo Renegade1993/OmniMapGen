@@ -32,6 +32,9 @@ function border(tiles) {
 	return out;
 }
 
+/** Whether a building's tiles would lie on or beside those of a building placed already; what a hero takes away counts for nothing. */
+const touches = (own, placed) => { const round = new Set(own); for (const k of border(own)) round.add(k); return placed.some(p => p.part.pickup === false && [...p.t.own].some(k => round.has(k))); };
+
 /** What a block of placed parts covers and how it is entered: area, open (entry tiles a hero can stand on), ways (tiles from which a part is used, outside the area). */
 function shapeOf(placed) {
 	const area = new Set(), open = new Set(), ways = new Set();
@@ -58,7 +61,8 @@ function buildBlock(parts, rng) {
 			// a one-tile object that can be entered from above may be used from its own tile (the hero stands where it was)
 			const reach = t.own.size === 1 && fromTop(part.tpl) && !part.shut ? new Set([...t.ways, t.entry]) : t.ways;
 			// the tiles still open to this part: the engine takes a tile that failed out of them before it tries the next
-			if (!placed.length || (![...t.own].some(k => shape.area.has(k)) && tiles.some(k => reach.has(k)))) { placed.push({ part, x, y, t }); break; }
+			// two buildings of one pile keep a tile between them, as everywhere (S608, S249; Kaylan: "deserter tower too close to a hill fort")
+			if (!placed.length || (![...t.own].some(k => shape.area.has(k)) && tiles.some(k => reach.has(k)) && !(part.pickup === false && touches(t.own, placed)))) { placed.push({ part, x, y, t }); break; }
 			tiles.splice(i, 1);
 		}
 	}

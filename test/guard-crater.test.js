@@ -54,3 +54,14 @@ test('the swap draws only from the creatures the guard\'s zone allows (poolAt; t
 	assert.strictEqual(r.coveredLeft, 1);
 	assert.strictEqual(g.subtype, 'wide');
 });
+
+// S829: the placer judged the random-monster stand-in, 5 percent behind the town; the gold golem written in its place lay 68 percent behind it (R83)
+test('a creature the town\'s towers would hide is written as another of its level', () => {
+	const pics = require('../src/biome/pictures'), was = { ...pics }, FULL = Uint32Array.from({ length: 32 }, () => 0xffffffff), ART = { 'wide.def': [[0, 0], [-1, 0], [0, -1], [-1, -1]], 'narrow.def': [[0, 0]], town: [[0, 0], [0, -1], [0, -2], [0, -3], [0, -4]] };
+	Object.assign(pics, { spriteRoots: () => ['x'], spriteOf: a => { const k = Object.keys(ART).find(n => String(a).toLowerCase().includes(n.replace('.def', ''))); return k ? { a: k } : null; }, spriteOfInZip: () => null, coverage: (x, y, s) => new Map(ART[s.a].map(([a, b]) => [`${x + a},${y + b}`, FULL])) });
+	try {
+		const go = townX => { const g = { type: 'randomMonsterLevel6', subtype: 'object', x: 19, y: 46, l: 0, template: OBJECT_TEMPLATES.randomMonster, options: { character: 'hostile', amount: 10 } }, town = { type: 'town', subtype: 'castle', x: townX, y: 49, l: 0, template: { animation: 'town', mask: ['VVV', 'BAB'] } };
+			return [concretizeGuards([g, town], new Map([[g, 'wide']]), { registry: reg(), h3: null, useMods: true, W: 64, H: 64 }).swapped, g.subtype, g.options.amount]; };
+		assert.deepStrictEqual(go(20), [1, 'narrow', 20], 'the tower stands over the wide one\'s second column'); assert.deepStrictEqual(go(30), [0, 'wide', 10], 'a town farther off hides nothing');
+	} finally { Object.assign(pics, was); }
+});

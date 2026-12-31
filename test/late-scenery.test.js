@@ -94,3 +94,22 @@ test('the Scenery slider moves the inside and leaves the edge: nothing asked at 
 	for (let i = 1; i < one.length; i++) { assert.strictEqual(none[i].want, 0); assert.strictEqual(none[i].after, none[i].before, `class ${i} at 0`); if (one[i].land > 100) assert.ok(two[i].after > one[i].after, `class ${i}: ${two[i].after} against ${one[i].after}`); }
 	assert.strictEqual(none[0].want, one[0].want); assert.strictEqual(two[0].want, one[0].want);
 });
+
+test('a start\'s land has its own share, and its scenery grows out of what stands: fewer lone pieces, more open ground (S881)', () => {
+	const share = [0.6, 0.35, 0.35, 0.35], start = [0.6, 0.22, 0.22, 0.22], SEEDS = [[9, 9], [20, 8], [10, 30], [21, 31]];
+	const run = (s, own) => {
+		const { plan, blocked } = level(); plan.biomeTerrain = ['gr', 'dt']; for (const [x, y] of SEEDS) for (let k = 0; k < 6; k++) { const o = entry('rock', x + k % 3, y + ((k / 3) | 0), ROCK, 'object'); plan.objects.push(o); footprintBlock(ROCK, o.x, o.y, 0, W, H, blocked); }
+		const r = fillByDepth(plan, 0, W, H, blocked, rngOf(s * 104729), entry, { profile: { ...profileFor('x'), share: own ? share : start, start: own ? start : null }, starts: [[14, 20]], isDecor }), b = body(plan.objects);
+		const seen = new Set(); let lone = 0, wide = 0; for (const c of b) { if (seen.has(c) || c % W > 26) continue; const q = [c]; seen.add(c); for (let h = 0; h < q.length; h++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = q[h] + dy * W + dx; if (b.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } } if (q.length < 4 && q.every(n => n % W > 2 && n % W < 25 && n >= 3 * W && n < N - 3 * W)) lone++; }
+		for (let y = 4; y < H - 4; y++) for (let x = 4; x < 25; x++) { let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) near = near || b.has(at(x + dx, y + dy)); if (!near) wide++; }
+		let tight = 0; const free = (x, y) => x > 2 && x < 25 && y > 2 && y < H - 3 && !b.has(at(x, y)); for (let y = 3; y < H - 3; y++) for (let x = 3; x < 25; x++) if (free(x, y) && ![[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([i, j]) => free(x + i, y + j) && free(x + i + 1, y + j) && free(x + i, y + j + 1) && free(x + i + 1, y + j + 1))) tight++;
+		return { r, lone, wide, tight };
+	};
+	const lone = [0, 0], wide = [0, 0], tight = [0, 0];
+	for (let s = 1; s <= 6; s++) {
+		const now = run(s, true), was = run(s, false); assert.strictEqual(now.r.length, 8); assert.strictEqual(was.r.length, 4);
+		for (const i of [1, 2]) { const inn = now.r[i + 4], out = now.r[i]; assert.ok(inn.land && out.land); assert.ok(Math.abs(inn.after / inn.land - 0.22) < 0.05, `start ${inn.after} of ${inn.land}`); assert.ok(out.after / out.land > 0.29, `other ${out.after} of ${out.land}`); }
+		lone[0] += now.lone; lone[1] += was.lone; wide[0] += now.wide; wide[1] += was.wide; tight[0] += now.tight; tight[1] += was.tight;
+	}
+	console.log(`# lone ${lone.join(' against ')}, wide ${wide.join(' against ')}, ways one tile wide ${tight.join(' against ')}`); assert.ok(lone[0] < 0.6 * lone[1], `lone clumps ${lone}`); assert.ok(wide[0] > wide[1], `open ground ${wide}`); assert.ok(tight[0] < 0.4 * tight[1], `ways one tile wide ${tight}`);
+});

@@ -266,18 +266,38 @@ const origin = (x, y, s) => [(x + 1) * 32 - s.fullW + s.left, (y + 1) * 32 - s.f
 
 /** An object's opaque pixels in map pixel space by tile: Map('tx,ty' -> Uint32Array(32), one bit per pixel of each of the tile's rows). */
 function coverage(x, y, s) {
-	const cov = new Map();
-	const [X0, Y0] = origin(x, y, s);
-	for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) {
-		if (s.px[j * s.w + i] <= 7) continue;
-		const X = X0 + i, Y = Y0 + j;
-		if (X < 0 || Y < 0) continue;
-		const k = (X >> 5) + ',' + (Y >> 5);
-		let rows = cov.get(k);
-		if (!rows) { rows = new Uint32Array(32); cov.set(k, rows); }
-		rows[Y & 31] |= (1 << (X & 31)) >>> 0;
+	// objects stand on whole tiles, so a sprite covers the same pixels of the same tiles round its anchor wherever it stands: worked out once a sprite. The rows are shared, nobody writes to them
+	if (!s.tiles) {
+		const at = new Map(), [X0, Y0] = origin(64, 64, s);
+		for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) {
+			if (s.px[j * s.w + i] <= 7) continue;
+			const X = X0 + i, Y = Y0 + j, k = (Y >> 5) * 4096 + (X >> 5);
+			let rows = at.get(k);
+			if (!rows) { rows = new Uint32Array(32); at.set(k, rows); }
+			rows[Y & 31] |= (1 << (X & 31)) >>> 0;
+		}
+		s.tiles = [...at].map(([k, rows]) => [(k % 4096) - 64, Math.floor(k / 4096) - 64, rows]);
 	}
+	const cov = new Map(); for (const [dx, dy, rows] of s.tiles) if (x + dx >= 0 && y + dy >= 0) cov.set((x + dx) + ',' + (y + dy), rows);
 	return cov;
+}
+/**
+ * The tiles where a road would run behind a picture (S780): the game draws a road half a tile low, and `share` of that square lies under the opaque pixels of one of the objects. On 100 road tiles of the originals 0.9 lie so behind a
+ * building, in 5 of 44 places two and more in a row. objects: [{ x, y, animation }] -> Uint8Array(W * H), 0 where no picture can be read.
+ */
+function roadHidden({ objects, W, H, roots, share = 0.5 }) {
+	const out = new Uint8Array(W * H);
+	for (const o of objects) {
+		const s = spriteOf(o.animation, roots); if (!s) continue;
+		const cov = coverage(o.x, o.y, s), seen = new Set();
+		for (const k of cov.keys()) { const [x, y] = k.split(',').map(Number); seen.add(k); seen.add(x + ',' + (y - 1)); }
+		for (const k of seen) {
+			const [x, y] = k.split(',').map(Number); if (x < 0 || y < 0 || x >= W || y >= H) continue;
+			const up = cov.get(k), dn = cov.get(x + ',' + (y + 1)); let n = 0; for (let j = 0; j < 16; j++) n += (up ? pop(up[16 + j]) : 0) + (dn ? pop(dn[j]) : 0);
+			if (n >= share * 1024) out[y * W + x] = 1;
+		}
+	}
+	return out;
 }
 const pop = v => { v = v - ((v >>> 1) & 0x55555555); v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
 
@@ -331,4 +351,7 @@ function blossomShare(animations, roots) {
 
 const spriteRoots = () => [process.env.VCMI_USER_DIR, process.env.VCMI_ROOT, process.env.VMAPGEN_SPRITE_ROOT].filter(Boolean);
 
-module.exports = { blossomShare, decodeDef, spriteOf, spriteOfInZip, coverage, origin, feetTile, pop, drawnBefore, drawnBeforeR2b, spriteRoots, modIndex, zipIndex, modOrder, pickCopy };
+/** Whether the base game's pictures can be read at all: four of its own (two mountains, a sand mountain, flowers), one is enough. */
+const artThere = (roots = spriteRoots()) => ['AVLmtgn4', 'AVLmtgn5', 'AVLmtds2', 'AVLf09g0'].some(n => { try { return !!spriteOf(n, roots); } catch (e) { return false; } });
+
+module.exports = { roadHidden, artThere, blossomShare, decodeDef, spriteOf, spriteOfInZip, coverage, origin, feetTile, pop, drawnBefore, drawnBeforeR2b, spriteRoots, modIndex, zipIndex, modOrder, pickCopy };

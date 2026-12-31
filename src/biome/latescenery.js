@@ -154,49 +154,70 @@ function layScenery(plan, l, W, H, blocked, state, rng, entry) {
 
 /** Depth classes of a tile in its patch of terrain: steps, eight ways, to another terrain, water or the map's edge (.claude tools dress_depth.js; S195). */
 const CLASSES = [[1, 2], [3, 5], [6, 9], [10, 9999]];
-/** The share of land under blocking scenery by depth on stock's own maps (dress_depth.js, 2026-12-21: 20 maps each, Coldshadow 8); a template not read takes their middle. */
-const PROFILES = { 'Golems Aplenty': [0.79, 0.35, 0.26, 0.36], 'Jebus Cross': [0.74, 0.27, 0.25, 0.25], Headquarters: [0.81, 0.34, 0.32, 0.31], "Coldshadow's Fantasy": [0.82, 0.38, 0.33, 0.33] };
-const profileFor = name => ({ classes: CLASSES, share: PROFILES[name] || [0.79, 0.34, 0.3, 0.32], spread: null });
+/** The share of land under blocking scenery by depth, one for all lands (dress_depth.js, 2026-12-21: 20 maps). */
+const PROFILES = { 'Golems Aplenty': [0.79, 0.35, 0.26, 0.36], Headquarters: [0.81, 0.34, 0.32, 0.31] };   // Headquarters by land (VCMI: starts 0.76, 0.32, 0.28, 0.26, others 0.84, 0.35, 0.33, 0.34) gained nothing on three seeds and one start came out poorer: off until the cause is known (the lead, December 29th, 2026, S881)
+/**
+ * The same by the land: VCMI leaves the lands of the starts emptier than the others (depthby.js, S881, December 29th, 2026: 20 to 40 maps each at 144x144). With one share for all a start of Coldshadow's Fantasy had 32 percent of its land under scenery, VCMI's has 25, and 561 tiles to walk within
+ * thirty steps where VCMI's has 877.
+ */
+const BY_LAND = { 'Jebus Cross': { start: [0.68, 0.24, 0.20, 0.21], other: [0.93, 0.37, 0.38, 0.40] }, "Coldshadow's Fantasy": { start: [0.74, 0.29, 0.26, 0.25], other: [0.86, 0.37, 0.33, 0.29] } };
+/** A template not read: the middle of the six sets of VCMI's maps read so (those two, Headquarters, Golems Aplenty, a two-level Coldshadow at 200x200 and the open layout), the start lands emptier on every one. Golems Aplenty has its scenario's shares, one for all lands. */
+const MIDDLE = { start: [0.75, 0.31, 0.25, 0.25], other: [0.87, 0.37, 0.33, 0.32] };
+const profileFor = name => { const b = BY_LAND[name] || (PROFILES[name] ? null : MIDDLE); return { classes: CLASSES, share: b ? b.other : PROFILES[name], start: b ? b.start : null, spread: null }; };
 
 /**
  * Lays scenery until each depth class of the level has its share of land under it (S195, S480: the same pass with the originals' numbers for Classic). profile: { classes, share, spread }: spread, where given, is the
  * coefficient of variation of the dressed share over windows of 8 x 8 to end near: the barest windows are dressed first until it is met. keep(c): a tile that has to stay open besides what `blocked` says (roads and ways
  * held open, ways in, stacks and buildings are in it). A piece is refused where it takes ground from a hero's walk beyond its own tiles, with fights or without one. entry as for layScenery.
  * scale: the Scenery slider (S358, a value the player sets is law): the shares past the first class, the inside, times it, nothing asked at 0; the edge is Border solidity's.
+ * profile.start with starts ([[x, y]], the castles): the grounds a castle stands on have these shares, their classes follow the others' in what is returned. There the scenery grows too: a piece goes beside scenery that stands, so that masses form with open ground
+ * between them, no way narrowed to one tile, as VCMI's do (7.6 pieces to a hundred tiles of a start's land); strewn over the whole land the same tiles were 14.4 small ones, and no ground was open (S881).
  * Returns per class { land, before, after, want } in tiles.
  */
-function fillByDepth(plan, l, W, H, blocked, rng, entry, { profile, keep = () => false, isDecor, scale = 1 }) {
+function fillByDepth(plan, l, W, H, blocked, rng, entry, { profile, keep = () => false, isDecor, scale = 1, starts = [] }) {
 	const N = W * H, base = l * N, { zone, biomeTerrain } = plan, water = l === 0 && plan.p && plan.p.water, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, terr = c => (water && water[c] ? '~' : biomeTerrain[zone[c]]);
 	const depth = new Int16Array(N).fill(-1), q = [];
 	for (let c = 0; c < N; c++) { const x = c % W, y = (c / W) | 0; if (D8.some(([dx, dy]) => !inb(x + dx, y + dy) || terr((y + dy) * W + x + dx) !== terr(c))) { depth[c] = 1; q.push(c); } }
 	for (let h = 0; h < q.length; h++) { const x = q[h] % W, y = (q[h] / W) | 0; for (const [dx, dy] of D8) { const n = (y + dy) * W + x + dx; if (inb(x + dx, y + dy) && depth[n] < 0) { depth[n] = depth[q[h]] + 1; q.push(n); } } }
-	const cls = new Int8Array(N).fill(-1); for (let c = 0; c < N; c++) if (!(water && water[c])) cls[c] = profile.classes.findIndex(([a, b]) => depth[c] >= a && depth[c] <= b);
-	const dressed = new Uint8Array(N), win = c => ((((c / W) | 0) >> 3) * 1000) + ((c % W) >> 3), inWin = new Map(), out = profile.classes.map(() => ({ land: 0, before: 0, after: 0, want: 0 }));
+	const cls = new Int8Array(N).fill(-1), n0 = profile.classes.length; for (let c = 0; c < N; c++) if (!(water && water[c])) cls[c] = profile.classes.findIndex(([a, b]) => depth[c] >= a && depth[c] <= b);
+	if (profile.start) {
+		const home = new Uint8Array(N), hq = []; for (const [x, y] of starts) if (inb(x, y) && !home[y * W + x]) { home[y * W + x] = 1; hq.push(y * W + x); }
+		for (let h = 0; h < hq.length; h++) { const x = hq[h] % W, y = (hq[h] / W) | 0; for (const [dx, dy] of D8) { const n = (y + dy) * W + x + dx; if (inb(x + dx, y + dy) && !home[n] && terr(n) === terr(hq[h])) { home[n] = 1; hq.push(n); } } }
+		for (let c = 0; c < N; c++) if (home[c] && cls[c] >= 0) cls[c] += n0;
+	}
+	const dressed = new Uint8Array(N), win = c => ((((c / W) | 0) >> 3) * 1000) + ((c % W) >> 3), inWin = new Map(), shares = [...profile.share, ...(profile.start || [])], out = shares.map(() => ({ land: 0, before: 0, after: 0, want: 0 }));
 	for (const o of plan.objects) if ((o.l || 0) === l && o.template && o.template.mask && isDecor(o)) for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (inb(x, y)) dressed[y * W + x] = 1;
 	for (let c = 0; c < N; c++) if (cls[c] >= 0) { const t = out[cls[c]]; t.land++; if (dressed[c]) t.before++; const w = win(c); if (!inWin.has(w)) inWin.set(w, [0, 0]); inWin.get(w)[1]++; if (dressed[c]) inWin.get(w)[0]++; }
-	out.forEach((t, i) => { t.want = Math.round(t.land * Math.min(1, profile.share[i] * (i ? scale : 1))); t.after = t.before; });
+	out.forEach((t, i) => { t.want = Math.round(t.land * Math.min(1, shares[i] * (i % n0 ? scale : 1))); t.after = t.before; });
 	// a hero's walk: as it is, and with every stack's ring shut (no fight)
 	const calm = blocked.slice(); for (const o of plan.objects) if ((o.l || 0) === l && o.template && /^(monster|randomMonster)/.test(o.type)) for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inb(vx + dx, vy + dy)) calm[base + (vy + dy) * W + vx + dx] |= OCCUPIED;
 	const walk = makeConnectivityGuard(blocked, l, W, H, 0), noFight = makeConnectivityGuard(calm, l, W, H, 0);
+	// on a start's land a way two tiles wide stays so wide: left at one tile, the next stack or the next closing step shuts it (Headquarters 144x144, seed 5001: 482 of 740 open tiles to walk, 549 of 780 before the land had its whole share)
+	const free = n => !(calm[base + n] & OCCUPIED), broad = (n, but) => { const x = n % W, y = (n / W) | 0; for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { let ok = true; for (let j = 0; j < 2 && ok; j++) for (let i = 0; i < 2 && ok; i++) { const u = x + a + i, v = y + b + j, m = v * W + u; ok = inb(u, v) && free(m) && !(but && but.has(m)); } if (ok) return true; } return false; };
+	const narrows = mine => { const put = new Set(mine); for (const c of mine) for (const [dx, dy] of D8) { const x = c % W + dx, y = ((c / W) | 0) + dy, n = y * W + x; if (inb(x, y) && !put.has(n) && free(n) && broad(n, null) && !broad(n, put)) return true; } return false; };
 	const spread = () => { const v = [...inWin.values()].filter(w => w[1] >= 32).map(w => w[0] / w[1]), m = v.reduce((a, b) => a + b, 0) / Math.max(1, v.length); return m ? Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) / m : 0; };
 	for (let i = 0; i < out.length; i++) {
 		const t = out[i]; if (t.after >= t.want) continue;
 		let cells = []; for (let c = 0; c < N; c++) if (cls[c] === i && !(blocked[base + c] & (OCCUPIED | RESERVED | APPROACH)) && !keep(c)) cells.push(c);
 		for (let k = cells.length - 1; k > 0; k--) { const j = (rng() * (k + 1)) | 0; [cells[k], cells[j]] = [cells[j], cells[k]]; }
 		if (profile.spread && spread() > profile.spread) { const at = c => { const w = inWin.get(win(c)); return w[0] / w[1]; }; cells = cells.map(c => [c, at(c)]).sort((a, b) => a[1] - b[1]).map(([c]) => c); }
-		for (let sweep = 0; sweep < 2 && t.after < t.want; sweep++) for (const c of cells) {
+		// growing: the tiles beside scenery first, the ones a piece just laid has joined after them, round and round; what is left without a mass to join is strewn as before
+		const beside = n => D8.some(([dx, dy]) => { const x = n % W + dx, y = ((n / W) | 0) + dy; return inb(x, y) && dressed[y * W + x]; }), grow = profile.start && i % n0 ? 3 : 0;
+		for (let sweep = -grow; sweep < 2 && t.after < t.want; sweep++) for (const c of cells) {
 			if (t.after >= t.want) break;
 			if (blocked[base + c] & OCCUPIED) continue;
 			const x = c % W, y = (c / W) | 0, terrain = biomeTerrain[zone[c]];
 			// packs first, then the single tiles they leave
-			const tries = sweep === 0 ? wallClusters(terrain, rng, 6).filter(d => d.cells >= 2) : [singleTemplate(terrain, rng) || barrierTemplate(terrain, rng)];
+			if (sweep < 0 && !beside(c)) continue;
+			const tries = sweep < 0 ? wallClusters(terrain, rng, 10).filter(d => d.cells >= 3).sort((a, b) => b.cells - a.cells) : sweep === 0 ? wallClusters(terrain, rng, 6).filter(d => d.cells >= 2) : [singleTemplate(terrain, rng) || barrierTemplate(terrain, rng)];
 			for (const d of tries) {
 				if (!d) continue;
 				const own = blockingCells(d.tpl, x, y); if (own.some(([a, b]) => !inb(a, b))) continue;
 				const mine = own.map(([a, b]) => b * W + a);
+				if (sweep < 0 && !mine.some(beside)) continue;
 				// it stays in this class and in the ones that still want scenery
 				if (mine.some(n => keep(n) || cls[n] < 0 || (cls[n] !== i && out[cls[n]].after >= out[cls[n]].want))) continue;
-				if (!footprintFits(d.tpl, x, y, l, W, H, blocked) || !walk.accepts(mine) || !noFight.accepts(mine.filter(n => !(calm[base + n] & OCCUPIED)))) continue;
+				if (!footprintFits(d.tpl, x, y, l, W, H, blocked) || !walk.accepts(mine) || !noFight.accepts(mine.filter(n => !(calm[base + n] & OCCUPIED))) || (cls[c] >= n0 && narrows(mine))) continue;
 				footprintBlock(d.tpl, x, y, l, W, H, blocked); plan.objects.push(entry(d.type, x, y, d.tpl, d.subtype));
 				for (const n of mine) { calm[base + n] |= OCCUPIED; dressed[n] = 1; out[cls[n]].after++; inWin.get(win(n))[0]++; }
 				walk.refresh(); noFight.refresh(); break;

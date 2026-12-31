@@ -110,8 +110,10 @@ function islandSites(W, H, shape, starts, rng) {
  *     spot with room for the start's dry ground.
  * Returns { field, starts }: field is high on land and falls off outside, or null when the map is too small to hold
  * the players' islands with their dry ground (the caller keeps the Voronoi layout there).
+ * rag is the lever Island shape (S811: it did nothing on a map without a template): it scales how far an island's lobes
+ * lie apart and how far the warp bends its coast, 0 round, 1 as drawn, up to 1.5.
  */
-function randomIslands(W, H, shape, starts, rng, noise, cover) {
+function randomIslands(W, H, shape, starts, rng, noise, cover, rag = 1, least = 0) {
 	const nP = Math.max(1, starts.length);
 	const minR = START_CLEAR + 4;                     // a player's island must hold the start's dry ground and a shore
 	// the discs fill a packing share of the map, and the water lever's own selection then grows every coast to the amount asked: discs thrown
@@ -125,11 +127,13 @@ function randomIslands(W, H, shape, starts, rng, noise, cover) {
 	// no start on this level (every player underground): the islands are all neutral, four to seven of a start island's size, not one start-sized
 	// island and a neutral one (two land masses on a 144x144 for eight players, 2026-10-09)
 	const noStarts = !starts.length;
-	const neutral = noStarts ? 4 + Math.floor(rng() * 4) : Math.round((shape.perStart || 0) * nP) + (shape.perStart ? 0 : Math.floor(rng() * (nP + 1)));
+	const neutral = Math.max(least, noStarts ? 4 + Math.floor(rng() * 4) : Math.round((shape.perStart || 0) * nP) + (shape.perStart ? 0 : Math.floor(rng() * (nP + 1))));
 	const logn = sd => Math.exp((rng() + rng() + rng() - 1.5) * 2 * sd);
 	// every player's island the same share (a start on a big island against one on a small one was 3.3 to 1 on 144x144); the neutrals vary
 	if (!noStarts) for (let i = 0; i < nP; i++) shares.push({ start: true, w: 1 });
 	for (let i = 0; i < neutral; i++) shares.push({ start: false, w: noStarts ? logn(0.35) : 0.35 * logn(0.5) });
+	// "Dragon islands" One large (least 1): the island asked for is a large one, twice a start's share, so all four dwellings have room on it (S811: a share of 0.35 held two)
+	if (least === 1 && !noStarts && neutral > 0) shares[nP].w = 2;
 	const tot = shares.reduce((a, q) => a + q.w, 0);
 	for (const q of shares) q.R = Math.max(q.start ? minR : 6, bound(land * q.w / tot));
 	// the players' islands must fit at all
@@ -172,11 +176,11 @@ function randomIslands(W, H, shape, starts, rng, noise, cover) {
 			const t = n === 1 ? 0 : -0.55 + 1.1 * (k / (n - 1));
 			const lat = (rng() - 0.5) * 0.5;
 			const r = isl.start ? 0.65 : 0.5 + rng() * 0.3;
-			isl.lobes.push({ x: isl.x + isl.R * (t * Math.cos(ang) - lat * Math.sin(ang)) * 0.8,
-				y: isl.y + isl.R * (t * Math.sin(ang) + lat * Math.cos(ang)) * 0.8, r: isl.R * r });
+			isl.lobes.push({ x: isl.x + isl.R * (t * Math.cos(ang) - lat * Math.sin(ang)) * 0.8 * rag,
+				y: isl.y + isl.R * (t * Math.sin(ang) + lat * Math.cos(ang)) * 0.8 * rag, r: isl.R * r });
 		}
 	}
-	const warp = 3 + 0.06 * (W + H) / 2;
+	const warp = (3 + 0.06 * (W + H) / 2) * rag;
 	const wx = noise.a, wy = noise.b;
 	// signed distance to each island's shore (negative inside), the two nearest islands per cell: the land score is
 	// the nearest, and where the two are within a few cells the strait between them is held open (straitWidth: a crack of one or two
@@ -233,7 +237,7 @@ function randomIslands(W, H, shape, starts, rng, noise, cover) {
 	return { field, strait, starts: out, count: placed.length, startIsland, draw };
 }
 
-function scoreField(W, H, shape, rng, starts = [], cover = 0.4) {
+function scoreField(W, H, shape, rng, starts = [], cover = 0.4, rag = 1, least = 0) {
 	const coarseCell = shape.id === 'highland' ? Math.max(4, Math.round((W + H) / 14))
 		: Math.max(6, Math.round((W + H) / 7));
 	const coarse = valueNoise((rng() * 1e9) | 0, coarseCell);
@@ -292,7 +296,7 @@ function scoreField(W, H, shape, rng, starts = [], cover = 0.4) {
 	// the Voronoi of the starts below is left only for a map too small to hold the players' islands
 	if (shape.islands) {
 		const warpNoise = { a: valueNoise((rng() * 1e9) | 0, Math.max(5, Math.round((W + H) / 12))), b: valueNoise((rng() * 1e9) | 0, Math.max(5, Math.round((W + H) / 12))) };
-		const isl = randomIslands(W, H, shape, starts, rng, warpNoise, cover);
+		const isl = randomIslands(W, H, shape, starts, rng, warpNoise, cover, rag, least);
 		if (isl) {
 			const channel = new Uint8Array(W * H);
 			const fill = ({ field, strait }) => {
@@ -755,7 +759,8 @@ function buildWaterPlan(W, H, p, starts, seed, check = null) {
 
 /** One water plan for buildWaterPlan: the score field, the starts it moves, and the mask cleaned to the amount asked */
 function layWater(W, H, p, shape, rng, base, cover, N, given = null) {
-	const s = given || scoreField(W, H, shape, rng, base, cover);
+	const rag = p && p.islandShape !== undefined ? Math.max(0, Math.min(1.5, Number(p.islandShape) || 0)) : 1;
+	const s = given || scoreField(W, H, shape, rng, base, cover, rag, Number(p && p.neutralIslesLeast) || 0);
 	// island shapes: the straits between players stay water, islands stay apart
 	const wet = shape.islands ? s.channel : null;
 	const target = Math.round(cover * N);

@@ -21,9 +21,12 @@ const TYPES = [
 	{ name: 'Walled Corners', weight: 4, land: 432 },
 	{ name: 'Open Country', weight: 28, land: 347 },
 ];
-// none is built for players: K refused Open Country as it looked (S752, 2026-12-24: "These aren't even close"). Until a type passes, Classic has none: walls between its lands, and its neutral
-// towns and treasure zones placed as in 0.3.39 (its loot is not: content.js CLASSIC_HALFWAY). Naming 'Open Country' here switches on all three steps of it (generate-cli.js)
-const BUILT = [], FALLBACK = 'Open Country';
+// Open Country is on for players: a map planned from the originals (biome/mapplan.js). Kaylan, December 30th, 2026, on When Dragons Clash (S907): "yes, and be sure not to follow the scenario too closely,
+// make this the case for the default with the default water template (probably lakes) and be sure the subtemplate allows for plenty of flexibility for all the other settings given to the user".
+// This replaces the refusal of December 24th (S752). A map that cannot be planned, or whose plan fails, is Classic as in 0.3.41 (generate-cli.js).
+const BUILT = ['Open Country'], FALLBACK = 'Open Country';
+// layout kinds taken out of the planner's pool as not fit for players (mapplan.js: behind, between, ends, knots, belt, star, leaves, lanes); the originals left out are bodies.js OUT
+const OUT = [];
 // water layouts (water.js WATER_SHAPES ids): those that cut the land into pieces, and those with the sea where the middle is
 const SPLITS = ['islands', 'archipelago'], WET_MIDDLE = ['mediterranean', 'islands', 'archipelago'];
 // the share of a surface's land that is open floor: assumed, not measured on Classic (the spec, section 5)
@@ -64,4 +67,4 @@ function drawType(settings, seed, built = BUILT) {
 	return { type: from[from.length - 1].name, allowed, fallback: false };
 }
 
-module.exports = { drawType, allowedTypes, TYPES, BUILT };
+module.exports = { drawType, allowedTypes, TYPES, BUILT, OUT };

@@ -1,4 +1,5 @@
 'use strict';
+const { writesCreatures } = require('./lendguard');
 const GOLD = require('./goldfront');
 // guards posted by the stock rule (content.js STOCK_GUARDS): one guard per object, more blockers
 const STOCK_GUARDS = process.env.VMAPGEN_STOCK_GUARDS !== '0';
@@ -186,7 +187,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		let level = Math.max(1, Math.min(7, (/^creatureGenerator/.test(o.type) ? 4 : (LEVEL[o.type] || 4)) + Math.round(Number(p.monsterStrength) || 0)));
 		let lend = null, ld = Infinity;
 		for (const m of pl.objects) {
-			if ((m.l || 0) !== l || !MON.test(m.type) || !m.guardCreature || m.doorway) continue;
+			if ((m.l || 0) !== l || !MON.test(m.type) || !m.guardCreature || m.doorway || !writesCreatures(pl, m.y * W + m.x)) continue;
 			if (zone[m.y * W + m.x] !== zone[o.y * W + o.x]) continue;
 			const dd = Math.max(Math.abs(m.x - o.x), Math.abs(m.y - o.y));
 			if (dd < ld) { ld = dd; lend = m; }
@@ -344,8 +345,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		return false;
 	};
 	// K, 2026-11-10 (S110): "there should only need to be one guard, even if there aren't any blockers....not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)". A gold mine gets its one
-	// guard and no blocker from this pass: no wall on its front tiles, no late wall, no one-guard consolidation with blockers; an open side is fine. VMAPGEN_GOLD_BLOCKERS=1 brings the old walls back.
-	const goldBlk = process.env.VMAPGEN_GOLD_BLOCKERS === '1';
+	// guard and no blocker from this pass: no wall on its front tiles, no late wall, no one-guard consolidation with blockers; an open side is fine.
 	// a cheap thing in a whole pile the engine gives no guard (its value is under the zone's guarded value: spell scrolls, treasure artifacts, small dwellings) stays as it was laid, no stack and no wall for it (wholepiles.js; S110, K 2026-10-31: guards
 	// exactly as stock, one creature per pile); 10 to 13 stacks a map on Jebus Cross 108 stood beside such scrolls (2026-12-22)
 	const bare = o => !!o.__pile && !o.__pileGuard && !DEAR.test(o.type, o);
@@ -428,8 +428,8 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		const app = appOf.get(o);
 		if (!app || !app.some(c => ring.has(c))) continue;
 		// S110 (K 2026-11-10: "not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)"): a gold mine whose front a stack rings keeps its other open sides, its guard
-		// moves to cover them below; 85ae9a2 gated the walls of the later stages and this one, which laid 21 blockers in front of gold mines on 22 maps, was left. VMAPGEN_GOLD_BLOCKERS=1 walls them.
-		if (goldBlk || !(o.type === 'mine' && o.subtype === 'goldMine'))
+		// moves to cover them below; 85ae9a2 gated the walls of the later stages and this one, which laid 21 blockers in front of gold mines on 22 maps, was left.
+		if (!(o.type === 'mine' && o.subtype === 'goldMine'))
 			for (const c of app.filter(c => isFree(c) && !ring.has(c))) if (block(c, o)) out.closedBeside++;
 		// a bank or a mine still open: its own guard (one that serves nothing else) moves to cover every open way, beside a road if it must
 		if (/^(creatureBank|dragonUtopia|crypt|mine|abandonedMine)$/.test(o.type) && app.some(c => isFree(c) && !ring.has(c)) && resite(o, app, true)) out.resitedBeside = (out.resitedBeside || 0) + 1;
@@ -922,6 +922,38 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 			if (STOCK_GUARDS && appOf.get(o).some(u => ring.has(u))) { out.noSecond = (out.noSecond || 0) + 1; continue; }
 			post(best, o);
 			out.flyerShut++;
+		}
+	}
+	// A dwelling's stack stands where a hero comes from (S829, S055). The first stage puts a stack on the tile whose ring covers most of the front and asks no way: where a wall stood under the door the stack went into the dead end on one side of it,
+	// or stayed at the building's back, and the way in on the other side could be neither closed ("own last way") nor guarded. 28 of 31 open dwellings on 18 Classic maps were such ones. Here that stack, when it guards nothing else, goes to a tile a
+	// hero comes to whose ring, with blockers on what it leaves, takes every way in; it stays where no tile does that.
+	out.toWay = 0;
+	const wayWhy = out.wayWhy = {}, wayNo = k => { wayWhy[k] = (wayWhy[k] || 0) + 1; };
+	if (dwellingsOn) for (const o of pl.objects.slice()) {
+		if ((o.l || 0) !== l || !/^creatureGenerator/.test(o.type) || !o.template || !o.template.mask || bare(o)) continue;
+		const app = approachAll(o), openNow = () => app.filter(c => isFree(c) && !ring.has(c));
+		if (!openNow().length) continue;
+		came = null; if (!openNow().some(comes)) { wayNo('nobody comes'); continue; }
+		const near = [...new Set(blockingCells(o.template, o.x, o.y).map(([a, b]) => at(a, b)).concat(app))].filter(c => c >= 0), touches = (c, m) => Math.max(Math.abs(c % W - m.x), Math.abs(((c / W) | 0) - m.y)) <= 1;
+		const own = pl.objects.filter(m => MON.test(m.type) && (m.l || 0) === l && !m.doorway && near.some(c => touches(c, m)));
+		if (!own.length) { wayNo('no stack beside it'); continue; }
+		const free = own.filter(m => !servesOther(m, o)); if (!free.length) { wayNo('its stack guards another thing too'); continue; }
+		let done = false;
+		for (const m of free) {
+			const mc = m.y * W + m.x, spots = new Map();
+			for (const a of app) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c = at(a % W + dx, ((a / W) | 0) + dy); if (c >= 0 && c !== mc && !spots.has(c)) spots.set(c, app.filter(q => touches(q, { x: c % W, y: (c / W) | 0 })).length); }
+			// the tile that covers most first; one a guard may usually take before one on held ground
+			const list = [...spots].filter(([c]) => isFree(c) && comes(c) && !crowdAt(c, mc) && (guardOk(c, o) || wayGuardOk(c, o))).sort((a, b) => b[1] - a[1] || guardOk(b[0], o) - guardOk(a[0], o) || a[0] - b[0]);
+			for (const [c] of list) {
+				const was = [m.x, m.y, m.instanceName];
+				blocked[base + mc] &= ~OCCUPIED; monsterAt.delete(mc); m.x = c % W; m.y = (c / W) | 0; m.instanceName = `${m.type}_${m.x}_${m.y}_${l}`; blocked[base + c] |= OCCUPIED; monsterAt.add(c); ring.clear(); for (const q of monsterAt) addRing(q);
+				trial.length = 0; came = null;
+				if (openNow().every(q => block(q, o))) { trial.length = 0; footprintBlock(d.monsterTpl, m.x, m.y, l, W, H, blocked); done = true; out.toWay++; break; }
+				for (const { e, c: q } of trial.reverse()) { pl.objects.splice(pl.objects.indexOf(e), 1); blocked[base + q] &= ~OCCUPIED; out.closed--; } trial.length = 0;
+				blocked[base + c] &= ~OCCUPIED; monsterAt.delete(c); [m.x, m.y, m.instanceName] = was; blocked[base + mc] |= OCCUPIED; monsterAt.add(mc); ring.clear(); for (const q of monsterAt) addRing(q);
+			}
+			if (done) break;
+			wayNo(list.length ? 'no tile takes every way in' : 'no tile for a stack');
 		}
 	}
 	if (process.env.VMAPGEN_GOLD_TRACE) for (const [o, a] of appOf) {

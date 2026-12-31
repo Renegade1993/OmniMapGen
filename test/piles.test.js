@@ -130,3 +130,28 @@ test('an object with a limit a map is dealt among the zones it can stand in, the
 	const pool = zonePool([castle], { maxValue: 22000, terrain: 'grass', totalZones: 14, limits: new Map([['castle', 1]]) }, rng); assert.strictEqual(pool.find(e => e.key === 'castle').left, 1);
 	assert.ok(!zonePool([castle], { maxValue: 22000, terrain: 'grass', totalZones: 14, limits: new Map() }, rng).some(e => e.key === 'castle'), 'a zone dealt none has none');
 });
+
+test("a zone's own objects, as VCMI's templates write them (customObjects): banned kinds and names leave the pool, common ones stand in it with their own numbers", () => {
+	const more = new Map([...objects, ['core:creatureBank.crypt2', { type: 'creatureBank', subtype: 'crypt2', handler: 'bank', rmg: { value: 1000, rarity: 100 } }], ['mod:den.den', { type: 'den', handler: 'configurable', ownGuards: true, rmg: { value: 1200, rarity: 100 }, templates: [tpl(['---', '+-+', '+++'])] }],
+		['core:magicWell.magicWell', { type: 'magicWell', handler: 'configurable', rmg: { value: 250, rarity: 100 } }], ['core:cartographer.land', { type: 'cartographer', subtype: 'land', rmg: { value: 900, rarity: 20 } }], ['core:cartographer.cave', { type: 'cartographer', subtype: 'cave', rmg: { value: 900, rarity: 20 } }]]);
+	const common = piles.commonPool(more, true), of = custom => piles.zonePool(common, { maxValue: 30000, totalZones: 1, mapZones: 1, custom, creatures: [{ id: 'x', aiValue: 100, level: 1 }], dwellings: [{ value: 900, prob: 10 }] }, rng), keys = p => new Set(p.map(e => e.key));
+	const none = keys(of(null)), bank = keys(of({ bannedCategories: ['creatureBank'] }));
+	assert.ok(none.has('core:creatureBank.crypt2') && none.has('mod:den.den'));
+	assert.deepStrictEqual([...none].filter(k => !bank.has(k)).sort(), ['core:creatureBank.crypt2', 'mod:den.den'], 'a bank by its handler and a building with guards of its own, nothing else');
+	const names = keys(of({ bannedObjects: { 'mod:shrine': true, cartographer: { cave: true, land: false } } }));
+	assert.deepStrictEqual([...none].filter(k => !names.has(k)).sort(), ['core:cartographer.cave', 'mod:shrine.shrine']);
+	assert.ok(!keys(of({ bannedObjects: ['core:magicWell'] })).has('core:magicWell.magicWell'), 'the list of the 1.6 format');
+	const own = of({ bannedCategories: ['creatureBank', 'pandorasBox', 'spellScroll', 'dwelling', 'seerHut'], commonObjects: [{ type: 'magicWell', rmg: { value: 1500, rarity: 400, zoneLimit: 2 } }, { type: 'creatureBank', subtype: 'crypt2', rmg: { value: 2000, rarity: 5 } }] });
+	assert.deepStrictEqual(own.filter(e => e.key === 'core:magicWell.magicWell').map(e => [e.value, e.probability, e.left]), [[1500, 400, 2]], 'its own numbers and no second entry');
+	assert.deepStrictEqual(own.filter(e => e.key === 'core:creatureBank.crypt2').map(e => [e.value, e.probability, e.left]), [[2000, 5, Infinity]], 'a named object comes though its kind is banned');
+	assert.ok(!own.some(e => /pandora|spellScroll|dwelling|seerHut/.test(e.key)));
+	assert.deepStrictEqual([...keys(of({ bannedCategories: ['all'], commonObjects: [{ type: 'magicWell', rmg: { value: 1500, rarity: 400 } }] }))], ['core:magicWell.magicWell'], "'all' leaves only what the template names");
+});
+
+test("a template may name a dwelling with numbers of its own, and ban what has a pool of its own by its name (S829: Golems Aplenty's scenario has twelve small dwellings, no prison)", () => {
+	const more = new Map([...objects, ['core:randomDwellingLvl.objectLvl1', { type: 'randomDwellingLvl', subtype: 'objectLvl1', handler: 'randomDwelling' }], ['core:creatureGeneratorCommon.nomadTent', { type: 'creatureGeneratorCommon', subtype: 'nomadTent', handler: 'dwelling', rmg: { value: 5000, rarity: 100 } }]]);
+	const common = piles.commonPool(more, true), of = custom => piles.zonePool(common, { maxValue: 30000, totalZones: 1, mapZones: 1, custom, dwellings: [{ value: 900, prob: 10 }] }, rng), has = (p, k) => p.filter(e => e.key === k).map(e => [e.value, e.probability]);
+	const plain = of(null); assert.deepStrictEqual([has(plain, 'core:randomDwellingLvl.objectLvl1'), has(plain, 'core:creatureGeneratorCommon.nomadTent')], [[], []], 'in no draw unless a template names them'); assert.ok(plain.some(e => e.type === 'prison') && plain.some(e => e.key === 'dwelling'));
+	const own = of({ bannedCategories: ['dwelling'], bannedObjects: { prison: true }, commonObjects: [{ type: 'randomDwellingLvl', subtype: 'objectLvl1', rmg: { value: 700, rarity: 90 } }, { type: 'creatureGeneratorCommon', subtype: 'nomadTent', rmg: { value: 900, rarity: 30 } }] });
+	assert.deepStrictEqual([has(own, 'core:randomDwellingLvl.objectLvl1'), has(own, 'core:creatureGeneratorCommon.nomadTent')], [[[700, 90]], [[900, 30]]]); assert.ok(!own.some(e => e.type === 'prison' || e.key === 'dwelling')); assert.ok(own.find(e => e.key === 'core:randomDwellingLvl.objectLvl1').large);
+});

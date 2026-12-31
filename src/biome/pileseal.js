@@ -15,6 +15,7 @@
  * still closed once the pile and its guard have left their tiles.
  * Returns { open, moved, left }.
  */
+const { writesCreatures } = require('./lendguard');
 const PILE = /^(randomArtifactRelic|randomArtifactMajor|randomArtifactMinor|pandoraBox|artifact)$/;
 const TIER = { randomArtifactRelic: 6, randomArtifactMajor: 5, randomArtifactMinor: 4, pandoraBox: 5, artifact: 5 };
 const MON = /^(monster|randomMonster)/;
@@ -150,7 +151,7 @@ function sealPiles(plan, W, H, l, blocked, d) {
 			{
 				let best = null, bd = Infinity;
 				for (const m of plan.objects) {
-					if ((m.l || 0) !== l || !m.guardCreature || !/^randomMonsterLevel/.test(m.type)) continue; if (m.doorway || (plan.zone && plan.zone[m.y * W + m.x] !== plan.zone[g])) continue;   // only a guard of the zone the new one stands in lends its creature, and not a doorway guard (it stands on the border with the creature of its first zone: it lent a tower creature to a stack in the inferno zone, guard-creatures.test.js:265)
+					if ((m.l || 0) !== l || !m.guardCreature || !/^randomMonsterLevel/.test(m.type)) continue; if (m.doorway || !writesCreatures(plan, m.y * W + m.x) || (plan.zone && plan.zone[m.y * W + m.x] !== plan.zone[g])) continue;   // only a guard of the zone the new one stands in lends its creature, and not a doorway guard (it stands on the border with the creature of its first zone: it lent a tower creature to a stack in the inferno zone, guard-creatures.test.js:265)
 					const d = Math.max(Math.abs(m.x - (g % W)), Math.abs(m.y - ((g / W) | 0)));
 					if (d < bd) { bd = d; best = m; }
 				}

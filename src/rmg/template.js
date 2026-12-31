@@ -259,6 +259,20 @@ function templateSettings(name) {
 	return templateSettingsAll.get(String(name || '').toLowerCase()) || {};
 }
 
+/**
+ * A template's settings for a map smaller than the scenario they were read from (`side`, its tiles across): the distances round a start castle go with the map's side, what lies inside them with its square, the stacks and what a start
+ * finds free with the side. Read as they stand, "no mine nearer than 8 tiles, seven stacks from 7 to 10 tiles out" reached into the neighbour's land on 36x36: two starts of four came to no sawmill and no ore pit, and the poorest found 0.40 of
+ * the richest (S829). On its own size and above nothing changes.
+ */
+function settingsFor(name, W, H) {
+	const s = templateSettings(name), f = s.side ? Math.min(1, Math.min(W, H) / s.side) : 1, r = s.startRing; if (f >= 1 || (!r && !(s.ground && s.ground.riverOff))) return s;
+	const far = (v, least = 2) => Math.max(least, Math.round(v * f)), many = v => Math.max(1, Math.round(v * f * f)), out = { ...s };
+	if (r) out.startRing = { ...r, ...(r.plain ? { plain: far(r.plain) } : {}), ...(r.patch ? { patch: { ...r.patch, within: far(r.patch.within) } } : {}), ...(r.mines ? { mines: far(r.mines, 3) } : {}), ...(r.loot ? { loot: r.loot.map(([d, n]) => [far(d), many(n)]) } : {}),
+		...(r.stacks ? { stacks: { ...r.stacks, stacks: Math.max(2, Math.round(r.stacks.stacks * f)), within: far(r.stacks.within, 4), from: far(r.stacks.from, 3), ...(r.stacks.free ? { free: r.stacks.free.map(v => Math.round(v * f)) } : {}) } } : {}) };
+	if (s.ground && s.ground.riverOff) out.ground = { ...s.ground, riverOff: far(s.ground.riverOff) };
+	return out;
+}
+
 let templateIndex = null;
 function indexTemplates() {
 	if (templateIndex) return templateIndex;
@@ -908,7 +922,7 @@ function mirrorTemplate(raw, req) {
 }
 
 module.exports = {
-	mirrorTemplate, canMirror, isOpenLayoutName, openLayoutNames, templateInfoFile, loadTemplate, listTemplates, resolveZones, checkConstraints, buildZonePlan, assignLevels, addStartZones,
+	mirrorTemplate, canMirror, isOpenLayoutName, openLayoutNames, templateInfoFile, settingsFor, loadTemplate, listTemplates, resolveZones, checkConstraints, buildZonePlan, assignLevels, addStartZones,
 	guardToLevel, zoneTreasureMass, lootScale, pileRate, pileLoot, ZONE_CLASS, MONSTER_BAND,
 	MINE_SUBTYPE, parseSizeCode, parseRange, fitZonesToMap, templateSettings, onePassageAPair,
 };
