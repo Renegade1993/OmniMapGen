@@ -1,6 +1,6 @@
 /**
- * rulecheck.test.js - the one check of Kaylan's map rules on the written map (S781, December 26th, 2026: "Why do we not have a universal flagging algorithm that triggers whenever a map building rule is broken"). Each rule is
- * asked on a small map written as a file and read back, broken in one place and kept in another. The first case is the window Kaylan ringed that day ("one that terminates on the road dead-end style"): map 649725916, the
+ * rulecheck.test.js - the one check of the map rules on the written map (S781, December 26th, 2026: "Why do we not have a universal flagging algorithm that triggers whenever a map building rule is broken"). Each rule is
+ * asked on a small map written as a file and read back, broken in one place and kept in another. The first case is the window the player ringed that day ("one that terminates on the road dead-end style"): map 649725916, the
  * sawmill's road from (18,90), its last tiles on the river's.
  */
 'use strict';
@@ -19,7 +19,7 @@ const line = (y, x0, x1, layer, more = {}) => { const t = { ...more }; for (let 
 const places = (res, r) => res.places.filter(p => p.r === r).map(p => `${p.x},${p.y}`);
 const house = (x, y) => ({ type: 'windmill', x, y });
 
-test('the place Kaylan ringed: the road on the river\'s tiles, and the river\'s end on the road', () => {
+test('the ringed place of the report:the road on the river\'s tiles, and the river\'s end on the road', () => {
 	const W = [['sn71_', 'sn55_', 'sn51_', 'sn52_', 'sn52_', 'sn53_', 'sn55_ri9_', 'sn56_', 'sn56_', 'sn50_pc14_'], ['sn67_', 'sn49_pc14_', 'sn64_', 'sn52_', 'sn53_', 'sn60_', 'sn49_pc1_ri9_', 'sn54_pc12_', 'sn53_pc13_', 'sn52_pc8|'],
 		['sn51_', 'sn54_pc1|', 'sn50_pc12_', 'sn55_pc1-', 'sn50_', 'sn52_', 'sn52_pc10_ri9_', 'sn53_', 'sn55_', 'sn55_'], ['sn51_', 'sn50_', 'sn53_', 'sn52_pc1|', 'sn51_pc12_ri11_', 'sn51_pc12_ri12_', 'sn64_pc0+ri1+', 'sn55_', 'sn53_', 'sn58_']];
 	const tiles = {}; W.forEach((row, j) => row.forEach((c, i) => { tiles[`${15 + i},${8 + j}`] = c; })); const res = check({ tiles });

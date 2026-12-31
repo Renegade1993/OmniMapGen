@@ -1,5 +1,5 @@
 'use strict';
-// mod/template-info.json: what the template picker's details panel reads (K, 2026-10-05); every approved template has an entry
+// mod/template-info.json: what the template picker's details panel reads (the player, 2026-10-05); every approved template has an entry
 // whose facts match its own template file.
 const test = require('node:test');
 const assert = require('node:assert');

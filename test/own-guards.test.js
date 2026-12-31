@@ -1,5 +1,5 @@
 'use strict';
-// S752, S050 (K: "WHY CAN'T WE MAKE THE GUARDS EXACTLY LIKE THEY ARE ON THE MAN-MADE OR VCMI MADE MAPS"): which mines and small dwellings have a stack, the treasure rooms behind one and the ways between the lands, as many as on the original a planned map follows
+// S752, S050 (the player: "WHY CAN'T WE MAKE THE GUARDS EXACTLY LIKE THEY ARE ON THE MAN-MADE OR VCMI MADE MAPS"): which mines and small dwellings have a stack, the treasure rooms behind one and the ways between the lands, as many as on the original a planned map follows
 const test = require('node:test'), assert = require('node:assert');
 const { chooseGuarded, seatsFor, roomsBehind, waysBetween, spareWay } = require('../src/biome/ownguards'), { carveRooms } = require('../src/biome/niches'), { makersStyle } = require('../src/biome/artpass'), { drawCharacter } = require('../src/biome/bodies');
 const dice = s => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

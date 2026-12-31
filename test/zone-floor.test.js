@@ -1,7 +1,7 @@
 /**
  * zone-floor.test.js - every zone of 50 tiles or more holds at least one visited object, pile or guard a 100 of its tiles (mapsight's
  * empty-zone rule), where it has free ground a hero walks to. fillBareWindows filled 8x8 windows of 32 open tiles only, so a narrow zone
- * got nothing: 108x108 four players seed 3, zone 6, 1 object in 116 tiles (and K's road map seed 2090106454 zone 12, 1 of 107). Thin
+ * got nothing: 108x108 four players seed 3, zone 6, 1 object in 116 tiles (and the player's road map seed 2090106454 zone 12, 1 of 107). Thin
  * slivers with no free tile (a corridor one tile wide, a strip of wall) are not reached by this and stay a layout matter.
  */
 'use strict';

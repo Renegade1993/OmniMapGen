@@ -1,5 +1,5 @@
 /**
- * monster-keys.test.js - the overhauled monster controls, generator side (S387 step 1, K: "i give you permission to overhaul the monster sliders and menu yes. just don't make
+ * monster-keys.test.js - the overhauled monster controls, generator side (S387 step 1, the player: "i give you permission to overhaul the monster sliders and menu yes. just don't make
  * duplicative sliders"). Each of the five newer keys stands for earlier keys (src/biome/monsterKeys.js); a map made with the newer key is the map made with the earlier keys, and
  * an earlier key given alone reads as it always did.
  */

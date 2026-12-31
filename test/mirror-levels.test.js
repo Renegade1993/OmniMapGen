@@ -1,5 +1,5 @@
 /**
- * mirror-levels.test.js - the second level made like the overworld (S341, K 2026-11-19: "set the subterranean layer to mimic the overworld ... in jebus
+ * mirror-levels.test.js - the second level made like the overworld (S341, the player 2026-11-19: "set the subterranean layer to mimic the overworld ... in jebus
  * cross, you would get two layers with jebus crosses and high loot centers and player and neutral starts"). With the lever Subterranean Like
  * Overworld (mirrorLevels) on, a template map of two levels is the template as a one-level map runs it, once on each level: every zone on its own
  * level, no cave floor or rock on level 1, a start zone for each of the template's starts on each level (the players take them level by level, the
@@ -60,7 +60,7 @@ test('Classic with the lever on: level 1 is overworld ground, and each level has
 	for (const l of [0, 1]) assert.ok(gold.filter(o => o.l === l).length >= 3, `level ${l}: ${gold.filter(o => o.l === l).length} gold mines`);
 });
 
-test('a template whose entry lists mirrorLevels among the levers it ignores is not mirrored (a fixed map, K: "for arrogance, this option should/would do nothing")', () => {
+test('a template whose entry lists mirrorLevels among the levers it ignores is not mirrored (a fixed map, the player: "for arrogance, this option should/would do nothing")', () => {
 	const cfg = fs.mkdtempSync(path.join(dir, 'cfg-'));
 	fs.writeFileSync(path.join(cfg, 'approved-templates.json'), JSON.stringify({ approved: { 'Jebus Cross': '2026-11-19' } }));
 	fs.writeFileSync(path.join(cfg, 'template-info.json'), JSON.stringify({ templates: { 'Jebus Cross': { originalPreferences: { leversWithNoEffectOnTemplates: ['mirrorLevels'] } } } }));

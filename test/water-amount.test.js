@@ -1,5 +1,5 @@
 /**
- * water-amount.test.js - Amount of water reaches a template map's water (K, 2026-10-05: "this is not 45% water"): the engine-style
+ * water-amount.test.js - Amount of water reaches a template map's water (the player, 2026-10-05: "this is not 45% water"): the engine-style
  * water kept its calibrated share (0.14 to 0.19) whatever the slider said. The surface comes out within 2 points of the amount asked.
  */
 'use strict';

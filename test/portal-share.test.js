@@ -1,5 +1,5 @@
 /**
- * portal-share.test.js - Portal share acts on a template (K, 2026-10-05 14:52: every setting acts on every template; the tooltip said
+ * portal-share.test.js - Portal share acts on a template (the player, 2026-10-05 14:52: every setting acts on every template; the tooltip said
  * "Free layout only"). The template's own portals are 1x (the default share); above it a share of its other passages, a start's never,
  * become portal pairs, and the default is exactly as it was.
  */

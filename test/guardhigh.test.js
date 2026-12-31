@@ -1,5 +1,5 @@
 /**
- * guardhigh.test.js - a guard on every high-class pile a hero takes without a fight (K, 2026-10-04: loot out in the open underground
+ * guardhigh.test.js - a guard on every high-class pile a hero takes without a fight (the player, 2026-10-04: loot out in the open underground
  * with no guard). The pass is plain generator behaviour, with no switch; this pins what it does.
  */
 'use strict';

@@ -1,5 +1,5 @@
 /**
- * layout-floor-tiles.test.js - the layout-only output carries the underground floor (S299, DMB Dev's lobby preview; K 2026-11-17: "underground still looks
+ * layout-floor-tiles.test.js - the layout-only output carries the underground floor (S299, DMB Dev's lobby preview; 2026-11-17: "underground still looks
  * wrong ... we need to remove the areas that are abyssal in the underground"): "floorTiles", one flat array of 0 and 1 per level, index y * w + x, 1 the carve left
  * open floor and 0 solid rock; null for the surface. It comes from the carve the full map makes.
  */

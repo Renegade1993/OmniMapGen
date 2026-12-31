@@ -1,5 +1,5 @@
 /**
- * zone-roads-meet.test.js - the roads that lead out of a zone meet inside it (S277; K, 2026-11-16: "path out routing completely failed, and that player has an extremely unfair disadvantage"). Coldshadow 200 two
+ * zone-roads-meet.test.js - the roads that lead out of a zone meet inside it (S277; the player, 2026-11-16: "path out routing completely failed, and that player has an extremely unfair disadvantage"). Coldshadow 200 two
  * levels, seed 2, zones 5 and 6: a hero passed the corners beside a few pieces of scenery in cave zone 19, a road could not, and two starts had no road to the hub. zoneroads.js alone, on small grids drawn below;
  * no map is generated. Letters: # cave rock, . floor, = road, s scenery, M a stack, C a chest, a and b the floor of the zones left and right, G a gate.
  */

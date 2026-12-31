@@ -1,7 +1,15 @@
 {
-	"_about": "The lobby controls the generator does not act on yet, per layout (S414, K: \"instead of having sliders that don't do anything, we should grey out the ones that don't do anything yet\"). { lever: { \"<template name>\" | \"*named\" | \"*classic\" | \"*random\": \"one plain line: what it does not do here, and what it will do once built\" } }. Measured on 2026-11-21 by making a map at the bottom and at the top of each control on each layout (72 x 72 and 108 x 108, two levels, four players, water on) and comparing the objects, monster stacks, terrain and roads; a control that changed nothing on a layout is listed for it, and one that only scales a template's own value is not. Only a layout where the reason holds for every size and player count is listed (a Jebus Cross has one neutral zone whatever the size). tools/gen_vcmi_ui.js writes it into mapGenTab.json (\"inert\") and the sentences into english.json; DMB's lobby greys the control and shows the sentence in its right-click text. test/inert-controls.test.js.",
+	"_about": "The lobby controls the generator does not act on yet, per layout (S414, the player: \"instead of having sliders that don't do anything, we should grey out the ones that don't do anything yet\"). { lever: { \"<template name>\" | \"*named\" | \"*classic\" | \"*random\": \"one plain line: what it does not do here, and what it will do once built\" } }. Measured on 2026-11-21 by making a map at the bottom and at the top of each control on each layout (72 x 72 and 108 x 108, two levels, four players, water on) and comparing the objects, monster stacks, terrain and roads; a control that changed nothing on a layout is listed for it, and one that only scales a template's own value is not. Only a layout where the reason holds for every size and player count is listed (a Jebus Cross has one neutral zone whatever the size). tools/gen_vcmi_ui.js writes it into mapGenTab.json (\"inert\") and the sentences into english.json; DMB's lobby greys the control and shows the sentence in its right-click text. test/inert-controls.test.js.",
 	"layoutFamily": {
 		"*named": "Does nothing on a template yet: a template joins its biomes by its own links. Once built, it will rejoin the template's biomes in the family you pick."
+	},
+	"scenario": {
+		"*classic": "Scenarios belong to Classic Scenarios: pick that template to choose one.",
+		"*random": "Scenarios belong to Classic Scenarios: with a random template nothing is picked here.",
+		"Coldshadow's Fantasy": "Scenarios belong to Classic Scenarios: this template keeps its own layout.",
+		"Jebus Cross": "Scenarios belong to Classic Scenarios: this template keeps its own layout.",
+		"Headquarters": "Scenarios belong to Classic Scenarios: this template keeps its own layout.",
+		"Golems Aplenty": "Scenarios belong to Classic Scenarios: this template keeps its own layout."
 	},
 	"zoneCells": {
 		"Jebus Cross": "Does nothing on this template yet: its biomes keep the sizes its file gives them. Once built, it will make its neutral biomes bigger or smaller against the starts.",

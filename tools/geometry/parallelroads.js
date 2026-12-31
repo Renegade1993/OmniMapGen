@@ -1,6 +1,6 @@
 'use strict';
 /**
- * parallelroads.js - two roads running side by side. K, 2026-10-03: "a couple roads at still running parallel to each
+ * parallelroads.js - two roads running side by side. the player, 2026-10-03: "a couple roads at still running parallel to each
  * other in close proximity for long distances...this is not a desired feature".
  *
  * A road tile is "parallel" when another road tile lies within R tiles of it (8-way, default 3) but more than D steps

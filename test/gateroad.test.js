@@ -1,5 +1,5 @@
 /**
- * gateroad.test.js - the road runs onto the visiting tile of every gate and monolith (K, 2026-10-04: "portals and subterranean
+ * gateroad.test.js - the road runs onto the visiting tile of every gate and monolith (the player, 2026-10-04: "portals and subterranean
  * gates are still being missed by roads"). A small level, a stand-in for visitableCells (the tile below the object), and the road
  * pass: a road beside the tile gives the tile; a road far off is reached by a run of free floor; walls stop it.
  */
@@ -111,7 +111,7 @@ test('one connected road is not touched', () => {
 });
 
 test('mines join the road net by chance: chance 0 touches nothing, chance 1 runs the road onto the visiting tile', () => {
-	// 2026-11-07 (the suite's debt; the failure since 2026-10-31, commit b7b05db "Roads keep out from under buildings"): a mine's road is cut from under its own roof (K, 2026-10-31: "a illegal route of a
+	// 2026-11-07 (the suite's debt; the failure since 2026-10-31, commit b7b05db "Roads keep out from under buildings"): a mine's road is cut from under its own roof (the player, 2026-10-31: "a illegal route of a
 	// road under a alchemists lab to reach it's front door"), which reads the mine's mask, so the made-up mine has one: a single visited cell, no roof
 	const mine = { type: 'mine', l: 0, x: 8, y: 8, template: { mask: ['A'] } };
 	const opts = chance => ({ types: /^(mine|abandonedMine)$/, reach: 30, chance, rng: () => 0.5 });

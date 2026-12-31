@@ -1,5 +1,5 @@
 /**
- * dragon-islands.test.js - every dragon island holds a dragon dwelling (K, 2026-10-04, islands Coldshadow: "each dragon island should
+ * dragon-islands.test.js - every dragon island holds a dragon dwelling (the player, 2026-10-04, islands Coldshadow: "each dragon island should
  * have at least one generation structure"). A dragon zone is a rich zone with no town of its own (Coldshadow's junction zones 17 to
  * 20): each one that has room gets one of the signature dwellings, the kinds going round, with a guard on its way in.
  */

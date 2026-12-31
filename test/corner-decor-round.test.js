@@ -1,7 +1,7 @@
 /**
  * corner-decor-round.test.js - a road step that touches at a corner only, between two buildings, with no way round over free ground: the last call of
  * closeDiagonalSteps (finalClear) takes the way round over a tree, clears the tree and takes the step's tile off, so the road is joined side to side and
- * both buildings stay (K, 2026-10-22 via the lead: a diagonal-only road step is a defect; move the road, never the building). Every tile not named is a
+ * both buildings stay (the player, 2026-10-22 via the lead: a diagonal-only road step is a defect; move the road, never the building). Every tile not named is a
  * building. Road (0..5,5) on down column 0, and (6..23,6), the step (5,5)-(6,6), buildings on (6,5) and (5,6); the way round (5,4) tree, (6,4), (7,4), (7,5) free.
  * Where clearing the tree would open a walk from one zone into another, the tree stays and so does the step.
  */

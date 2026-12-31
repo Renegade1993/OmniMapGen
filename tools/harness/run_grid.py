@@ -1,6 +1,6 @@
 """run_grid.py - runs a grid of jobs through the engine's own random map generator and through ours.
 
-K, 2026-10-01: "run mapgens from VCMI with all possible settings, and run our mapgen with those templates
+2026-10-01: "run mapgens from VCMI with all possible settings, and run our mapgen with those templates
 mirroring the VCMI-required settings, and then diffing out what varies".
 
 For every job x seed: the engine (VCMI_rmg.exe in VCMI\\rmgrun, started through DMB Dev's launch plan under the
@@ -25,7 +25,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-PROJECT = r"C:\AI Projects\Heroes 3"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+while not os.path.isdir(os.path.join(_HERE, "TemplateFactory")) and os.path.dirname(_HERE) != _HERE:
+    _HERE = os.path.dirname(_HERE)
+PROJECT = _HERE  # the project folder: the first one above this file that has TemplateFactory
 MAPGEN = os.path.join(PROJECT, "VCMIMapGen")
 RMGRUN = os.path.join(PROJECT, "VCMI", "rmgrun")
 DMBTEST = os.path.join(PROJECT, "VCMI", "dmbtest")

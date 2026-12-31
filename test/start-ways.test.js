@@ -1,10 +1,10 @@
 /**
  * start-ways.test.js
  *
- * S634 / S639 (K, 2026-11-29: "purple has to go all the way through these mid-biomes to my base biome and past it to get to the mid through my front door ...
+ * S634 / S639 (the player, 2026-11-29: "purple has to go all the way through these mid-biomes to my base biome and past it to get to the mid through my front door ...
  * locked out of dragon and high-tier biomes by another player's front door"; 2026-12-01: "lets make sure this check becomes a permanent part of our template diagnostics").
  * TemplateFactory/tools/mapmeasure/start_ways.js counts the starts LOCKED: no way on foot (monoliths off) to a middle zone that avoids every other seated player's start zone and the
- * door zones linked to it. Pinned on a few fixed seeds: none locked. K's own game (200x200, six players, Coldshadow's Fantasy, seed 829015609) had purple locked on 0.3.38.
+ * door zones linked to it. Pinned on a few fixed seeds: none locked. the player's own game (200x200, six players, Coldshadow's Fantasy, seed 829015609) had purple locked on 0.3.38.
  */
 'use strict';
 
@@ -16,7 +16,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { genEnv } = require('./_vcmi');
 
-const ROOT = process.env.TF_ROOT || 'C:/AI Projects/Heroes 3';
+const ROOT = process.env.TF_ROOT || (function up(d) { return fs.existsSync(path.join(d, 'TemplateFactory')) || path.dirname(d) === d ? d : up(path.dirname(d)); })(__dirname);
 const TOOL = path.join(ROOT, 'TemplateFactory', 'tools', 'mapmeasure', 'start_ways.js');
 const SIGHT = path.join(__dirname, '..', 'tools', 'mapsight', 'lib', 'sight.js');
 const TEMPLATES = path.join(__dirname, '..', 'src', 'rmg', 'templates');
@@ -38,7 +38,7 @@ function ways(opts, tag) {
 
 const have = fs.existsSync(TOOL);
 
-test('K\'s 11-29 game (200x200, six players, Coldshadow\'s Fantasy, seed 829015609): no start is locked out of the middle', { timeout: 1200000, skip: have ? false : 'start_ways.js is not at ' + TOOL }, () => {
+test('The player\'s 11-29 game (200x200, six players, Coldshadow\'s Fantasy, seed 829015609): no start is locked out of the middle', { timeout: 1200000, skip: have ? false : 'start_ways.js is not at ' + TOOL }, () => {
 	const { r, text } = ways({ w: 200, h: 200, players: 6, humans: 3, seed: 829015609, template: "Coldshadow's Fantasy" }, 'k');
 	assert.strictEqual(r.measured, true, text);
 	assert.strictEqual(r.count, 6, 'six seated starts: ' + text);

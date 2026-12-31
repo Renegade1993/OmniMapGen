@@ -1,7 +1,7 @@
 /**
  * start-mine-pickup.test.js
  *
- * S617 (K, 2026-11-29, his playtest map seed 149843160: "a player also can't get to these (right of his start)"): a treasure pile and a campfire
+ * S617 (the player, 2026-11-29, his playtest map seed 149843160: "a player also can't get to these (right of his start)"): a treasure pile and a campfire
  * beside it had no tile a hero could reach. The pass that moves a start's wood and ore (plan.js startPrimaryGuards) put an ore pit on the one
  * open tile beside the campfire; the pile's only way in was the campfire's tile, so both were shut in, and no later sweep takes pickups
  * (the last one takes guards only). cutsOffPickup is the check a moved mine or pile now has to pass: its cells must not shut a pickup in.
@@ -33,7 +33,7 @@ test('covering one of its open tiles leaves it a way: not shut in', () => {
 	assert.strictEqual(cutsOffPickup([c(4, 6)], [camp], 0, W, H, o.isOpen, o.isFree, RE), false);
 });
 
-test('a pile whose only way in is the campfire beside it is shut in with it (K\'s seed: the pair counted each other as open)', () => {
+test('a pile whose only way in is the campfire beside it is shut in with it (the player\'s seed: the pair counted each other as open)', () => {
 	const camp = pickup('campfire', 5, 5), chest = pickup('treasureChest', 5, 4), o = stand([camp, chest]);
 	// the chest has no free tile of its own; the campfire's three tiles below are its only ground
 	assert.strictEqual(cutsOffPickup([c(4, 6), c(5, 6), c(6, 6)], [camp, chest], 0, W, H, o.isOpen, o.isFree, RE), true);
@@ -46,7 +46,7 @@ test('cells far from every pickup, and a pickup already shut in, are not this ch
 	assert.strictEqual(cutsOffPickup([c(1, 2), c(2, 2)], [lost], 0, W, H, o.isOpen, o.isFree, RE), false);
 });
 
-// S631 (K, 2026-11-29: "blocked veterans hall"): a building is shut in when the tiles before its visiting cell are all covered
+// S631 (the player, 2026-11-29: "blocked veterans hall"): a building is shut in when the tiles before its visiting cell are all covered
 test('covering every entrance tile of a building shuts it in (buildings on), one left does not, and off it is not this check\'s', () => {
 	const hall = { type: 'veteransHall', x: 5, y: 5, l: 0, template: tpl }, o = stand([hall]);
 	assert.strictEqual(cutsOffPickup([c(4, 6), c(5, 6), c(6, 6)], [hall], 0, W, H, o.isOpen, o.isFree, RE, true), true);

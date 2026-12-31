@@ -1,5 +1,5 @@
 /**
- * town-road-soft.test.js - a town whose way to a road runs over loot gets its road (K's XL map, 2026-10-06: a neutral town with two pickups
+ * town-road-soft.test.js - a town whose way to a road runs over loot gets its road (the player's XL map, 2026-10-06: a neutral town with two pickups
  * between its front tile and a road 9 tiles off had none: the road planner counted a pickup as a wall, though it vanishes when taken).
  * gateroad.joinBareTowns on a hand-built plan: the town at (10,10), walls round it but for a corridor east whose tiles 14 and 15 hold pickups.
  */

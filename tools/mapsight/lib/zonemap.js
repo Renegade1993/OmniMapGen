@@ -1,9 +1,9 @@
 'use strict';
 /**
- * zonemap.js - the zone picture (the lead's order, 2026-10-15 09:25, after K: "if you colored them by type (starting town biome, neutral town
+ * zonemap.js - the zone picture (the lead's order, 2026-10-15 09:25, after the player: "if you colored them by type (starting town biome, neutral town
  * biome, high-loot, low-loot, template, etc.) that would be super helpful"): level 0 of each map, every zone's land coloured by its role, the
  * sea blue, zone borders black, each zone labelled with its id and land share, a zone of 60 cells or more under 40% land outlined red, the
- * starts as white squares, the dragon dwellings as black and white diamonds, and a white line from the middle of the zone's cells to the middle of its land (K: "the zones look to be offset from
+ * starts as white squares, the dragon dwellings as black and white diamonds, and a white line from the middle of the zone's cells to the middle of its land (the player: "the zones look to be offset from
  * the center a lot"). Several maps go side by side. Also prints, per zone, role, cells, land share and that offset as a share of the map's width.
  *
  *   node tools/mapsight/mapsight.js zonemap OUT.png MAP [MAP ...]
@@ -49,7 +49,7 @@ function dumpOf(file) {
 		zones.push({ z, role, cells: e.cells, land: e.land, share: e.land / e.cells, c, lc, offset, flag: e.cells >= 60 && e.land / e.cells < 0.4 });
 	}
 	zones.sort((a, b) => a.z - b.z);
-	// the dragon dwellings, marked on the picture (K, 2026-10-15: several small dragon islands or one large one)
+	// the dragon dwellings, marked on the picture (the player, 2026-10-15: several small dragon islands or one large one)
 	const dragons = M.objs.filter(o => o.l === 0 && o.cls === 'dwelling' && /^(frozenCliffs|crystalCavern|magicForest|sulfurousLair)$/i.test(String(o.subtype))).map(o => o.at);
 	return { name: path.basename(file), W, H, zone, wet, starts, zones, dragons };
 }

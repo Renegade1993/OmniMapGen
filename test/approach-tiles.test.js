@@ -1,5 +1,5 @@
 /**
- * approach-tiles.test.js - K's order of interdiction (2026-10-06: guard, loot, guard, wall) and the roads at objects, read on one Coldshadow's
+ * approach-tiles.test.js - the player's order of interdiction (2026-10-06: guard, loot, guard, wall) and the roads at objects, read on one Coldshadow's
  * Fantasy 108x108 two-level map:
  *  - a flying hero meets a guard at a dwelling or a dear pile: of the tiles an object is visited from, one that is open ground, holds no object
  *    and lies in no monster's 3x3 ring is left open on under 20% of dwellings and 15% of dear piles (before the closing pass 17.7% and 21.0% on
@@ -48,12 +48,12 @@ test('approach tiles are guarded or closed, roads pass objects, towns have road 
 	// tile closed by a second guard beside the first is the crowding below, which the engine never shows
 	if (dw.n >= 10) assert.ok(dw.open / dw.n < 0.20, `${dw.open} of ${dw.n} dwellings have an open approach tile a flyer can visit from`);
 	assert.ok(hi.open / hi.n < 0.15, `${hi.open} of ${hi.n} dear piles have an open approach tile a flyer can visit from`);
-	// a flyer that lands on a relic, a major, an artifact or a Pandora's box meets a monster (K, 2026-10-05), by stock's rule (the Opus
+	// a flyer that lands on a relic, a major, an artifact or a Pandora's box meets a monster (the player, 2026-10-05), by stock's rule (the Opus
 	// Reviewer, 2026-11-01, roster\REVIEW-1101-stock-guards.md: stock has a monster beside only 65.7% of its dear piles and within 2 of 94.5%):
 	// a monster within 2 tiles whose rings cover every free tile beside the pile
 	const dear = M.objs.filter(o => o.cls === 'high' && o.type !== 'spellScroll');
 	const cheb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
-	// Since whole piles (S654, 2026-12-22) a dear thing may lie behind the pile's other parts, its one stack at the pile's way in (S110: one guard): K's rule is that every tile beside it is taken by loot, a blocker or a stack's ring.
+	// Since whole piles (S654, 2026-12-22) a dear thing may lie behind the pile's other parts, its one stack at the pile's way in (S110: one guard): the player's rule is that every tile beside it is taken by loot, a blocker or a stack's ring.
 	// Loot counts as shut only while a stack guards it or nothing free lies beside it: a chest a hero takes for nothing is an open way in to the relic behind it (the lead's dear_chain.js, the same day; the engine's maps have none)
 	const loot = M.objs.filter(o => o.pickup), lootAt = new Map(), free = new Set(), q = [];
 	for (const o of loot) for (const [x, y] of o.cells) lootAt.set(M.idx(o.l, x, y), o);
@@ -65,7 +65,7 @@ test('approach tiles are guarded or closed, roads pass objects, towns have road 
 	const guardedByStock = o => !free.has(o) && (inRing(o) || !beside(o).some(stand));
 	const bare = dear.filter(o => !guardedByStock(o));
 	assert.ok(bare.length / dear.length < 0.01, `${bare.length} of ${dear.length} dear piles can be taken past every stack (over open ground, or by way of loot that no stack guards)`);
-	// stacks keep their distance (K, 2026-10-06 15:03, guard clusters; the engine's Coldshadow maps: 0.1% of stacks with another within 2 tiles)
+	// stacks keep their distance (the player, 2026-10-06 15:03, guard clusters; the engine's Coldshadow maps: 0.1% of stacks with another within 2 tiles)
 	const crowded = M.monsters.filter(m => M.monsters.some(n => n !== m && n.l === m.l && Math.max(Math.abs(n.at[0] - m.at[0]), Math.abs(n.at[1] - m.at[1])) <= 2));
 	assert.ok(crowded.length / M.monsters.length < 0.05, `${crowded.length} of ${M.monsters.length} stacks have another within 2 tiles`);
 	// roads: through an object

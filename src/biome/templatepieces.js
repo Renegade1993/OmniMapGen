@@ -4,7 +4,7 @@
  * VCMI's sets for a ground are not what the makers laid there: Golems Aplenty has its brown ranges on the grass too (22 percent of the scenery there; the sets have none) and pines and gold oaks side by side, where one set
  * led over a quarter of our map. Of our scenery on dirt, grass and snow 63, 37 and 38 percent was the original's mix (December 27th, 2026, seed 1709038892).
  *
- * Mods keep what K gave them (S744): a piece a mod adds is as likely as one of the game's own of its kind on that ground, so the original's pieces of a kind weigh together as much as the game's own do; and what a mod takes
+ * Mods keep what the player gave them (S744): a piece a mod adds is as likely as one of the game's own of its kind on that ground, so the original's pieces of a kind weigh together as much as the game's own do; and what a mod takes
  * out of the game's sets is not laid from the original's list either.
  */
 'use strict';

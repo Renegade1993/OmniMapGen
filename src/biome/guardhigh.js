@@ -2,13 +2,13 @@
 const { writesCreatures } = require('./lendguard');
 const { claimed } = require('./goldfront');
 /**
- * guardhigh.js - a guard on every high-class pile a hero can take without a fight (K, 2026-10-04, on much loot out in the
+ * guardhigh.js - a guard on every high-class pile a hero can take without a fight (the player, 2026-10-04, on much loot out in the
  * open with no guard that covers it; mapsight diff: high loot behind a guard 13 to 17% of
  * ours against the engine's 89 to 91%). A relic, a major artifact, a Pandora's box or a placed artifact with no monster within two
  * tiles and an approach tile open gets one monster on an approach tile: the tile whose sprite shadow misses the pile if there is one,
  * then the one with the fewest open neighbours (the narrowest way in), never a tile that cuts the open ground in two, a road,
  * a reserved or approach tile, or a tile outside the pile's zone. The tier follows the kind (relic 6, major 5, box 5, artifact 5).
- * Plain generator behaviour, no switch (K, 2026-10-04: "i don't even know or think that we would want a button or switch for that"). Returns { guarded, left, open }, where
+ * Plain generator behaviour, no switch (the player, 2026-10-04: "i don't even know or think that we would want a button or switch for that"). Returns { guarded, left, open }, where
  * open counts the piles that were open and unguarded before.
  */
 const HIGH = /^(randomArtifactRelic|randomArtifactMajor|pandoraBox|artifact)$/;
@@ -115,7 +115,7 @@ function guardHigh(plan, W, H, l, blocked, d) {
 				if (x < 1 || y < 1 || x === W - 1 || y === H - 1) { if (d.flyer) edge.push(c); continue; }
 				if (!approach.includes(c)) approach.push(c);
 			}
-		// K's flyer rule (2026-10-05, ledger M-41): a flying hero lands on any free tile beside a pile, so a pile walled into a nook with no
+		// the player's flyer rule (2026-10-05, ledger M-41): a flying hero lands on any free tile beside a pile, so a pile walled into a nook with no
 		// monster beside it is open to him even when no walker can reach it. Only a pile with no free approach tile at all is closed to a flyer.
 		// Before, a pile whose approach was not the zone's main open ground was skipped as "in a pocket another guard closes", and the nooks
 		// that walls alone close kept their dear loot unguarded: dd03e56, Coldshadow 144 two levels 4 players, 16 seeds, 4.2% of dear piles

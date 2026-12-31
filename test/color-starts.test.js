@@ -1,5 +1,5 @@
 'use strict';
-// Which colour starts where (K, 2026-10-18: "We should always randomize per-color start positions"): src/rmg/colorStarts.js and the CLI that uses it.
+// Which colour starts where (the player, 2026-10-18: "We should always randomize per-color start positions"): src/rmg/colorStarts.js and the CLI that uses it.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

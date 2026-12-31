@@ -1,5 +1,5 @@
 /**
- * entrance-shadow.test.js - a tile under a monolith's or a gate's picture is no way in (K, 2026-10-11, "two-way monolith blocking nearby
+ * entrance-shadow.test.js - a tile under a monolith's or a gate's picture is no way in (the player, 2026-10-11, "two-way monolith blocking nearby
  * gem pond"; his small Coldshadow seed 876637007 regenerated: an ore pit (12,2), a gold mine (19,18) and one more object with every open
  * way in under a gate's or monolith's picture, none after). content.js entranceOpen skips a shadowed tile; plan.js fillLevel marks every
  * cell of a monolith's and a gate's picture (markShadow) before the fill, and the fill lays nothing whose picture touches one.
@@ -30,7 +30,7 @@ test('a pile on a tile under an entrance picture is seen as drawn into it', () =
 });
 
 test("an unguarded prison under a gate's picture moves out of it, inside its own zone", () => {
-	// K, 2026-10-12: "prison is inaccesible in my start biome" (his seed 876637007: the prison (12,4), 4 of its tiles and 5 of its 6
+	// the player, 2026-10-12: "prison is inaccesible in my start biome" (his seed 876637007: the prison (12,4), 4 of its tiles and 5 of its 6
 	// ways in under the subterranean gate (13,5)'s picture); plan.js clearEntranceShadow moves it up to six tiles within its zone
 	const { clearEntranceShadow } = require('../src/biome/plan');
 	const W2 = 16, H2 = 10, blocked = new Uint8Array(W2 * H2);
@@ -62,7 +62,7 @@ test("two prisons moved out of a gate's picture: the second's picture covers non
 });
 
 test("a guarded major under a gate's picture with its guard's ring all under it moves with its guard", () => {
-	// brief item 3 (2026-10-14): K's 876637007 kept a major artifact under the gate (28,26)'s picture, nowhere free in its guard's ring;
+	// brief item 3 (2026-10-14): the player's 876637007 kept a major artifact under the gate (28,26)'s picture, nowhere free in its guard's ring;
 	// clearEntranceShadow moves the two together, up to four tiles in its zone, the guard beside it over its open ways in
 	const { clearEntranceShadow } = require('../src/biome/plan');
 	const W2 = 20, H2 = 12, blocked = new Uint8Array(W2 * H2);
@@ -71,7 +71,7 @@ test("a guarded major under a gate's picture with its guard's ring all under it 
 	const guard = { type: 'randomMonster', subtype: 'object', x: 6, y: 5, l: 0, template: tpl, instanceName: 'guard_6_5_0' };
 	for (let y = 1; y <= 8; y++) for (let x = 1; x <= 7; x++) markShadow(blocked, y * W2 + x);
 	blocked[5 * W2 + 6] |= OCCUPIED;
-	// beyond the picture, rock but for a pocket of three tiles, (8,4), (8,5) and (9,5): one guard there takes every way in, as on K's map
+	// beyond the picture, rock but for a pocket of three tiles, (8,4), (8,5) and (9,5): one guard there takes every way in, as on the player's map
 	for (let y = 0; y < H2; y++) for (let x = 8; x < W2; x++) if (!((x === 8 && (y === 4 || y === 5)) || (x === 9 && y === 5))) blocked[y * W2 + x] |= OCCUPIED;
 	const pl = { objects: [major, guard], p: {}, roadCells: new Set(), zone: new Int16Array(W2 * H2) };
 	const r = clearEntranceShadow(pl, 0, W2, H2, blocked);

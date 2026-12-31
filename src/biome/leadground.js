@@ -1,7 +1,7 @@
 /**
  * leadground.js - one terrain that leads a Classic map of the Open Country type (S676 step 5).
  *
- * K, S676: "All six, with these names."; S226: "adapt our maps to any and all of them". On the surface of the 28 Open Country originals the largest patch of one
+ * the player, S676: "All six, with these names."; S226: "adapt our maps to any and all of them". On the surface of the 28 Open Country originals the largest patch of one
  * terrain takes 14 to 100 percent of the land (10th percentile 20, median 42, 90th 88). Ours stopped at 48 percent with six and eight players, because every area
  * draws its own terrain. So a map draws how much of its land the leading terrain takes, from the originals' own list, and areas that touch the largest one take
  * its terrain until the patch is that large. A map whose patch is large enough by itself stays as it is.
@@ -10,8 +10,8 @@
  * stand on theirs). A start nobody has picked a faction for has a random town, and its area may join. So with every faction picked the patch stops at the land
  * between the starts, and the map falls short of a high draw rather than taking a player's ground.
  *
- * Classic is a mix (K, S340: "some should feel exactly like old school heroes, some should feel like VCMI/HOTA nostalgia, but not all"), and Nostalgia "is usually
- * made up of a bunch of similarly sized biomes" (K, S484): on 16 stock Nostalgia and Mini Nostalgia maps the largest patch takes 11 to 24 percent, and which ground
+ * Classic is a mix (the player, S340: "some should feel exactly like old school heroes, some should feel like VCMI/HOTA nostalgia, but not all"), and Nostalgia "is usually
+ * made up of a bunch of similarly sized biomes" (the player, S484): on 16 stock Nostalgia and Mini Nostalgia maps the largest patch takes 11 to 24 percent, and which ground
  * it is differs on nearly every map. So the map's layout feel (classicFeel.js, 0 old school to 1 Nostalgia) is the chance that it draws from that list, and such
  * a map's areas keep their own ground. On the others the ground is drawn as it leads on the originals: grass on 13 of the 28, dirt on 9, the rest once or twice.
  * A ground the map cannot use is never drawn.

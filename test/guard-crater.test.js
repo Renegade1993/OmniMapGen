@@ -1,6 +1,6 @@
 /**
  * guard-crater.test.js - a guard whose creature draws three wide (HotA's style, mask ["VVV","VAV"], the anchor one right of the
- * placeholder's) is not written under a crater drawn after it (K, 2026-10-14, his 144x144 Coldshadow map seed 2042393645: "enchanter got
+ * placeholder's) is not written under a crater drawn after it (the player, 2026-10-14, his 144x144 Coldshadow map seed 2042393645: "enchanter got
  * placed behind a crater (decorative blocker) again", the Enchanter (20,46) under the crater (21,46)). concretizeGuards writes another
  * creature of its level whose picture is clear, at the same strength; VMAPGEN_GUARD_CRATER=0 writes the one picked.
  */

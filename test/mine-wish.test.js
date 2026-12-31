@@ -1,4 +1,4 @@
-// S433 (K, on a fellow player's find: "a fellow player found 2 alchemist labs right next to each other on this map as well"): on the free layout a mine first looks
+// S433 (the player, on a fellow player's find: "a fellow player found 2 alchemist labs right next to each other on this map as well"): on the free layout a mine first looks
 // for a spot with no mine of its own kind within 9 tiles of its door; other kinds do not count.
 'use strict';
 const test = require('node:test');

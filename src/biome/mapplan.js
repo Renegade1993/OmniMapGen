@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mapplan.js - the plan of an Open Country map, laid before anything else (S752; K, 2026-12-24, on two maps that had every amount of the originals: "These aren't even close.").
+ * mapplan.js - the plan of an Open Country map, laid before anything else (S752; the player, 2026-12-24, on two maps that had every amount of the originals: "These aren't even close.").
  *
  * 27 of the 28 originals of the type have an idea one can say in a sentence, and it is carried by how the lands lie: walls of scenery on their seams with few doors, castles in lands of their own, roads for one purpose, sides
  * alike (roster\STUDY-S752-open-country.md). Until then ours drew amounts and strewed them over one field. A plan is drawn from a family; this file has the first, "middle": a middle that everybody faces
@@ -25,7 +25,7 @@ const WAVES = [2.4, 1.8, 0.8, 1.5], ROUND = 0.74;   // ROUND: a round country is
  *   belt     the middle is a wild belt from edge to edge, countries on both sides of it (Rumble in the Bogs)
  *   star     the middle reaches out to the map's edge between the countries, one arm to a seam (Hold the Middle's brown cross)
  *   leaves   round countries, each ringed by its wall, in one wild land (Crimson and Clover, without its water)
- *   lanes    the wild land is long lanes side by side across the map, walled on both sides, the countries lie between them; one changes from lane to lane at their ends alone (When Dragons Clash; S883, Kaylan, 2026-12-29: "missing the long "lanes" from the original").
+ *   lanes    the wild land is long lanes side by side across the map, walled on both sides, the countries lie between them; one changes from lane to lane at their ends alone (When Dragons Clash; S883, the player, 2026-12-29: "missing the long "lanes" from the original").
  *            Never drawn: only a map that follows an original with lanes has them (LANES). Read on that original (smk mini.js, lanes.js): three lanes from the upper left to the lower right, 4 to 7 tiles wide between the walls, 55 to 95 long, the middle one of bare earth with the road along it, joined at both ends
  * With the first four alone three maps or more of eight in a row were of one kind in 96 rows of 100; with seven it is 59 (the lead, 2026-12-24: "three of eight maps being the same kind").
  * The grounds of the lands are those of the ONE original whose row the map follows, dealt so that each takes the share it has there (ownlands.js dress; until 2026-12-26 weights over all originals), and so are the castles to take and the kinds of mines.
@@ -35,13 +35,13 @@ const LAYOUTS = ['behind', 'between', 'ends', 'knots', 'belt', 'star', 'leaves']
 /** The originals whose open ground runs in long lanes: how many, which way (radians; x to the right, y down), and half a lane's width as a share of the map's side. By the number of countries: the lanes, and in how many countries each band between two lanes is cut. */
 /* town: a town to take stands in a wide place of the middle lane, that far from the middle of the map as a share of its side (the original's gray town in its pale ridge at 30,19; S893) */ const LANES = { When_Dragons_Clash: { phi: Math.PI / 4, half: 0.041, town: -0.21 } }, BANDS = { 2: [1, 1], 3: [2, 1], 4: [3, 1], 5: [2, 3], 6: [3, 2], 8: [3, 3] };
 /** The kinds a map of this size with this many countries can be: a star and round countries take three and more, five and six of them a large map (on 72x72 the arms came out thinner than their walls), eight are too many for either. */
-/** How far apart two players' castles stand at least, in tiles (S830; Kaylan, 2026-12-27: "Vary like the originals, but never nearer than about two fifths of the map's side"); seven and eight round one middle come as near as the size makes them. */
+/** How far apart two players' castles stand at least, in tiles (S830; the player, 2026-12-27: "Vary like the originals, but never nearer than about two fifths of the map's side"); seven and eight round one middle come as near as the size makes them. */
 const apartFor = (players, side) => side * Math.min(0.4, 0.72 * Math.sin(Math.PI / Math.max(2, players)));
 /* with five and more no foreign land has room behind a castle that far out */ const kindsFor = (n, side) => LAYOUTS.filter(k => (k !== 'behind' || n <= 4) && ((k !== 'star' && k !== 'leaves') || (n >= 3 && n <= 6 && (n <= 4 || side >= 100))));
 /** How many countries come to one player: where one would be larger than 3,600 tiles the others are nobody's, each with a castle to take (108x108, two players, seed 48214: two fields of 4,500 tiles with nothing to divide them). Eight at most. */
 const countriesEach = (players, area, most = 3600) => Math.max(1, Math.min(Math.floor(8 / players), Math.ceil(area / players / most)));
 /**
- * What the player's own sliders do to a plan (K: every slider changes the map). Read only where the player moved one, so a map without any is what it was.
+ * What the player's own sliders do to a plan (the player: every slider changes the map). Read only where the player moved one, so a map without any is what it was.
  *   Biome size          how large a country may be before it is divided, and how large the middle, the side lands and the wild land are
  *   Start biome size    more of the land for the countries, less for all others, and the other way round
  *   Most biomes         nobody's countries go first, then side lands
@@ -51,12 +51,12 @@ const countriesEach = (players, area, most = 3600) => Math.max(1, Math.min(Math.
  *   Border wobble       the waves of every border and shore; 0 draws them with a ruler
  */
 function byLevers(l = {}) { const v = (k, d) => (l[k] === undefined || !Number.isFinite(Number(l[k])) ? d : Number(l[k])); return { most: 3600 * v('zoneCells', 400) / 400, wide: Math.pow(v('zoneCells', 400) / 400, 0.2) * Math.pow((1 - v('startZoneShare', 0.5)) / 0.5, 0.6), cap: v('zoneCap', 1e9), variety: v('zoneSizeVariety', 0), wobble: v('biomeWobble', 0.6) / 0.6, towns: v('townRatio', 0.1) / 0.1, pockets: Math.round(v('keymasterPockets', 0)) }; }
-const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'], NAME = { grass: 'grass', dirt: 'bare earth', snow: 'snow', swamp: 'swamp', sand: 'sand', rough: 'stones', lava: 'lava' };
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'], NAME = { grass: 'grass', dirt: 'bare earth', snow: 'snow', swamp: 'swamp', sand: 'sand', rough: 'stones', lava: 'lava' }, nameOf = g => NAME[g] || g;
 
 /** The ground of every country: its own, the middle and the side lands that touch it, in tiles. Nobody's countries are no side land here, and a wild land that crosses the map is left out: it is so large that it hid countries of 895 and 547 tiles. */
 function groundsOf(plan, W, H) {
 	const { zone, roles, owners, own } = layPlan(plan, W, H, null), size = roles.map(() => 0), touch = roles.map(() => new Map()), side = z => z > plan.n && z <= plan.n + plan.heads.length;
-	for (let c = 0; c < W * H; c++) { const z = zone[c]; size[z]++; for (const q of [c % W < W - 1 ? c + 1 : -1, c + W < W * H ? c + W : -1]) { if (q < 0 || zone[q] === z) continue; for (const [a, b] of [[z, zone[q]], [zone[q], z]]) if (a !== plan.n && !side(a) && side(b)) touch[a].set(b, (touch[a].get(b) || 0) + 1); } }
+	for (let c = 0; c < W * H; c++) { const z = zone[c]; if (plan.sea && plan.sea[c]) continue; size[z]++; for (const q of [c % W < W - 1 ? c + 1 : -1, c + W < W * H ? c + W : -1]) { if (q < 0 || zone[q] === z) continue; for (const [a, b] of [[z, zone[q]], [zone[q], z]]) if (a !== plan.n && !side(a) && side(b)) touch[a].set(b, (touch[a].get(b) || 0) + 1); } }
 	return own.map(i => size[i] + (plan.big ? 0 : size[plan.n]) + [...touch[i]].filter(v => v[1] >= 3 && (!owners[v[0]] || owners[v[0]].includes(i))).reduce((n, v) => n + size[v[0]], 0));
 }
 /** The same for a belt: the cuts between the countries of one side, and the belt itself, which moves toward the side with fewer of them. */
@@ -80,7 +80,7 @@ function evenLanes(plan, W, H) {
 /** No castle's picture over a lake, nor its gate at the water: six rows over the gate and three tiles before it. */
 const offLakes = (p, W) => p.starts.every(([x, y]) => p.lakes.every(q => q.tiles.every(c => { const a = c % W - x + 2, b = ((c / W) | 0) - y - 1; return b > 0 ? b > 3 || Math.abs(a) > 2 : b < -6 || a < -5 || a > 4; })));
 /** The plan's lands with its lakes taken out (lakes.js): no castle stands nearer to one than to a border. */
-function dryPlan(plan, W, H, starts = null, under = 0) { const l = layPlan(plan, W, H, starts); if (plan.lakes) { l.zone = l.zone.slice(); for (const q of plan.lakes) for (const c of q.tiles) for (let k = 0; k <= under; k++) if (c + k * W < W * H) l.zone[c + k * W] = -9; } return l; }   // under: rows below a lake too, a castle is drawn seven tiles high over its gate
+function dryPlan(plan, W, H, starts = null, under = 0) { const l = layPlan(plan, W, H, starts); if (plan.lakes) { l.zone = l.zone.slice(); for (const q of plan.lakes) for (const c of q.tiles) for (let k = 0; k <= under; k++) if (c + k * W < W * H) l.zone[c + k * W] = -9; } if (plan.sea) { l.zone = l.zone.slice(); for (let c = 0; c < W * H; c++) if (plan.sea[c]) for (let k = 0; k <= under; k++) if (c + k * W < W * H) l.zone[c + k * W] = -9; } return l; }   // under: rows below a lake too, a castle is drawn seven tiles high over its gate
 /** The heart of every country: the tile farthest from its borders, of several the one nearest to its middle. A castle stands there; its anchor is two tiles to the right and one below. */
 function heartsOf(plan, W, H) {
 	const { zone, own } = dryPlan(plan, W, H, null, 3), N = W * H; return own.map(k => {
@@ -107,21 +107,21 @@ function seatsOf(plan, W, H, hearts) {
 /** Moves the seams until every start has as much ground as the others (equal angles give unequal land on a square: with five players the poorest had 0.62 of the richest's). */
 function evenOut(plan, W, H) {
 	if (plan.layout === 'belt') return evenBelt(plan, W, H); if (plan.layout === 'lanes') return evenLanes(plan, W, H);
-	plan.give = plan.axis.map(() => 0); let best = null; for (let t = 0; t < 14; t++) {
+	plan.give = plan.axis.map(() => 0); let best = null; for (let t = 0; t < (plan.side > 144 ? 7 : 14); t++) {   // (S952: a plan of 180 by 180 took 46 seconds to draw)
 		const g = groundsOf(plan, W, H), even = Math.min(...g) / Math.max(...g); if (!best || even > best.even) best = { even, give: plan.give.slice() }; if (even >= 0.95) break;
 		// which axis is whose start: starts are drawn in the order of the axes
-		const mean = g.reduce((a, b) => a + b, 0) / g.length; plan.give = plan.give.map((v, i) => Math.max(-0.35, Math.min(0.35, v + 0.5 * (mean - g[i]) / mean))); }
+		const mean = g.reduce((a, b) => a + b, 0) / g.length; plan.give = plan.give.map((v, i) => Math.max(plan.sea ? -0.8 : -0.35, Math.min(plan.sea ? 0.8 : 0.35, v + 0.5 * (mean - g[i]) / mean))); }
 	plan.give = best.give; plan.even = best.even; return plan;
 }
 
 function drawPlan(o) {
 	// a draw whose starts stand too near each other or outside their own country is drawn again
 	const dressed = p => { if (p.lakes) require('./lakes').keepMouths(p, o.W, o.H, layPlan(p, o.W, o.H, null).zone); require('./ownlands').dress(p, layPlan(p, o.W, o.H, null), o.W, o.H, o.seed); p.say = tell(p); return p; };
-	let p = null, best = null; for (let t = 0; t < 40; t++) {
+	let p = null, best = null; for (let t = 0; t < (Math.min(o.W, o.H) > 144 ? 10 : 40); t++) {
 		p = evenOut(drawOnce(p && t < 30 ? { ...o, layout: p.layout, center: p.center } : o, t), o.W, o.H);   // the kind of map stays, or the kinds that are redrawn more would grow rare
 		const asks = p.layout === 'lanes' && !(o.levers || {}).noLakes /* Water content None is a dry map */ && require('./lakes').LAKES[p.of]; p.lakes = asks ? require('./lakes').placeLakes(p, o.W, o.H, layPlan(p, o.W, o.H, null)) : null;
 		const hearts = heartsOf(p, o.W, o.H); p.lands = hearts.map(h => ({ x: h.x - 2, y: h.y - 1, r: Math.sqrt(h.n / Math.PI), a: Math.atan2(h.y - 1 - p.cy, h.x - 2 - p.cx) }));
-		if (BIG.has(p.layout) || ((p.layout === 'ends' || p.layout === 'knots') && p.seat.kind !== 'middle')) { p.places = seatsOf(p, o.W, o.H, hearts); p.starts = p.mine.map(k => p.places[k]); }
+		if (BIG.has(p.layout) || ((p.layout === 'ends' || p.layout === 'knots') && p.seat.kind !== 'middle') || p.sea) { p.places = seatsOf(p, o.W, o.H, hearts); p.starts = p.mine.map(k => p.places[k]); }
 		if (BIG.has(p.layout)) { p.frames = hearts.map(h => ({ x: h.x - 2, y: h.y - 1, r: Math.sqrt(h.n / Math.PI), a: Math.atan2(h.y - 1 - p.cy, h.x - 2 - p.cx) })); }
 		if (p.lanes && p.lanes.town) { const t0 = p.lanes.town, l = TOWN_AT.map((v, k) => { p.lanes.town = t0 + v; return [clearTown(p), -k, t0 + v]; }).sort((a, b) => b[0] - a[0] || b[1] - a[1]); p.lanes.town = l[0][2]; if (l[0][2] !== t0) { const wet = require('./lakes').wetOf(p, o.W, o.H), g = groundsOf(p, o.W, o.H).map((v, k) => v - wet[k]); p.even = Math.min(...g) / Math.max(...g); } }
 		const gap = Math.min(Infinity, ...p.starts.flatMap((a, i) => p.starts.slice(i + 1).map(b => Math.hypot(a[0] - b[0], a[1] - b[1])))), worth = 6 * Math.min(1, gap / apartFor(o.players, p.side)) + 0.5 * Math.min(1, p.even / 0.88) + (asks ? (p.lakes ? (offLakes(p, o.W) ? 0 : -3) : -20) : 0) /* the lakes of the original come before the last tile between two starts */ + (clearTown(p) >= 13 ? 0.1 * (clearTown(p) - 9) : -2); if (!best || worth > best.worth) best = { worth, p };
@@ -137,11 +137,14 @@ function drawPlan(o) {
  */
 // own: the row of the one original the map follows (bodies.js drawCharacter): how many road tiles it has to 1,000 of land (S752, the lead on December 25th, 2026: "both originals have one through the whole square, neither of ours has any"). Of 100 large originals
 // 11 have no road, 44 up to 45 tiles, each for a purpose of its own, 45 a net of 45 to 150; the shares above gave 25 / 54 / 21 and 13 tiles at the middle, theirs 38 (roadcount.js, roadrows.js)
-function waysOf(r, own = null) { const a = r() * 28, b = r() * 28, c = r() * 28, d = r(); return { roads: own && own.roads !== undefined ? (own.roads < 5 ? 'none' : own.roads < 50 ? 'own' : 'net') : a < 5 ? 'none' : a < 20 ? 'own' : 'net', roadType: own && Number.isInteger(own.roadKind) ? own.roadKind : b < 17 ? 0 : b < 24 ? 1 : 2, rivers: own && own.rivers !== undefined ? (own.rivers < 1 ? 0 : own.rivers / 13) : c < 3 ? 0 : 0.12 + 2.47 * d, rings: (e => (e < 0.5 ? 0 : e < 0.7 ? 1 : e < 0.85 ? 2 : e < 0.95 ? 4 : 5))(r()) }; }   // rings: how many a net keeps (roadswing.js openRings)
+function waysOf(r, own = null) { const a = r() * 28, b = r() * 28, c = r() * 28, d = r(); return { roads: own && own.roads !== undefined ? (own.roads < 50 ? 'own' : 'net') : a < 5 ? 'none' : a < 20 ? 'own' : 'net', roadType: own && Number.isInteger(own.roadKind) ? own.roadKind : b < 17 ? 0 : b < 24 ? 1 : 2, rivers: own && own.rivers !== undefined ? (own.rivers < 1 ? 0 : own.rivers / 13) : c < 3 ? 0 : 0.12 + 2.47 * d, rings: (e => (e < 0.5 ? 0 : e < 0.7 ? 1 : e < 0.85 ? 2 : e < 0.95 ? 4 : 5))(r()) }; }   // rings: how many a net keeps (roadswing.js openRings)
 /** The seat of a map's castles and its spurs, drawn with a stream of their own. */
 function seatOf(h, own = null) { const r = xorshift((h ^ 0x5ea7b0a7) >>> 0 || 1); for (let k = 0; k < 6; k++) r(); const u = r(); return { kind: u < 0.5 ? 'out' : u < 0.75 ? 'side' : 'middle', how: 0.65 + 0.35 * r(), sign: r() < 0.5 ? -1 : 1, spurs: r() < 0.55 ? 2 : 1, turn: r(), lean: r() < 0.5 ? -1 : 1, thick: r() * TAU, lone: r() < 0.67, ...waysOf(r, own) }; }
 
-function drawOnce({ W, H, players, seed, layout, center, levers }, again) {
+/** The middle of the dry land: half of it lies on either side, both ways (S951: a coast took a fifth of the map, and with the plan round the map's own middle nearly all of one country with it). */
+function dryMiddle(sea, W, H) { const X = new Float64Array(W), Y = new Float64Array(H); let n = 0; for (let c = 0; c < W * H; c++) if (!sea[c]) { X[c % W]++; Y[(c / W) | 0]++; n++; } const half = l => { let s = 0; for (let i = 0; i < l.length; i++) { s += l[i]; if (s >= n / 2) return i; } return l.length >> 1; }; return [half(X), half(Y)]; }
+
+function drawOnce({ W, H, players, seed, layout, center, levers, sea = null }, again) {
 	const by = byLevers(levers);
 	// seeds in a row must not draw alike: the seed is mixed well first (of the first 80 seeds 32 had one of the four layouts)
 	let h = ((Number(seed) || 1) ^ Math.imul(again + 1, 0x9e3779b1)) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h = (h ^ (h >>> 16)) >>> 0;
@@ -149,7 +152,7 @@ function drawOnce({ W, H, players, seed, layout, center, levers }, again) {
 	const rng = xorshift(h || 1); for (let k = 0; k < 7; k++) rng();
 	const pick = l => l[Math.min(l.length - 1, Math.floor(rng() * l.length))], mix = l => l.map(g => [rng(), g]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
 	// n countries, every one a player's or, on a large map with few players, one of `every`
-	const P = Math.max(2, players), side = Math.min(W, H), every = (e => { while (e > 1 && P * e + 1 > by.cap) e--; return e; })(countriesEach(P, W * H, by.most)), n = P * every; let cx = W / 2 + (rng() - 0.5) * 0.05 * W, cy = H / 2 + (rng() - 0.5) * 0.05 * H; const own0 = LANES[row1.of], lay = (l => (layout ? layout : own0 && (!by.pockets || levers.rolledPockets) /* pockets the player asked for go before lanes, which have no place for one; pockets drawn by chance do not */ && BANDS[n] && W === H && !require('../rmg/classicTypes').OUT.includes('lanes') ? 'lanes' : l))(layout || pick(kindsFor(n, side).filter(k => !require('../rmg/classicTypes').OUT.includes(k)).filter(k => !by.pockets || k === 'between' || k === 'knots'))), mid0 = pick(['keep', 'temple', 'castle']); if (by.variety) { cx += (rng() - 0.5) * 0.24 * by.variety * W; cy += (rng() - 0.5) * 0.24 * by.variety * H; }
+	const P = Math.max(2, players), side = Math.min(W, H), every = (e => { while (e > 1 && P * e + 1 > by.cap) e--; return e; })(countriesEach(P, W * H, by.most)), n = P * every; const [mx, my] = sea ? dryMiddle(sea, W, H) : [W / 2, H / 2]; let cx = mx + (rng() - 0.5) * 0.05 * W, cy = my + (rng() - 0.5) * 0.05 * H; const own0 = LANES[row1.of], lay = (l => (layout ? layout : own0 && (!by.pockets || levers.rolledPockets) /* pockets the player asked for go before lanes, which have no place for one; pockets drawn by chance do not */ && BANDS[n] && W === H && !require('../rmg/classicTypes').OUT.includes('lanes') ? 'lanes' : l))(layout || pick(kindsFor(n, side).filter(k => !require('../rmg/classicTypes').OUT.includes(k)).filter(k => !by.pockets || k === 'between' || k === 'knots'))), mid0 = pick(['keep', 'temple', 'castle']); if (by.variety) { cx += (rng() - 0.5) * 0.24 * by.variety * W; cy += (rng() - 0.5) * 0.24 * by.variety * H; }
 	// whose a country is: every second or third round the middle; along a belt the players have its corners, two of them across from each other. The side lands: behind every castle, or at the end of every range, or of every other one
 	const down = Math.ceil(n / 2), ring = [...Array(n).keys()], mine = every === 1 ? ring : lay === 'belt' ? [0, ...(P === 2 ? [n - 1] : [down - 1, down, n - 1])].slice(0, P).sort((a, b) => a - b) : ring.filter(i => i % every === 0), free = ring.filter(i => !mine.includes(i));
 	const half = rng() < 0.5 && (lay === 'between' || lay === 'knots') && n % 2 === 0 && n > 2, lands0 = lay === 'ends' || BIG.has(lay) ? [] : lay === 'behind' ? mine : ring.filter(i => !half || i % 2 === 0), lands = lands0.length + n + 1 > by.cap ? lands0.filter((_, k) => k < Math.max(0, by.cap - n - 1)) : lands0;
@@ -159,23 +162,23 @@ function drawOnce({ W, H, players, seed, layout, center, levers }, again) {
 	// four players: the ranges as an X or as a cross; a land at the end of a range has more room on a side than in a corner
 	const crossed = rng() < 0.5, turn = n === 4 ? (lay === 'behind' || lay === 'between' ? -Math.PI / 2 : lay === 'knots' || lay === 'leaves' ? -Math.PI / 4 : crossed ? -Math.PI / 4 : -Math.PI / 2) + (rng() - 0.5) * (lay === 'leaves' ? 0.1 : 0.25) : rng() * TAU, loose = rng() < 0.4, axis = [...Array(n)].map((_, i) => turn + i * TAU / n + (loose ? (rng() - 0.5) * 0.3 : 0)), wave = [rng() * TAU, rng() * TAU, rng() * TAU];
 	const far = lay === 'ends' || lay === 'knots' || BIG.has(lay), least = 7.5 / Math.sin(Math.PI / Math.max(3, n)), heart = (lay === 'ends' ? 0.2 : lay === 'star' ? 0.12 : lay === 'leaves' ? 0.11 : mid === 'castle' ? 0.115 : mid === 'temple' ? 0.09 : 0.085) * side * (by.wide === 1 ? 1 : Math.max(0.8, Math.min(1.8, by.wide))), inner = Math.max((lay === 'between' ? 0.2 : 0.155) * side, least, 1.12 * heart + 5, Math.min(0.4 * side, apartFor(P, side) / (2 * Math.sin(Math.PI / Math.max(2, P))) + 1)), clamp = (v, m) => Math.max(6, Math.min(m - 5, v));
-	const at = a => { const [ex, ey] = edgeAt({ cx, cy }, W, H, a), r = far ? Math.max(least, Math.hypot(ex - cx, ey - cy) - 0.13 * side) : inner; return [Math.round(clamp(cx + r * Math.cos(a) + 2, W)), Math.round(clamp(cy + r * Math.sin(a) + 1, H))]; }, places = axis.map(at);
+	const at = a => { const [ex, ey] = edgeAt({ cx, cy, sea }, W, H, a), r = far ? Math.max(least, Math.hypot(ex - cx, ey - cy) - 0.13 * side) : inner; return [Math.round(clamp(cx + r * Math.cos(a) + 2, W)), Math.round(clamp(cy + r * Math.sin(a) + 1, H))]; }, places = axis.map(at);
 	// the wild belt: level, upright or slantwise; its countries, more of them on the first side where they are odd
 	const lean = rng(), belt = lay !== 'belt' ? null : { phi: (n <= 4 ? [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4] : [0, Math.PI / 2])[Math.floor(lean * (n <= 4 ? 4 : 2))] + (rng() - 0.5) * 0.22, half: 0.125 * side * (by.wide === 1 ? 1 : Math.max(0.65, Math.min(1.6, by.wide))), shift: 0, sides: axis.map((_, i) => (i < Math.ceil(n / 2) ? 0 : 1)), cuts: [Math.ceil(n / 2), Math.floor(n / 2)].map(k => [...Array(k - 1)].map((_, i) => (-0.5 + (i + 1) / k) * side)) };
 	// the lanes: the way they run on the original, the middle one through the map's middle, the outer ones as far off as makes the countries alike (evenLanes)
 	const lanes = lay !== 'lanes' ? null : (([k, cut]) => ({ k, town: mid === 'castle' && own0 && own0.town ? own0.town : 0, phi: (own0 || LANES.When_Dragons_Clash).phi + (rng() - 0.5) * 0.1, half: Math.max(2.9, (own0 || LANES.When_Dragons_Clash).half * side) * (by.wide === 1 ? 1 : Math.max(0.8, Math.min(1.5, by.wide))), shift: 0, off: k === 1 ? [0] : k === 2 ? [-0.17 * side, 0.17 * side] : [-0.3 * side, 0, 0.3 * side], cuts: [...Array(k - 1)].map(() => [...Array(cut - 1)].map((_, i) => (-0.5 + (i + 1) / cut) * side)) }))(BANDS[n] || BANDS[6]);
 	const heads = lands.map(i => (lay === 'behind' ? axis[i] : axis[i] + ((axis[(i + 1) % n] + (i + 1 === n ? TAU : 0)) - axis[i]) / 2)), size = heads.map(() => (lay === 'behind' ? Math.min(0.2, Math.max(0.11, 0.5 - inner / side - 0.09)) : half ? 0.21 : 0.17) * side * (loose ? 0.92 + 0.16 * rng() : 1) * (by.wide === 1 ? 1 : Math.max(0.75, Math.min(1.35, by.wide))) * (by.variety ? 1 + 0.7 * by.variety * (rng() - 0.6) : 1));
 	// homes, middle and bays (the grounds of the countries, of the middle and of the side lands) come last, when it is known how large each land is: ownlands.js dress
-	return { family: 'middle', layout: lay, ...(lanes && own0 ? { of: row1.of } : {}), center: mid, n: P, mine, free, places, headOf: lands, cx, cy, side, turn, axis, wave, ring: inner, starts: mine.map(i => places[i]), mid: heart, heads, half, size, bay: 0.2 * side, homes: axis.map(() => 'grass'), home: 'grass', middle: 'grass', bays: heads.map(() => 'grass'), bare: false, walled: lay === 'ends' || mid === 'temple' || BIG.has(lay), belt, lanes, big: BIG.has(lay), gates: !BIG.has(lay) ? 0 : lay === 'lanes' ? 1 : side >= 100 || lay !== 'belt' ? 2 : 1,
-		arms: lay !== 'ends' && lay !== 'star' && lay !== 'leaves', shared: lay === 'between' || lay === 'knots', tone: row1.grounds === undefined ? 2.7 : row1.grounds, roads: seat1.roads, roadGoal: row1.roads, roadKinds: row1.roadKinds, kinds: require('./mapkinds').buildingKinds(seed), towns: P, take, townShare: by.towns, seed, seat: { ...seat1, rings: row1.rings === undefined ? seat1.rings : Math.round(row1.rings * W * H / 1000) }, wobble: by.wobble, wide: by.wide, levers: levers || {}, levels: pick(LEVELS), far: mix([3, 4, 5, 6, 7]), amounts: amountsOf(seed, side) };
+	return { ...(sea ? { sea } : {}), family: 'middle', layout: lay, ...(lanes && own0 ? { of: row1.of } : {}), center: mid, n: P, mine, free, places, headOf: lands, cx, cy, side, turn, axis, wave, ring: inner, starts: mine.map(i => places[i]), mid: heart, heads, half, size, bay: 0.2 * side, homes: axis.map(() => 'grass'), home: 'grass', middle: 'grass', bays: heads.map(() => 'grass'), bare: false, walled: lay === 'ends' || mid === 'temple' || BIG.has(lay), belt, lanes, big: BIG.has(lay), gates: !BIG.has(lay) ? 0 : lay === 'lanes' ? 1 : side >= 100 || lay !== 'belt' ? 2 : 1,
+		arms: lay !== 'ends' && lay !== 'star' && lay !== 'leaves', shared: lay === 'between' || lay === 'knots', tone: row1.grounds === undefined ? 2.7 : row1.grounds, roads: seat1.roads, roadGoal: row1.roads === undefined ? undefined : Math.max(row1.roads, seat1.roads === 'own' ? (side >= 100 ? 24 : 16) : 0) /* S295, S953: no map without roads, and each castle's own go to its mines and on (an original has as few as none) */, roadKinds: row1.roadKinds, kinds: require('./mapkinds').buildingKinds(seed), towns: P, take, townShare: by.towns, seed, seat: { ...seat1, rings: row1.rings === undefined ? seat1.rings : Math.round(row1.rings * W * H / 1000) }, wobble: by.wobble, wide: by.wide, levers: levers || {}, levels: pick(LEVELS), far: mix([3, 4, 5, 6, 7]), amounts: amountsOf(seed, side) };
 }
 
 /** The plan in a sentence. */
 function tell(p) {
-	const n = p.axis.length, names = l => [...new Set(l)].map(g => NAME[g]).join(', '), kinds = new Set(p.homes), what = { keep: 'a dragon utopia on open ground', temple: 'a pyramid behind a wall', castle: 'a castle to take' }[p.center], holds = { keep: 'a dragon utopia', temple: 'a pyramid', castle: 'a castle to take' }[p.center], b = p.belt;
-	const ground = kinds.size > 1 && !p.free.length ? `${kinds.size === n ? 'each on its own ground' : 'by turns on two grounds'} (${names(p.homes)})` : `on ${NAME[p.homes[p.mine[0]]]}`, foreign = names(p.bays), take = !p.take ? '' : p.take < p.heads.length ? ', every other one with a castle to take' : ' with a castle to take', wild = NAME[p.middle];
+	const n = p.axis.length, names = l => [...new Set(l)].map(nameOf).join(', '), kinds = new Set(p.homes), what = { keep: 'a dragon utopia on open ground', temple: 'a pyramid behind a wall', castle: 'a castle to take' }[p.center], holds = { keep: 'a dragon utopia', temple: 'a pyramid', castle: 'a castle to take' }[p.center], b = p.belt;
+	const ground = kinds.size > 1 && !p.free.length ? `${kinds.size === n ? 'each on its own ground' : p.townGrounds ? 'on the grounds of their towns' : 'by turns on two grounds'} (${names(p.homes)})` : `on ${nameOf(p.homes[p.mine[0]])}`, foreign = names(p.bays), take = !p.take ? '' : p.take < p.heads.length ? ', every other one with a castle to take' : ' with a castle to take', wild = NAME[p.middle];
 	const say = p.layout === 'lanes' ? `${COUNT[p.lanes.k]} long lane${p.lanes.k > 1 ? 's run side by side' : ' runs'} slantwise across the map, walled by rock and wood, ${p.lanes.k > 2 ? 'the middle one' : 'one'} of ${wild} with ${holds}; ${COUNT[n]} countries lie between them ${ground}, with a gate for each${p.lanes.k > 1 ? ', and one goes from lane to lane at their ends alone' : ''}`
-		: p.layout === 'belt' ? `A wild belt of ${wild} crosses the map ${Math.abs(Math.sin(2 * b.phi)) > 0.7 ? 'slantwise' : Math.abs(Math.sin(b.phi)) > 0.7 ? 'from top to bottom' : 'from side to side'} and holds ${holds}; ${COUNT[n]} countries lie along it (${kinds.size > 1 && !p.free.length ? `${NAME[p.homes[b.sides.indexOf(0)]]} on one side, ${NAME[p.homes[b.sides.indexOf(1)]]} on the other` : ground}), walled off from it, with gates for each`
+		: p.layout === 'belt' ? `A wild belt of ${wild} crosses the map ${Math.abs(Math.sin(2 * b.phi)) > 0.7 ? 'slantwise' : Math.abs(Math.sin(b.phi)) > 0.7 ? 'from top to bottom' : 'from side to side'} and holds ${holds}; ${COUNT[n]} countries lie along it (${kinds.size > 1 && !p.free.length && !p.townGrounds ? `${NAME[p.homes[b.sides.indexOf(0)]]} on one side, ${NAME[p.homes[b.sides.indexOf(1)]]} on the other` : ground}), walled off from it, with gates for each`
 		: p.layout === 'star' ? `A wild country of ${wild} reaches as a star of ${COUNT[n]} arms from the middle to the map's edge, between ${COUNT[n]} countries ${ground}, walled all along with gates for each; where the arms meet stands ${holds}`
 		: p.layout === 'leaves' ? `${COUNT[n]} round countries ${ground}, each ringed by rock with its gates, lie in one wild land of ${wild} that holds ${holds}`
 		: p.layout === 'behind' ? `${COUNT[n]} castles stand back to back round ${what}, ranges part their countries from there to the edge, and behind each lies a foreign land (${foreign})${take}; the countries ${ground}`
@@ -186,7 +189,7 @@ function tell(p) {
 }
 
 /** Where the ray from the center at angle a leaves the map. */
-function edgeAt(plan, W, H, a) { const c = Math.cos(a), s = Math.sin(a), t = Math.min(c > 1e-9 ? (W - 1 - plan.cx) / c : c < -1e-9 ? -plan.cx / c : Infinity, s > 1e-9 ? (H - 1 - plan.cy) / s : s < -1e-9 ? -plan.cy / s : Infinity); return [plan.cx + t * c, plan.cy + t * s]; }
+function edgeAt(plan, W, H, a) { const c = Math.cos(a), s = Math.sin(a), t = Math.min(c > 1e-9 ? (W - 1 - plan.cx) / c : c < -1e-9 ? -plan.cx / c : Infinity, s > 1e-9 ? (H - 1 - plan.cy) / s : s < -1e-9 ? -plan.cy / s : Infinity); let k = t; if (plan.sea) { while (k > 0.3 * t && plan.sea[Math.round(plan.cy + k * s) * W + Math.round(plan.cx + k * c)]) k--; if (k <= 0.3 * t) k = t; } /* where the sea begins the land ends */ return [plan.cx + k * c, plan.cy + k * s]; }
 
 /** The seam after country i: { m: its angle, at: [x, y] where the castle of the wild land stands on it, town: how far that is from the center, 0 where the map is too small for one }. */
 function armOf(plan, W, H, i) { const n = plan.axis.length, a = plan.axis[i], m = a + ((plan.axis[(i + 1) % n] + (i + 1 === n ? TAU : 0)) - a) / 2, [ex, ey] = edgeAt(plan, W, H, m), q = plan.layout === 'leaves' ? 0.84 : 0.78; return { m, at: [plan.cx + q * (ex - plan.cx), plan.cy + q * (ey - plan.cy)], town: n <= 4 || plan.side >= 100 ? q * Math.hypot(ex - plan.cx, ey - plan.cy) : 0 }; }
@@ -288,6 +291,7 @@ function layPlan(plan, W, H, playerStarts) {
 			zone[c] = n + 1 + i; });
 	}
 	tidy(zone, n + 1 + plan.heads.length + plan.free.length, W, H);
+	if (plan.strips) for (const c of plan.strips) if (zone[c] < n) zone[c] = n;   // ownWays
 	const stand = playerStarts || plan.starts.map(([x, y]) => ({ x, y })), seeds = stand.map(s => ({ x: s.x, y: s.y, player: true })), roles = stand.map(() => 'home'), grounds = stand.map((_, i) => plan.homes[own.indexOf(i)] || plan.home);
 	seeds.push({ x: Math.round(cx), y: Math.round(cy) }); roles.push('middle'); grounds.push(plan.middle);
 	plan.heads.forEach((a, k) => { const [hx, hy] = heads[k]; seeds.push({ x: Math.round(hx - 0.45 * plan.size[k] * Math.cos(a)), y: Math.round(hy - 0.45 * plan.size[k] * Math.sin(a)) }); roles.push('bay'); grounds.push(plan.bays[k]); });
@@ -307,6 +311,33 @@ function layPlan(plan, W, H, playerStarts) {
 		const spots = want > towns.length ? roles.flatMap((r, z) => { if (r === 'home') return []; const f = deepOf(zone, z, W, H), l = []; for (let y = 6; y < H - 5; y += 3) for (let x = 6; x < W - 5; x += 3) if (zone[y * W + x] === z) { const [u, v] = f(x, y); if (u > 5 && v > 5 && u < W - 4 && v < H - 4) l.push({ zone: z, x: u, y: v }); } return l; }) : [];
 		while (towns.length < want && spots.length) { const all = [...towns, ...stand], far = p => Math.min(...all.map(t => Math.hypot(t.x - p.x, t.y - p.y))), best = spots.reduce((a, b) => (far(b) > far(a) ? b : a)); if (far(best) < 13) break; towns.push(best); } }
 	return { zone, seeds, roles, grounds, owners, towns, own, free: nobody };
+}
+
+/**
+ * Every start's own way to the middle on dry ground (rule R84, S634: "the only path through to the rest of the map was through another player's area"). A sea can cut a country off from the middle but for its neighbor's, and every new try of the
+ * same map number has the same sea: 72x72 with eight players failed five times, 144x144 three, and the player got another layout (S972). The cheapest way, along shores and borders and eight tiles off the neighbor's castle, becomes a strip of
+ * the middle land, five tiles wide; what it cuts off from the neighbor's castle goes with it. Sets plan.strips (tiles, read by layPlan); returns [starts led, tiles, starts with no way].
+ */
+function ownWays(plan, W, H, sea) {
+	const N = W * H, n = plan.n, zone = layPlan(plan, W, H, null).zone, dry = c => !(sea && sea[c]), near = (c, all) => { const x = c % W, y = (c / W) | 0, l = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && (all || !a || !b) && x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) l.push(c + b * W + a); return l; };
+	const rim = (c, r) => { const x = c % W, y = (c / W) | 0; return x < r || y < r || x >= W - r || y >= H - r; }, castles = plan.starts.map(([x, y]) => [x - 2, y]), strip = new Set(), out = [0, 0, 0];
+	// how deep a tile lies in its land
+	const deep = new Int16Array(N).fill(-1), q0 = []; for (let c = 0; c < N; c++) if (dry(c) && near(c).some(u => !dry(u) || zone[u] !== zone[c])) { deep[c] = 0; q0.push(c); } for (let h = 0; h < q0.length; h++) for (const u of near(q0[h])) if (deep[u] < 0) { deep[u] = deep[q0[h]] + 1; q0.push(u); }
+	for (let k = 0; k < n; k++) {
+		let end = -1, from; const [sx, sy] = castles[k];
+		// eight tiles off a neighbor's castle and three off the edge; where no way is left (castles stand 13 apart on 72x72 with eight players) five and one
+		for (const [off, edge] of [[8, 3], [5, 1]]) { if (end >= 0) break; const price = c => { if (!dry(c) || rim(c, edge)) return -1; const z = strip.has(c) ? n : zone[c]; if (z === k || z >= n) return 1; const [x, y] = castles[z]; return Math.max(Math.abs(c % W - x), Math.abs(((c / W) | 0) - y)) < off ? -1 : 6 + 2 * Math.min(6, deep[c]); };
+		const cost = new Map(), heap = [[]]; from = new Map(); for (let b = 1; b <= 3; b++) for (let a = -1; a <= 1; a++) { const c = (sy + b) * W + sx + a; if (c >= 0 && c < N && price(c) >= 0) { cost.set(c, 0); heap[0].push(c); } }
+		for (let d = 0; d < heap.length && end < 0; d++) for (const c of heap[d] || []) { if (cost.get(c) !== d) continue; if ((strip.has(c) ? n : zone[c]) === n) { end = c; break; } for (const u of near(c)) { const p = price(u); if (p < 0) continue; const v = d + p; if (cost.has(u) && cost.get(u) <= v) continue; cost.set(u, v); from.set(u, c); (heap[v] = heap[v] || []).push(u); } } }
+		if (end < 0) { out[2]++; continue; }
+		const way = []; for (let c = end; c !== undefined; c = from.get(c)) if (zone[c] !== k && zone[c] < n && !strip.has(c)) way.push(c); if (!way.length) continue;
+		for (const c of way) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = c % W + a, y = ((c / W) | 0) + b, u = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && zone[u] < n && zone[u] !== k && Math.max(Math.abs(x - castles[zone[u]][0]), Math.abs(y - castles[zone[u]][1])) >= 5) strip.add(u); }
+		out[0]++;
+	}
+	if (!strip.size) return out;
+	// what a strip cuts off from its castle is the middle's too
+	for (let k = 0; k < n; k++) { const [x, y] = castles[k], s = y * W + x, met = new Set([s]), q = [s]; for (let h = 0; h < q.length; h++) for (const u of near(q[h], true)) if (!met.has(u) && zone[u] === k && !strip.has(u)) { met.add(u); q.push(u); } if (met.size > 50) for (let c = 0; c < N; c++) if (zone[c] === k && !met.has(c) && dry(c) && near(c, true).some(u => strip.has(u))) { const p = [c], got = new Set(p); for (let h = 0; h < p.length; h++) for (const u of near(p[h], true)) if (zone[u] === k && !met.has(u) && !strip.has(u) && !got.has(u)) { got.add(u); p.push(u); } for (const u of p) strip.add(u); } }
+	plan.strips = [...strip].sort((a, b) => a - b); out[1] = strip.size; return out;
 }
 
 /**
@@ -376,7 +407,7 @@ function farLands(plan, lay, W, H, seed) {
 	return out;
 }
 
-module.exports = { laneRoads, laneAt, laneGround, LANES, drawPlan, layPlan, links, kindsFor, countriesEach, groundsOf, mineDecks, amountsOf, dealOf, richLands, waysOf, farLands };
+module.exports = { ownWays, tell, laneRoads, laneAt, laneGround, LANES, drawPlan, layPlan, links, kindsFor, countriesEach, groundsOf, mineDecks, amountsOf, dealOf, richLands, waysOf, farLands };
 
 /**
  * Where the plan has ranges: the seams between two countries, a wall two to five tiles thick from the middle to the map's edge. Returns Uint8Array: 1 the body of a range.
@@ -421,7 +452,7 @@ function closeRanges({ W, H, band, open, keep, accepts, lay }) {
 	let total = 0; for (let c = 0; c < W * H; c++) if (band[c]) total++; return { band: total, before, after: cells.filter(open).length };
 }
 /**
- * The line where two grounds meet, as a band for scenery (S824; Kaylan, 2026-12-27: "ours is the only one where biomes aren't completely delineated by decoration/not open on any interfaces"). On the originals 92 percent of it is closed at the median, the longest
+ * The line where two grounds meet, as a band for scenery (S824; the player, 2026-12-27: "ours is the only one where biomes aren't completely delineated by decoration/not open on any interfaces"). On the originals 92 percent of it is closed at the median, the longest
  * gap four tiles; ours, with the walls on the borders of the lands alone, had 75 and eight. Now on this side of the line, now on the other, one tile and in places two and three; open where the original of the map is (seam: [percent closed, its longest gap]).
  * Where one side of the line cannot carry the wall (keep(c): a road that runs along it, a doorstep) the other side does; shut(c): blocked already.
  * seamBand({ W, H, ground(c): the ground of a tile, null for water and rock, seam, rng, keep, shut }) -> Uint8Array, with .more(): the pairs still open on both sides, to be asked again later

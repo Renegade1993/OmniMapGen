@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * S752 (and S679, K 2026-10-12: "strange creek beginning and ends"): a planned map gathers its woods after the rivers are laid, and what stood at a river's end is gone. Read on the 21 originals that have rivers
+ * S752 (and S679, 2026-10-12: "strange creek beginning and ends"): a planned map gathers its woods after the rivers are laid, and what stood at a river's end is gone. Read on the 21 originals that have rivers
  * (2026-12-25): 44 percent of the ends lie at a lake, 27 at a mountain, 10 at a water wheel, 10 at other scenery, 8 at the map's rim or in water, none on bare ground; the longest straight run is 7 tiles (6 to 9). Ours: 8 in 100
  * on bare ground, runs of 10 (8 to 18). An end: a river tile with at most one river tile beside it.
  */

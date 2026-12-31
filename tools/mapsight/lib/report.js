@@ -3,7 +3,7 @@
  * report.js - one report per template, written for the agent who tunes the generator: everything ours does that the
  * engine does not, with numbers, ranges and coordinates.
  *
- *   mapsight report --engine DIR --ours DIR [--match REGEX] --out DIR [--maps K-route maps --as <template id>]
+ *   mapsight report --engine DIR --ours DIR [--match REGEX] --out DIR [--maps game-route maps --as <template id>]
  *
  * Calibrated flags. For each measure the engine's seeds give a median and a spread (median absolute deviation, with a
  * floor). Every engine seed is scored against the other seeds the same way (leave one out) over all templates; the 99th
@@ -171,7 +171,7 @@ function main(args) {
 	vmaps(opt(args, '--engine')).forEach(f => add('engine', f));
 	vmaps(opt(args, '--ours')).forEach(f => add('ours', f));
 	const kinds = new Map();
-	if (opt(args, '--as')) for (const f of list(args, '--maps')) { add('ours', f, opt(args, '--as')); kinds.set(f, 'K route'); }
+	if (opt(args, '--as')) for (const f of list(args, '--maps')) { add('ours', f, opt(args, '--as')); kinds.set(f, 'The player route'); }
 	const cal = calibrate(groups);
 	console.log(`calibration (leave one out over the engine seeds): measures definite ${num(cal.measures.definite)}, lean ${num(cal.measures.lean)} (${cal.measures.n} scores); content definite ${num(cal.census.definite)}, lean ${num(cal.census.lean)} (${cal.census.n})`);
 	fs.mkdirSync(out, { recursive: true });

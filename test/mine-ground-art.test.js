@@ -1,4 +1,4 @@
-// S059 (K 2026-11-02: "incorrect resource generation in my biome ... needs a systemic fix"): a mine on a mod's ground takes an art the
+// S059 (2026-11-02: "incorrect resource generation in my biome ... needs a systemic fix"): a mine on a mod's ground takes an art the
 // game's data names for that ground, the most specific first, and the map's header can name its mod. Core ground and a map without mods
 // keep the old art.
 'use strict';

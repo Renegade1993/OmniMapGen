@@ -1,7 +1,7 @@
 'use strict';
 /**
  * guide.js - for a feature mapsight score finds outside the engine's line: how to look at it on a map, and where in
- * the generator it comes from. K, 2026-10-01: "make it systemic so the other agent can employ your methods".
+ * the generator it comes from. the player, 2026-10-01: "make it systemic so the other agent can employ your methods".
  *
  * Each entry: a pattern over feature names, what to run to see the cases (mapsight commands), and the generator code
  * that decides it (src/, paths from the VCMIMapGen root) with any switch that turns a fix off for comparison.

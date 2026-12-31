@@ -1,5 +1,5 @@
-// Hidden by the south-first order (R2b), spec scope N (roster SPEC-MapGenDev-hidden-by-r2-1107.md; the Opus Reviewer 2026-11-07; K item 39: "still have some incorrect layering
-// of creatures, buildings, and blocker decorations"; K: "The further down/toward the player's view, the higher the display priority"). The engine is to draw the object anchored
+// Hidden by the south-first order (R2b), spec scope N (roster SPEC-MapGenDev-hidden-by-r2-1107.md; the Opus Reviewer 2026-11-07; the player item 39: "still have some incorrect layering
+// of creatures, buildings, and blocker decorations"; the player: "The further down/toward the player's view, the higher the display priority"). The engine is to draw the object anchored
 // further south over the one north of it. A pickup or a stack stands where a building south of it covers a quarter or more of its picture only if the stock order already hid it.
 // Mechanism tests: the order itself (no sprites), and the registry in content.js with the sprites of the suite's install (skipped where it has none, as declip-art.test.js).
 'use strict';

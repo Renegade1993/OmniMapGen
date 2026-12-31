@@ -231,17 +231,17 @@ const TPL_PILE_MODEL = process.env.VMAPGEN_TPL_PILE_MODEL || 'engine';
 // values the engine's piles reach (fillBiome)
 const TPL_PILE_VALUES = process.env.VMAPGEN_TPL_PILE_VALUES || 'uniform';
 const TPL_PILE_LAND_OPEN = Number(process.env.VMAPGEN_TPL_PILE_LAND_OPEN) || 1.0;
-// 0.70 to 0.85 on 2026-10-02, against 12 engine maps made with K's own mods (.tmp\opus-seeing\eng_k.py, rmgrun-k):
+// 0.70 to 0.85 on 2026-10-02, against 12 engine maps made with the player's own mods (.tmp\opus-seeing\eng_k.py, rmgrun-k):
 // start zones' guards per 100 tiles 0.67-1.39 against 1.06-1.54, now 0.93-1.52
 const TPL_PILE_LAND_GUARDED = Number(process.env.VMAPGEN_TPL_PILE_LAND_GUARDED) || 0.85;
 const TPL_PILE_LAND_RICH = Number(process.env.VMAPGEN_TPL_PILE_LAND_RICH) || 0.50;
-// by zone role (K, 2026-10-02: treasure biomes nearly bare; tools/geometry/zonefill.js against the engine's same zones):
+// by zone role (the player, 2026-10-02: treasure biomes nearly bare; tools/geometry/zonefill.js against the engine's same zones):
 // a treasure zone lands every rich pile (high loot per 100 open tiles 1.2-2.2 -> 2.9-4.8, the engine's 2.3-7.4), a
 // junction keeps the share above (all landed it overshot: 6.5-9 against the engine's 0.8-5.8). A rule of the registry.
-// 1.0 to 0.70 the same evening, measured per zone tile against the engine with K's mods (an open-tile count moves with
+// 1.0 to 0.70 the same evening, measured per zone tile against the engine with the player's mods (an open-tile count moves with
 // our scenery and had misled): treasure zones 10-16 guards 1.3x the engine's, now 1.0-1.1x
 const TPL_PILE_LAND_RICH_TREASURE = Number(process.env.VMAPGEN_TPL_PILE_LAND_RICH_TREASURE) || 0.70;
-// on the surface 0.85 (K, 2026-10-12: "larger coldshadow templates are looking loot sparse in a lot of the middle biomes"): loot value
+// on the surface 0.85 (the player, 2026-10-12: "larger coldshadow templates are looking loot sparse in a lot of the middle biomes"): loot value
 // per 100 open tiles of the treasure zones, his one-level 144x144 maps seeds 1240997561 and 1841119826, 55700 and 61100 against the
 // engine's one-level 74000-77000 (2 of 3 seeds pandoras 31-39 against 56-71), now 65600 and 83500 with guards crowded 1.1% and 1.0%;
 // two levels, the surface's 62800 against 82000-90000 now 69700, the underground's (80400, the engine's 65000-68000) left as it was.
@@ -263,7 +263,7 @@ const TPL_PILE_LAND_VERY_RICH_TREASURE = Number(process.env.VMAPGEN_TPL_PILE_LAN
 // after a band from 50000, lands at this share of its own in a zone that is not a treasure zone (Coldshadow's central
 // treasure zone 21, whose 20000-60000 band follows two from 100000, fell to half the engine's guards with it) (2026-10-03).
 // A rule of the registry.
-// 0.3 to 0.15 (Opus Map Vision, 2026-11-01): Coldshadow's junctions 17-20, 0.3.21, 8 maps against the engine's 7 with K's mods, per
+// 0.3 to 0.15 (Opus Map Vision, 2026-11-01): Coldshadow's junctions 17-20, 0.3.21, 8 maps against the engine's 7 with the player's mods, per
 // junction tile: chests 2.06x -> 1.51x, minor artifacts 1.55x -> 1.21x, majors 1.49x -> 1.33x; neutral dragon dwellings 32.0 -> 32.5 a
 // map (a pile holding a dwelling keeps its share). Resources 1.69x and stacks 1.56x barely move: they ride with the dwelling piles.
 const TPL_PILE_LAND_AFTER_RICH = Number(process.env.VMAPGEN_TPL_PILE_LAND_AFTER_RICH) || 0.15;
@@ -361,7 +361,7 @@ function engineGuard(value, idx, rng, zoneGuard = false, pool = GUARD_POOL) {
 }
 /**
  * The strength (amount x AI value) the engine's own maps put on a guard by what it stands over: the medians over its Coldshadow's Fantasy
- * maps (mapsight guards, 2026-10-06; Pandora's boxes 21k where ours stood at 13k: K, "a lot of pandora boxes aren't guarded as well as they
+ * maps (mapsight guards, 2026-10-06; Pandora's boxes 21k where ours stood at 13k: the player, "a lot of pandora boxes aren't guarded as well as they
  * are in vcmi templates"). A guard posted after the pile passes (guardDearLoot, the approach closing) takes its strength from here, not from
  * the nearest guard of its zone, which in a junction zone is a 100k dragon stack.
  */
@@ -396,7 +396,7 @@ const LOOT_GUARD_STRENGTH = { randomArtifactRelic: 65000, pandoraBox: 21000, ran
 	goldMine: 4000 };
 /**
  * A Pandora's box's pile value from its reward (piles.js addPandoraBoxes, TreasurePlacer: gold i * 5000 is worth i * 5000, experience i * 5000 is worth i * 6000); creatures and spells
- * return undefined and keep the kind's median strength. S253 (K 2026-11-15: "i'm rolling a lot of high-tier pandoras in my start biome on headquarters consistently without much
+ * return undefined and keep the kind's median strength. S253 (the player 2026-11-15: "i'm rolling a lot of high-tier pandoras in my start biome on headquarters consistently without much
  * fight"): the strength a guard gets is a flat median of 21,000 whatever the box holds, where the engine's chooseGuard takes the pile's own value.
  */
 function pandoraBoxValue(o) {
@@ -414,7 +414,7 @@ function pandoraBoxValue(o) {
 const GUARD_BY_VALUE = process.env.VMAPGEN_GUARD_BY_VALUE !== '0';
 const DEAR_TARGET = /^(randomArtifactRelic|randomArtifactMajor|pandoraBox|artifact)$/;
 const targetValue = e => { const b = e.type === 'pandoraBox' ? pandoraBoxValue(e) : undefined; return Number.isFinite(b) && b > 0 ? b : spentValue(e); };
-// S432 (the lead 2026-11-21 on K's "lot of high xp pandoras": no box under 1.0 of its value; stock's lowest is 1.27): a box is never guarded by a stack worth less than itself, 1.0, where it was 0.8
+// S432 (the lead 2026-11-21 on the player's "lot of high xp pandoras": no box under 1.0 of its value; stock's lowest is 1.27): a box is never guarded by a stack worth less than itself, 1.0, where it was 0.8
 const GUARD_FIT = Number(process.env.VMAPGEN_GUARD_FIT) || 1.0;
 /** A test of whether a placed stack is worth guarding dear object o (strength, AI value x amount, at least GUARD_FIT of o's value), or null when the rule is off or o is no dear target. */
 function guardFitter(pl, o) {
@@ -449,7 +449,7 @@ function lootGuard(kind, p, rng, pool = GUARD_POOL, value) {
 	const i = Math.max(0, Math.min(4, 1 + Math.max(-2, Math.min(2, Math.round(Number(p && p.monsterStrength) || 0)))));
 	// a Pandora's box with a known value is guarded at the engine's strength for that value (ObjectManager::chooseGuard, sAt), not the kind's flat median (VMAPGEN_PANDORA_GUARD_VALUE=0 off)
 	const byValue = kind === 'pandoraBox' && Number.isFinite(value) && value > 0 && process.env.VMAPGEN_PANDORA_GUARD_VALUE !== '0';
-	// S432: the engine's strength for the value and up to a fifth more, never less (it was 0.8 to 1.2 times, and the count a quarter lower again: guards of 0.85 to 0.9 of the box's value on K's seeds; stock's lowest is 1.27)
+	// S432: the engine's strength for the value and up to a fifth more, never less (it was 0.8 to 1.2 times, and the count a quarter lower again: guards of 0.85 to 0.9 of the box's value on the player's seeds; stock's lowest is 1.27)
 	const s = byValue ? Math.floor(Math.max(sAt(value, i), value) * (1 + 0.2 * rng())) : Math.floor(base * (0.6 + 0.8 * rng()) * (sAt(20000, i) / sAt(20000, 1)));
 	if (s < MIN_GUARD_STRENGTH) return null;
 	const ok = pool.filter(c => Math.floor(c.aiValue * (c.advMin + c.advMax) / 2) < s && s < c.aiValue * 100);
@@ -606,7 +606,7 @@ const GUARD_CHANCE = {
 /**
  * The shares of the richest loot a monster stands over in the 71 real maps (tools/map_metrics.js guarded_*:
  * relics 0.69, majors 0.65, Pandora's boxes 0.58). Ours ran 0.37, 0.36 and 0.38 because the budget was spent by
- * chance across every guardable object; K, 2026-09-30: "High loot isn't being properly gated by monsters". These
+ * chance across every guardable object; the player, 2026-09-30: "High loot isn't being properly gated by monsters". These
  * are guarded first, each with that chance, and the rest of the budget goes on as before.
  */
 const HIGH_LOOT_GUARDED = { randomArtifactRelic: 0.69, randomArtifactMajor: 0.65, pandoraBox: 0.58 };
@@ -660,11 +660,11 @@ const ART_TIERS = [
 ];
 
 /**
- * Dear loot on the open layout at the density of the stock templates it is built on (K, 2026-10-31, M-35: "our generator should be placing
+ * Dear loot on the open layout at the density of the stock templates it is built on (the player, 2026-10-31, M-35: "our generator should be placing
  * the same ish amount of loot as the stock comparison templates our templates are being built on, based on density per map space").
  * Per 1,000 zone tiles, start zones and the others, pooled by map over VCMI 1.7.5's engine maps of Nostalgia (4), Mini Nostalgia (4) and the
  * coded-name symmetric set (86), the set the open template replaces (the Opus Reviewer, pass 30) (roster\NOTE-loot-density-1031.md, .tmp\m1023\density_table.js). The earlier rates came from a corpus of
- * other maps and put 0.99 relics per 1,000 tiles on K's map against stock's 0.006 to 0.046, and start zones 8 to 13 times stock's majors and
+ * other maps and put 0.99 relics per 1,000 tiles on the player's map against stock's 0.006 to 0.046, and start zones 8 to 13 times stock's majors and
  * Pandora's boxes. The other zones keep their classes' spread (the artifacts column of CLASS_FILL, normalised over a typical mix), so a
  * high-loot zone stays the richest. Levers: Artifact frequency scales the artifact counts, Artifact quality leans majors and relics as before.
  * VMAPGEN_STOCK_LOOT=0 is the earlier draw, for A/B runs only.
@@ -674,17 +674,17 @@ const STOCK_LOOT_DENSITY = {
 	start: { randomArtifactTreasure: 0.509, randomArtifactMinor: 0.428, randomArtifactMajor: 0.12, randomArtifactRelic: 0.004, artifact: 0.232, pandoraBox: 0.11, prison: 0.115 },
 	other: { randomArtifactTreasure: 0.80, randomArtifactMinor: 2.357, randomArtifactMajor: 1.377, randomArtifactRelic: 0.045, artifact: 0.26, pandoraBox: 1.078, prison: 0.381 },
 };
-// the non-start classes against the mean of a typical mix (K's 180x180: 4 town, 6 standard, 3 high-loot, 3 low-loot zones), from CLASS_FILL's
+// the non-start classes against the mean of a typical mix (the player's 180x180: 4 town, 6 standard, 3 high-loot, 3 low-loot zones), from CLASS_FILL's
 // artifacts column (town 0.09, standard 0.16, high loot 0.60, low loot 0.07), times 0.77 after 10 seeds measured the other zones at 1.3x the table
 const STOCK_LOOT_CLASS = { town: 0.33, standard: 0.59, highLoot: 2.22, lowLoot: 0.26 };
-// of the prisons asked for in the other zones about 0.4 land (10 seeds of K's settings: 0.20 per 1,000 tiles against the table's 0.60; the put's
+// of the prisons asked for in the other zones about 0.4 land (10 seeds of the player's settings: 0.20 per 1,000 tiles against the table's 0.60; the put's
 // prison spacing and building gap refuse the rest in crowded zones), so they are asked at 3.2x (2.5x on 10 seeds still landed 0.72 of the pooled table); the start zones land on the table as asked
-// (a try budget of 120 for them hung put in the fill on seed 16 of K's settings; the default 32 is kept, the 2.5x ask is what lands them)
+// (a try budget of 120 for them hung put in the fill on seed 16 of the player's settings; the default 32 is kept, the 2.5x ask is what lands them)
 const STOCK_PRISON_LAND = 3.2;
 // under the stock guard rule every prison takes a guard or is taken back: 10 seeds landed other 0.297 and start 0.083 against the pooled 0.381
 // and 0.115, so the asks are raised 1.28x and 1.38x there (kguard7)
 // under the stock guard rule a dear pickup with no legal guard tile is taken back, so of those asked in the other zones only part lands
-// (10 seeds of K's settings, .tmp\m1023\kguard2: majors 0.934, relics 0.024, Pandora's boxes 0.726 per 1,000 tiles against the pooled
+// (10 seeds of the player's settings, .tmp\m1023\kguard2: majors 0.934, relics 0.024, Pandora's boxes 0.726 per 1,000 tiles against the pooled
 // 1.377, 0.034 and 1.078); they are asked at the measured ratio, as the prisons are (asked at 1.47, 1.4 and 1.48, kguard3 landed 1.219, 0.048
 // and 1.041: majors raised, relics lowered). Off with VMAPGEN_STOCK_GUARDS=0.
 // start zones: majors landed 0.132 against the pooled 0.177 over 20 seeds (kguard8, kguard8b); asked 1.3x they landed 0.232 (kguard9), so 1.15
@@ -698,7 +698,7 @@ const STOCK_FILL_FACTOR = {
 	other: { dwellings: 1.51, chests: 2.37, piles: 1.03, campfires: 1.36, creeps: 0.70 },
 };
 /**
- * Classic's loose loot halfway between the originals and VCMI's Nostalgia and Mini Nostalgia (S051; K S217: "Remember classic is both nostalgia AND those classic maps", S401: "Yes, use the middle of the lean"; the lead's word of
+ * Classic's loose loot halfway between the originals and VCMI's Nostalgia and Mini Nostalgia (S051; the player S217: "Remember classic is both nostalgia AND those classic maps", S401: "Yes, use the middle of the lean"; the lead's word of
  * December 24th, 2026). Read by loottable.js on the surface of 85 originals and 56 maps of VCMI's two templates, per 100 open tiles: resources 5.3 (ours had 7.7), chests 3.4 (6.1), scrolls 0.35 (0.83), campfires 0.31 (0.48),
  * minor artifacts 0.45 (0.25), majors 0.26 (0.15), relics 0.04 (0.00). The cheap kinds never go down alone: the third of the land farthest from the starts would then be worth less than the originals'. What the fill asks for
  * here is times the two tables above; the sliders multiply it as before.
@@ -1004,7 +1004,7 @@ for (const cls in CLASS_FILL) {
 	// counts; the cuts are the measured reciprocals.
 	CLASS_FILL[cls].artifacts *= 0.67;
 	CLASS_FILL[cls].creeps *= 0.84;
-	// 2026-09-24 audit pass, size-matched at the sizes K plays (surface per
+	// 2026-09-24 audit pass, size-matched at the sizes the player plays (surface per
 	// floor cell, 7 maps at 108x108 and 5 at 144x144, .tmp/opus/typerates.js):
 	// scrolls 1.35 / 1.50x corpus, campfires 1.43 / 1.78x, chests 1.32 /
 	// 1.22x, dwellings 1.46 / 1.59x, obelisks 1.29 / 1.30x, skill buildings
@@ -1214,10 +1214,10 @@ const APPROACH = 4;
  * A tile under a monolith's or a gate's picture (its passable V cells too), kept in a table of its own beside the `blocked` grid (a flag
  * bit in the grid read as "taken" to every pass that tests a tile for any flag, and gold mines went unguarded, bare areas grew): a player
  * sees no way in there
- * there, so entranceOpen does not count it (K, 2026-10-11, the two-way monolith over the gem pond). plan.js fillLevel sets it.
+ * there, so entranceOpen does not count it (the player, 2026-10-11, the two-way monolith over the gem pond). plan.js fillLevel sets it.
  */
 const SHADOWS = new WeakMap();
-// the fill's refusal and entranceOpen's read of the marks, on only with VMAPGEN_FILL_SHADOW=1: they cut K's 876637007 to 3 covered
+// the fill's refusal and entranceOpen's read of the marks, on only with VMAPGEN_FILL_SHADOW=1: they cut the player's 876637007 to 3 covered
 // objects (9 with clearEntranceShadow alone), but moved the fill so that a 108x108 two-player Coldshadow seed 3 crowded 5.1% of its
 // stacks within 2 tiles of another (approach-tiles.test.js, limit 5%; 4.x% before). Until that is worked out, clearEntranceShadow and
 // openShutEntries (plan.js) do the work.
@@ -1269,7 +1269,7 @@ function entrancesOf(blocked) {
  * beside the level 1 monolith at (2,1), the town's top row under both). VMAPGEN_FRONT_GUARD=0 off.
  */
 const FRONTS = new WeakMap();
-// The front rules (a town, gate or monolith keeps a straight way out, and the fill refuses what would take the last one) apply at every size (K: no clamps, every template at
+// The front rules (a town, gate or monolith keeps a straight way out, and the fill refuses what would take the last one) apply at every size (the player: no clamps, every template at
 // every size; the lead, 2026-11-04). They were for maps 72 wide or more from October 21st, when they moved what lay in a 36x36 start's ground; on 0.3.28 that cutoff no
 // longer buys fairness: Coldshadow's Fantasy 36x36 two levels two players, 42 seeds, start take with no fight under 0.8 of the other start's on 14 seeds with the rules off
 // and 15 with them on (MapGen Dev's take probe, test/start-take-even.test.js's measure); small-map start fairness is its own defect. VMAPGEN_FRONT_RULE_MIN sets a smallest
@@ -1311,6 +1311,8 @@ function ownFrontFree(tpl, x, y, l, W, H, blocked) {
 }
 /** A town, gate or monolith placed after protectFronts ran (by the fill itself) joins its level's list. */
 function addFront(blocked, l, W, H, type, tpl, x, y) {
+	// the two rows of three before a town's gate stay free of whatever the fill sets down after it (S953)
+	if (/^(town|randomTown)$/.test(type) && tpl) for (const [vx, vy] of visitableCells(tpl, x, y)) for (const b of [1, 2]) for (const a of [-1, 0, 1]) { const c = l * W * H + (vy + b) * W + vx + a; if (vx + a >= 0 && vy + b >= 0 && vx + a < W && vy + b < H && !(blocked[c] & OCCUPIED)) blocked[c] |= RESERVED; }
 	if (frontGuardOff(W, H) || !FRONT_KINDS.test(type) || !tpl || !tpl.mask) return;
 	const m = FRONTS.get(blocked), list = m && m.get(l);
 	if (!list) return;
@@ -1600,10 +1602,10 @@ function makeConnectivityGuard(blocked, l, W, H, tolerance = 2, preferred = -1) 
  * RESERVED stays off-limits to everything: a door cell behind a monster is
  * still a door that has to work before the monster is dead.
  */
-// K, 2026-10-08: "can you spot the outcasts and school of magic? both are placed improperly close to the top map edge ... We should not place at the
+// the player, 2026-10-08: "can you spot the outcasts and school of magic? both are placed improperly close to the top map edge ... We should not place at the
 // top grid row, anything taller than one tile, and anything taller than two grid tiles at the top two, and so on". An object is drawn up and to the
 // left of its anchor over its whole mask (the visible-only V cells too), so one that is visited (a building, a dwelling, a pickup, a monster) stands
-// where all of it is on the map: anchor row at least height - 1, anchor column at least width - 1 (the lead's extension to the left edge; K may veto
+// where all of it is on the map: anchor row at least height - 1, anchor column at least width - 1 (the lead's extension to the left edge; the player may veto
 // it). Plain scenery keeps the old test: the border's mountains and trees cross the edge on the engine's maps too. Every path through here.
 const EDGE_DIMS = new WeakMap();
 function edgeDims(tpl) {
@@ -1636,8 +1638,8 @@ function footprintFits(tpl, x, y, l, W, H, blocked, soft = false) {
 
 /**
  * No building drawn over another's body. The placers keep a template's 'V' cells (drawn, walkable) free for walking, so a building could stand
- * where its picture covers the body of one already placed, or with its body under the picture of one placed before: K's map seed 1479105351,
- * the Griffin Conservatory (94,103) 79 percent under the Alchemist's Lab (94,104) drawn after it (K, 2026-10-22: "still got buildings
+ * where its picture covers the body of one already placed, or with its body under the picture of one placed before: the player's map seed 1479105351,
+ * the Griffin Conservatory (94,103) 79 percent under the Alchemist's Lab (94,104) drawn after it (the player, 2026-10-22: "still got buildings
  * inappropriately stacked on one another", "aesthetically displeasing"). A building here: a template with a visiting cell that is not a stack's
  * or a pickup's (banks, mines, dwellings, towns, the visited sites). Judged by the pixels the game draws (pictures.js, first frame):
  * a placement is refused where a quarter or more of the opaque pixels on one building's own tiles (its blocking and visiting cells) would lie
@@ -1709,7 +1711,7 @@ const ART_OVERLAP_PX = 128;
 const isTownTpl = tpl => !!tpl && (tpl === OBJECT_TEMPLATES.randomTown || tpl.mask === require('./zoneTowns').TOWN_MASK);
 /**
  * Whether a stack or a building at (x, y) would have a quarter or more of its picture behind a town drawn after it, one standing further south. The rules above ask a building's body, and pickups against any art; a stack asked
- * nothing: on 73 towns of Classic 10 had a stack, a mine or a small building with a third or more of its picture behind the towers, VCMI's Nostalgia none on 280 (the review of castles, K, S748, 2026-12-24).
+ * nothing: on 73 towns of Classic 10 had a stack, a mine or a small building with a third or more of its picture behind the towers, VCMI's Nostalgia none on 280 (the review of castles, the player, S748, 2026-12-24).
  */
 function behindTown(tpl, x, y, l, W, H, blocked) {
 	const reg = ART_STACK.get(blocked);
@@ -1753,7 +1755,7 @@ function artStacks(tpl, x, y, l, W, H, blocked) {
 	if (!reg) return false;
 	const base = l * W * H;
 	const body = new Set((WHOLE_BODIES ? blockingCells : bodyCells)(tpl, x, y).map(([fx, fy]) => base + fy * W + fx));
-	// S608 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a stone tower against a wooden hill fort: "deserter tower too close to a hill fort near
+	// S608 (the player, 2026-11-28, his playtest map seed 149843160, with a picture of a stone tower against a wooden hill fort: "deserter tower too close to a hill fort near
 	// purple's start"): no building's body (its blocked and visited cells) stands beside another's, one tile of ground between them at least; the engine's maps have
 	// 2.4 such pairs in 100 buildings, ours 9.6 (Opus Map Vision, 20 maps of Coldshadow's Fantasy 216). Always on, no switch.
 	for (const c of body) {
@@ -1766,7 +1768,7 @@ function artStacks(tpl, x, y, l, W, H, blocked) {
 			if (there && there.some(e => e.body)) return true;
 		}
 	}
-	// and no building's picture drawn over another's (the lead's round 2, Opus Map Vision's read of this rule on K's seed: a hill fort's body 50-51,32 stood clear of the
+	// and no building's picture drawn over another's (the lead's round 2, Opus Map Vision's read of this rule on the player's seed: a hill fort's body 50-51,32 stood clear of the
 	// bank's body 51-52,30 and its picture still covered the bank's tile): a tile on which the new building and a placed one each have 128 opaque pixels (an eighth of
 	// a tile) or more is refused, whichever is drawn first
 	for (const [dx, dy, rows] of artPix(tpl)) {
@@ -1799,13 +1801,13 @@ function artStacks(tpl, x, y, l, W, H, blocked) {
 	}
 	if (ownBody && ownUnder >= ownBody / 4) return true;
 	for (const [id, n] of overOld) if (n >= (reg.bodyPx.get(id) || Infinity) / 4) return true;
-	// the whole picture: K's mod buildings (a warehouse, a war machine factory, a dwarven treasury) drawn half over each other while their
-	// small body tiles stayed clear (K, October 23rd)
+	// the whole picture: the player's mod buildings (a warehouse, a war machine factory, a dwarven treasury) drawn half over each other while their
+	// small body tiles stayed clear (the player, October 23rd)
 	if (whole > 0) {
 		if (ownAll && ownAllUnder >= ownAll * whole) return true;
 		for (const [id, n] of overOldAll) if (reg.allPx && n >= (reg.allPx.get(id) || Infinity) * whole) return true;
 	}
-	// S249 (K 2026-11-15: "warriors tomb overlayed on a dragon utopia"): the shares above let a big picture lose a large patch (a Dragon Utopia 1,446 px under a Parapet
+	// S249 (the player 2026-11-15: "warriors tomb overlayed on a dragon utopia"): the shares above let a big picture lose a large patch (a Dragon Utopia 1,446 px under a Parapet
 	// is under a seventh of its picture); half a tile of pixels (512, Opus Map Vision's building-overdrawn floor) is refused whatever the share. VMAPGEN_ART_ABS=0 off.
 	const absPx = process.env.VMAPGEN_ART_ABS === undefined ? 512 : Number(process.env.VMAPGEN_ART_ABS) || 0;
 	if (absPx > 0) {
@@ -1815,7 +1817,7 @@ function artStacks(tpl, x, y, l, W, H, blocked) {
 	return buildingOnLoot(tpl, x, y, l, W, H, reg) || (tallOn() && buildingOverLoot(tpl, x, y, l, W, H, blocked));
 }
 /**
- * S616 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine and piles of gold on its roof and against its ore cart: "a player is griping
+ * S616 (the player, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine and piles of gold on its roof and against its ore cart: "a player is griping
  * that some loot items are too close to other objects and thus are too difficult to see"). The placers kept a building's 'V' cells (drawn, walkable) free for walking,
  * so a pickup could stand where a building's picture is drawn: over its roof, against its cart. A pickup is refused on a tile where a building's picture has
  * LOOT_ART_PX (32) opaque pixels of its own picture lying on a building's picture, and a building where its picture would lie on that many of a placed pickup's (round 2,
@@ -1847,10 +1849,10 @@ function buildingOnLoot(tpl, x, y, l, W, H, reg) {
 	return false;
 }
 /**
- * Loot under a building's art, and a building over loot (hidden-by-R2b, spec scope N; the Opus Reviewer 2026-11-07, K item 39: "still have some incorrect layering of
+ * Loot under a building's art, and a building over loot (hidden-by-R2b, spec scope N; the Opus Reviewer 2026-11-07, the player item 39: "still have some incorrect layering of
  * creatures, buildings, and blocker decorations", and "The further down/toward the player's view, the higher the display priority"). The engine is to draw the object
  * anchored further south over the one anchored north of it (R2b, pictures.js drawnBeforeR2b), so a pickup or a stack on the drawn-but-walkable cells above a Dragon Utopia
- * or a Statue of the Goddess is half hidden under it: 37 of the 38 objects R2b newly hides on K's 48 maps, 4 of 4 on 30 fresh maps. A pickup or a stack (the art of a
+ * or a Statue of the Goddess is half hidden under it: 37 of the 38 objects R2b newly hides on the player's 48 maps, 4 of 4 on 30 fresh maps. A pickup or a stack (the art of a
  * pickup, a campfire, a treasure pile, the random-monster stand-in) is refused where the art of a building anchored south of it covers a quarter or more of its own
  * picture and the stock order shows it (under a tenth hidden: R2b must hide nothing stock showed); a building is refused where its art would cover a quarter or more of
  * a placed pickup's or stack's picture the same way. Judged by the pixels, as artStacks. Off with VMAPGEN_TALL_ART=0, and for a template whose settings say
@@ -2076,21 +2078,18 @@ function weldsMasses(cells, blocked, l, W, H, radius = 1, labels = null) {
 function blockedComponents(blocked, l, W, H) {
 	const base = l * W * H;
 	const label = new Int32Array(W * H).fill(-1);
-	const st = [];
-	let k = 0;
+	const st = new Int32Array(W * H);
+	let k = 0, top = 0;
 	for (let c0 = 0; c0 < W * H; c0++) {
 		if (label[c0] >= 0 || !(blocked[base + c0] & OCCUPIED)) continue;
-		label[c0] = k; st.push(c0);
-		while (st.length) {
-			const c = st.pop(), x = c % W, y = (c / W) | 0;
-			for (let dy = -1; dy <= 1; dy++)
-				for (let dx = -1; dx <= 1; dx++) {
-					if (!dx && !dy) continue;
-					const nx = x + dx, ny = y + dy;
-					if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-					const n = ny * W + nx;
+		label[c0] = k; st[top++] = c0;
+		while (top) {
+			const c = st[--top], x = c % W, y = (c / W) | 0;
+			const x0 = x ? x - 1 : 0, x1 = x < W - 1 ? x + 1 : x, y1 = y < H - 1 ? y + 1 : y;
+			for (let ny = y ? y - 1 : 0; ny <= y1; ny++)
+				for (let n = ny * W + x0, e = ny * W + x1; n <= e; n++) {
 					if (label[n] >= 0 || !(blocked[base + n] & OCCUPIED)) continue;
-					label[n] = k; st.push(n);
+					label[n] = k; st[top++] = n;
 				}
 		}
 		k++;
@@ -2243,8 +2242,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			fill.dwellings *= clamped;
 		}
 	}
-	// The open layout's classes at the stock comparison templates' density (K, 2026-10-31, M-35; roster\NOTE-loot-density-1031.md): factors on the
-	// class row from 10 seeds of K's settings on 0.3.20 against the mean of Nostalgia, Mini Nostalgia and the coded-name set, per zone kind. A
+	// The open layout's classes at the stock comparison templates' density (the player, 2026-10-31, M-35; roster\NOTE-loot-density-1031.md): factors on the
+	// class row from 10 seeds of the player's settings on 0.3.20 against the mean of Nostalgia, Mini Nostalgia and the coded-name set, per zone kind. A
 	// start zone (both parts of a split one) keeps stock's start profile: few dwellings and banks, twice the chests, fewer resource piles and
 	// roaming stacks; the other zones twice the dwellings and chests. Artifacts, Pandora's boxes and prisons are counted from the table below
 	// (STOCK_LOOT_DENSITY). VMAPGEN_STOCK_LOOT=0 is the earlier fill.
@@ -2285,7 +2284,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 
 	// A creature's map sprite is 64x64, bottom-right on its tile (tools/harness/creature_extents.js: 130 of 141 core creatures cover
 	// the tile to the left and the tile above, the rest one of them), so a monster hides what stands on those tiles and the tile
-	// diagonally up and left (K, 2026-10-04: "multi-grid creatures improperly placed clipping onto loot"; a fire horse over a chest).
+	// diagonally up and left (the player, 2026-10-04: "multi-grid creatures improperly placed clipping onto loot"; a fire horse over a chest).
 	// A monster is therefore never put where one of those tiles holds another object, and nothing else is put where an earlier
 	// monster's sprite reaches; a guard takes the side of its target that leaves the target clear. The last quarter of a placement's
 	// tries takes whatever fits, so counts do not fall. VMAPGEN_MONSTER_CLIP=0 turns it off.
@@ -2348,7 +2347,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		? (objectPools.__fillStat || (objectPools.__fillStat = {})) : null;
 	// onlyPick: draw from pickFrom alone, never from the rest of the zone (an
 	// object that belongs beside another or nowhere)
-	// K, 2026-09-30: "Lots of instances of prisons being placed directly in front of other adventure map
+	// the player, 2026-09-30: "Lots of instances of prisons being placed directly in front of other adventure map
 	// buildings". Real maps leave a prison within one tile of another building 6% of the time and within two
 	// 9% (tools/map_metrics.js); ours was 22% and 40%. So a prison keeps two tiles from every building placed
 	// before it on the level (and the buildings placed after keep their own approach clear as ever).
@@ -2360,7 +2359,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		for (const [a, b] of visitableCells(tpl, x, y)) bld.add(b * W + a);
 	};
 	for (const t of towns) if ((t.l || 0) === l) for (const [gx, gy] of t.gates || []) bld.add(gy * W + gx);
-	// K, 2026-09-30: "Lots of instances of prisons being placed directly in front of other adventure map buildings". A town registers
+	// the player, 2026-09-30: "Lots of instances of prisons being placed directly in front of other adventure map buildings". A town registers
 	// only its gate above, so a prison could stand against a town's walls: stock's 205 prisons on 7 Coldshadow maps have none within 2
 	// tiles of a town's picture (prison_near.js; the Reviewer's count with a 5x3 footprint agrees), e7627ac 4.6% and prisons early 6.7%.
 	// A prison keeps PRISON_TOWN_GAP tiles off every mask cell of a town on its level, the picture's top rows too. VMAPGEN_PRISON_TOWN_GAP=0 off.
@@ -2391,7 +2390,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		return false;
 	};
 	const PRISON_GAP = process.env.VMAPGEN_PRISON_GAP === '0' ? -1 : 2;
-	// K, 2026-10-04, on prisons side by side (108x108 one level: 13 prisons, 1.11 a 1000 tiles against the engine's 0.6 to
+	// the player, 2026-10-04, on prisons side by side (108x108 one level: 13 prisons, 1.11 a 1000 tiles against the engine's 0.6 to
 	// 0.77, two pairs side by side). A prison keeps PRISON_SPACING tiles from every other prison on its level, and a level holds at most
 	// PRISON_RATE of them to a 1000 tiles. VMAPGEN_PRISON_SPACING=0 and VMAPGEN_PRISON_RATE=0 are the old placement.
 	const PRISON_SPACING = process.env.VMAPGEN_PRISON_SPACING !== undefined ? Number(process.env.VMAPGEN_PRISON_SPACING) : 8;
@@ -2443,7 +2442,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		return false;
 	});
 	// the stock rule: one guard per pile. A pickup whose pile (pickups chained by touching tiles) already has a stack beside one of its items is
-	// guarded by it (two fill piles laid touching, each with its own guard 3 or 4 tiles off, were most of the piles with two stacks on K's settings)
+	// guarded by it (two fill piles laid touching, each with its own guard 3 or 4 tiles off, were most of the piles with two stacks on the player's settings)
 	const PILE_PICK = /^(resource|randomResource|treasureChest|campfire|randomArtifact\w*|artifact|spellScroll|pandoraBox|prison|seaChest|flotsam)$/;
 	const pileGuarded = (entry, l) => {
 		if (!STOCK_GUARDS || !PILE_PICK.test(entry.type)) return false;
@@ -2601,7 +2600,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			// A dwelling keeps its own art where real maps never stood it: the game's object table allows the creature
 			// generators on any land (OBJECTS.TXT rows 17.62-65, the neutral dragons' among them), and the corpus rule
 			// threw out every dragon dwelling of a one-level Coldshadow's Fantasy, whose dragon zones move from the
-			// underground to dirt (K, 2026-10-01: no dragons above ground). VMAPGEN_DWELL_ANY_GROUND=0 refuses as before.
+			// underground to dirt (the player, 2026-10-01: no dragons above ground). VMAPGEN_DWELL_ANY_GROUND=0 refuses as before.
 			if (art === null && /^creatureGenerator/.test(type) && process.env.VMAPGEN_DWELL_ANY_GROUND !== '0') art = tpl;
 			if (art === null) { if (fillStat) { const k = 'terrain|' + type; fillStat[k] = (fillStat[k] || 0) + 1; } return null; }
 			tpl = art;
@@ -2620,6 +2619,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			let i = lean ? lean(src) : undefined;
 			if (i === undefined) i = src[(rng() * src.length) | 0];
 			if (i === undefined) continue;
+			// a town set down without held ground: not where something stands on the two rows before its gate, while tries are left (S953)
+			if (/^(town|randomTown)$/.test(type) && !(usePick && onlyPick) && tries < tryBudget / 2 && visitableCells(tpl, i % W, (i / W) | 0).some(([vx, vy]) => [1, 2].some(b => [-1, 0, 1].some(a => vx + a < 0 || vx + a >= W || vy + b >= H || (blocked[l * W * H + (vy + b) * W + vx + a] & OCCUPIED))))) continue;
 			const rej = r => {
 				// A rejected candidate is dead forever - the blocked grid only
 				// grows - so keeping it in the candidate list wastes every
@@ -2672,7 +2673,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			// reads as shut or half hidden (MapGen Dev's approach-shadow on 71886b1: 0.35 objects a monolith or gate, the engine's 0.02).
 			// A guard keeps off too while it has other tries (three quarters of them): stacks standing in an entrance's picture crowded
 			// the entrance's own guard (approach-tiles.test.js, 108x108 seed 3: 22 of 421 stacks within 2 tiles of another)
-			// On with VMAPGEN_FILL_SHADOW=1 only: on by default it cleared K's 876637007 (objects under a picture 4 -> 0) but K's six cases
+			// On with VMAPGEN_FILL_SHADOW=1 only: on by default it cleared the player's 876637007 (objects under a picture 4 -> 0) but the player's six cases
 			// gained 4 FAIL lines (approach-open, flyer-open, free-standing; check79, 2026-10-14). Until that is worked out it stays opt-in.
 			const shadowRule = FILL_SHADOW && (!MONSTER_TYPE.test(type) || tries < tryBudget * 0.75);
 			if (shadowRule && pictureOnShadow(tpl, x, y, l, W, H, blocked)) { rej('shadow'); continue; }
@@ -2698,10 +2699,10 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			// The engine lays a guarded pile only where its walls close (TreasurePlacer); ours walls it after, and a wall a road,
 			// a door or another object needs stays open. In a template zone valuable loot takes a nook first (five or more of its
 			// eight neighbours already blocked, no road or door beside it), for the first three quarters of its tries, so its
-			// pocket has little left to wall (K, 2026-10-04: "loot out in the open without guards being appropriately backed by
+			// pocket has little left to wall (the player, 2026-10-04: "loot out in the open without guards being appropriately backed by
 			// blocker art").
 			if (zoneMeta && POCKET_LOOT.test(type) && tries < tryBudget * 0.75 && closable(x, y) < 0) { rej('nook'); if (process.env.VMAPGEN_NOOK_TRACE) { const k = 'L' + l + (openMask ? 'cave' : ''); NOOK_T[k] = (NOOK_T[k] || 0) + 1; } continue; }
-			// S432 audit (K via S433: "a player found 2 alchemist labs right next to each other"): two mines of one kind keep MINE_GAP tiles between their pictures for the first three quarters of the tries (stock:
+			// S432 audit (the player via S433: "a player found 2 alchemist labs right next to each other"): two mines of one kind keep MINE_GAP tiles between their pictures for the first three quarters of the tries (stock:
 			// 2 same-kind mine pairs within 3 tiles over 7 maps, none over 5 at 144; ours 0.9 a 72-wide map). VMAPGEN_MINE_GAP=0 off.
 			if (type === 'mine' && MINE_GAP > 0 && tries < tryBudget * 0.75 && mineNear(subtype || 'mine', tpl, x, y)) { rej('mineGap'); continue; }
 			// a template's start castles have no mine nearer than its original's (startRing.mines, S829), while a zone has other room
@@ -2711,7 +2712,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			if (/^(town|randomTown)$/.test(type) && townNearPrison(x, y)) { rej('townPrison'); continue; }
 			// stock lays a guarded pile at a distance from everything placed, so its guard has a tile by it that covers nothing else: a dear
 			// target keeps 3 tiles from buildings for the first half of its tries (laid beside a bank or a mine, 33 to 46% of them had no such
-			// guard tile and were taken back on seed 11 of K's settings); a prison keeps its own gap (PRISON_GAP), and more refusals lost it
+			// guard tile and were taken back on seed 11 of the player's settings); a prison keeps its own gap (PRISON_GAP), and more refusals lost it
 			if (STOCK_GUARDS && /^(randomArtifactRelic|randomArtifactMajor|artifact|pandoraBox)$/.test(type) && tries < tryBudget / 2 && nearBuilding(tpl, x, y, 3)) { rej('stockGap'); continue; }
 			if (type === 'prison' && prisonBlocked(x, y)) { rej('prisonSpacing'); continue; }
 			// Item 21: on a bound placement, a draw that would leave a one-cell
@@ -3302,7 +3303,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// full rate (plan.js p.mineRate), so the underground count is unchanged.
 		const caveMines = openMask ? 0.9 : 1;
 		const mineCount = params.planDeal ? params.planDeal.mines : Math.round(scale * (p.mineRate || 2.6) * mines.weight * p.mineDensity * caveMines);
-		// S433 (K via a fellow player: "found 2 alchemist labs right next to each other on this map as well"): a mine first looks for a spot with no
+		// S433 (the player via a fellow player: "found 2 alchemist labs right next to each other on this map as well"): a mine first looks for a spot with no
 		// mine of its kind within MINE_WISH tiles of its door (every mine of the level counts, the start's own too); where the zone has
 		// none, it is placed as before, so no mine is lost to it. The free layout only. VMAPGEN_MINE_WISH=0 off.
 		const MINE_WISH = process.env.VMAPGEN_MINE_WISH !== undefined ? Number(process.env.VMAPGEN_MINE_WISH) : 9;
@@ -3380,7 +3381,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// 108 and 144 and Headquarters 108 treasure zones, all rich: 21.1 to 23.8; Golems Aplenty 72's cheaper treasure zone 24.5; start zones, mostly
 		// cheap: 26.7 to 29.0; one level, engine maps against ours, MapGen Dev 2026-11-04). Each landed pile spends 1,000 / that many tiles of the zone.
 		// Ours landed a fixed share of what was asked, which never runs out: Jebus Cross's middle (densities 3 + 10 + 10) landed 49 per 1,000
-		// tiles, about 2.5 times the engine's loot (K, 2026-11-03: "the loot on this jebus cross medium with underground is insance"). Piles land
+		// tiles, about 2.5 times the engine's loot (the player, 2026-11-03: "the loot on this jebus cross medium with underground is insance"). Piles land
 		// richest band first, as the engine places them, until the zone's room is spent. VMAPGEN_TPL_ROOM=0 turns it off.
 		// start zones are left as they were: ours already land at or under the engine's there (Jebus Cross and Headquarters start zones 0.8 to 1.0 of
 		// its chests and resources), and Coldshadow's start-zone fit is Opus Map Vision's. VMAPGEN_TPL_ROOM=all spends room in start zones too.
@@ -3430,7 +3431,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 					const holdsDwelling = pile.objects.some(o => o.dw || /^creatureGenerator/.test(o.type || ''));
 					// a pile holding a dwelling keeps its band's share: the later-band cuts (TPL_PILE_LAND_AFTER_RICH and the cheap
 					// band's) model piles abandoned for room, and Coldshadow's junctions carry their neutral dragon dwellings in their
-					// last band: cut, the dragons came out 4-9 a map against the engine's 8-14 (K's mods, 2026-10-03).
+					// last band: cut, the dragons came out 4-9 a map against the engine's 8-14 (the player's mods, 2026-10-03).
 					// VMAPGEN_TPL_PILE_LAND_DWELLING=cut applies the cuts to them too.
 					// ...but uncut they overshot (Opus Map Vision, 2026-11-01): Coldshadow 0.3.21, 8 maps, junction zones 16.8 neutral dragon
 					// dwellings a map against the engine's 9.7 (treasure and start zones matched it: 7.9 and 7.9 against 8.0 and 8.0), and their
@@ -3452,7 +3453,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			}
 		}
 		if (tally) console.error(`[pilejson] ${JSON.stringify({ zone: zoneMeta.spec.id, cells: cells.length, tally })}`);
-		// A map far below its template's smallest size (K, 2026-10-08: "fewer guards and fewer piles is fine if absolutely necessary"): the template's
+		// A map far below its template's smallest size (the player, 2026-10-08: "fewer guards and fewer piles is fine if absolutely necessary"): the template's
 		// link and gate guards stay one per connection however small the map, and on a 36x36 Coldshadow's Fantasy a stack stood on every 13 walkable
 		// tiles (the engine's own 144x144, 32), so guards crowded whatever their placement (25% of stacks within 2 of another). Below SMALL_F of the
 		// template's tiles (a 36x36: 3% one level, 6% two) a zone keeps sqrt(f / 0.3) of its landed piles, half at least; on a 72x72 (13%) the cut
@@ -3503,10 +3504,10 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// the kept share falls on the piles of the rich bands (from TPL_RICH_MIN) and of any band placed after one in its zone
 		// (a treasure zone's cheap last band held 1.5x the engine's chests and random resources, 2026-10-03): the engine abandons the piles it
 		// cannot place, and those are the big ones in crowded rich zones. Applied to every pile it left the start zones with
-		// 0.4-0.7 of the engine's Pandora's boxes, scrolls and major artifacts (K's mods, 2026-10-03). VMAPGEN_PILE_KEPT=0
+		// 0.4-0.7 of the engine's Pandora's boxes, scrolls and major artifacts (the player's mods, 2026-10-03). VMAPGEN_PILE_KEPT=0
 		// keeps everything, =all applies it to every band as before.
 		// Off by default since 2026-10-03: the landing shares (TPL_PILE_LAND_*) now carry the engine's abandoned piles, and
-		// the kept shares on top counted them twice (10 seeds against the engine with K's mods: high loot 0.82-0.84 of the
+		// the kept shares on top counted them twice (10 seeds against the engine with the player's mods: high loot 0.82-0.84 of the
 		// engine's in every zone type with them, 0.87-1.08 without; classfit error 1.31 -> 1.10). =rich and =all bring them back.
 		const keptMode = process.env.VMAPGEN_PILE_KEPT || '0';
 		const list = (pileMan && pileMan.get(type)) || [];
@@ -3571,7 +3572,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				// a core kind with no art of ours: the game's own template for it (OBJECTS.TXT), the kind as drawn
 				const o = pileMan.get(type)[0];
 				let t = o.core && objectPools.h3Tpl ? objectPools.h3Tpl(o.classIndex, o.subIndex) : null;
-				// a mod's kind: its own template, one allowed on this zone's ground (K, 2026-10-02: "a lot of mod content is
+				// a mod's kind: its own template, one allowed on this zone's ground (the player, 2026-10-02: "a lot of mod content is
 				// missing"; every mod kind the piles drew was dropped here, the engine's maps with his mods hold 0.2-0.7 of
 				// each a 1000 tiles of start zone)
 				if (!t && !o.core && o.tpls && o.tpls.length) {
@@ -3668,7 +3669,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	landmark.sort((a, b) =>
 		blockingCells(b.tpl, 0, 0).length - blockingCells(a.tpl, 0, 0).length);
 	const owed = [];
-	// The same building twice in sight of itself (K, 2026-11-02, items 8 and 12: Redwood Observatories should stand about as far apart as
+	// The same building twice in sight of itself (the player, 2026-11-02, items 8 and 12: Redwood Observatories should stand about as far apart as
 	// they see; three Trees of Knowledge within a few tiles of a player's start). A building that shows tiles when visited keeps its own sight
 	// radius (the object data's revealTiles: the observatory's 20, a mod's own) from any other of its type on the level; every other
 	// landmark keeps SAME_TYPE_GAP. The engine's 98 maps: 0 of 875 observatory pairs and 0 of 20 Tree of Knowledge pairs within 5
@@ -3845,7 +3846,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	};
 	const [tierLo, tierHi] = TIER_BANDS[cls] || TIER_BANDS[BIOME_CLASS.STANDARD];
 
-	// K, 2026-09-30: "Creature generation structures should either: be located in a town biome, in which case
+	// the player, 2026-09-30: "Creature generation structures should either: be located in a town biome, in which case
 	// they should be a generation structure for the biome's town; be located in a regular open loot area, in
 	// which case they should be completely random; be located in a high loot open loot area in which case they
 	// should be higher tiers (say 5-7); be based on a map template specific parameter, in which case the
@@ -3853,7 +3854,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// level it has when it has none of the one asked); any other zone draws from every faction.
 	const zf = zoneFaction || (zoneMeta && zoneMeta.faction && zoneMeta.faction !== 'neutral' ? zoneMeta.faction : null);
 	const dwellingFaction = d => (objectPools.dwellingFactions && objectPools.dwellingFactions.get(`${d.type}|${d.subtype}`)) || null;
-	// K, 2026-10-08: "creature generation dwellings in town zones (and HARD AND FAST RULE FOR PLAYER START TOWNS) do not match the biome's town ...
+	// the player, 2026-10-08: "creature generation dwellings in town zones (and HARD AND FAST RULE FOR PLAYER START TOWNS) do not match the biome's town ...
 	// for neutral towns, probably 50%/50% related or 75%/25% related, favoring the biome town's own". A player start's zone takes its town's
 	// dwellings only; a neutral town's zone takes them three times in four and another town's faction the fourth (the lead's pick of 75/25).
 	// Zones without a town keep the faction they had. Always on.
@@ -3978,7 +3979,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		if (!objectPools.__sigCands) {
 			const maxV = (zoneMeta.spec.treasure || []).reduce((m, t) => Math.max(m, t.max || 0), 0);
 			const neutral = (objectPools.engineDwellings || []).filter(d => d.faction === 'neutral' && d.tpl && d.value <= maxV * 2);
-			// worth a quarter of the most valuable or more: K's mods give the four dragons 26433 to 78845 and the next 3072
+			// worth a quarter of the most valuable or more: the player's mods give the four dragons 26433 to 78845 and the next 3072
 			const best = neutral.reduce((m, d) => Math.max(m, d.value || 0), 0);
 			objectPools.__sigCands = neutral.filter(d => (d.value || 0) >= best / 4);
 			if (process.env.VMAPGEN_SIG_TRACE) console.error('[sig] neutral dwellings by value: ' + neutral.slice().sort((x, y) => y.value - x.value).slice(0, 14).map(d => `${d.subtype}=${d.value}`).join(' '));
@@ -4028,7 +4029,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		let spaced = spots.filter(c => { const g = how.get(c).g; return !guardCrowd(g % W, (g / W) | 0); });
 		let spaced3 = spaced.length ? spaced : spots.filter(c => { const g = how.get(c).g; return !guardTightAt(g % W, (g / W) | 0); });
 		// a site whose guard tile leaves the pile in sight first: the guard is drawn over its own tile, the one to its left, above and up and left
-		// (declip.js SHADOW), and a walled pile's guard has that one tile only (K, 2026-10-22: "Hellsteed standing on a tome of water").
+		// (declip.js SHADOW), and a walled pile's guard has that one tile only (the player, 2026-10-22: "Hellsteed standing on a tome of water").
 		// VMAPGEN_CLIP_FIRST=0 off.
 		if (process.env.VMAPGEN_CLIP_FIRST !== '0') {
 			const inSight = c => { const g = how.get(c).g, ddx = c % W - g % W, ddy = ((c / W) | 0) - ((g / W) | 0); return !(ddx >= -1 && ddx <= 0 && ddy >= -1 && ddy <= 0); };
@@ -4130,7 +4131,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 					caveRock[w] = 0;
 				}
 				let st = singleTemplate(terrain, rng);
-				// a mod terrain has no one-tile art (highlands, dunes, wasteland, sand: K's 252 had 33 of 54 dear piles open in a
+				// a mod terrain has no one-tile art (highlands, dunes, wasteland, sand: the player's 252 had 33 of 54 dear piles open in a
 				// highlands zone, 2026-10-05): on the surface a core one-tile piece stands in, and the scenery retile redraws it in
 				// the zone's own sets with the same blocked tile (retile.js keeps blocked cells identical)
 				if ((!st || !st.tpl.mask || st.tpl.mask.length !== 1 || st.tpl.mask[0].length !== 1) && !caveRock && process.env.VMAPGEN_RING_STANDIN !== '0') {
@@ -4430,7 +4431,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		const pick = pileMan ? band : pickBank(band);
 		if (!pick) continue;
 		const b = pick.b;
-		// a walled pocket with its guard's tile in the mouth first, as a dwelling's (K, 2026-10-08: stacks beside banks that close nothing; a walker
+		// a walled pocket with its guard's tile in the mouth first, as a dwelling's (the player, 2026-10-08: stacks beside banks that close nothing; a walker
 		// took 40% of the banks with a stack beside them, the engine's 2%); VMAPGEN_BANK_POCKET=0 skips it
 		const bankOpts = b.rewardable ? emptyRewardable() : undefined;
 		const e = (zoneMeta && process.env.VMAPGEN_BANK_POCKET !== '0' ? putLoot(b.type || 'creatureBank', pick.tpl.raw, bankOpts, b.subtype, fitAnchors(pick.tpl.raw).slice()) : null)
@@ -4484,18 +4485,18 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	if (fill.prisons || stockLoot || (pileMan && pileMan.has('prison'))) {
 		if (!objectPools.prisonHeroes)
 			objectPools.prisonHeroes = makePrisonHeroPool(players.length, rng, objectPools.pickedHeroes);
-		// Prisons by tier (K, 2026-10-07: "the highest-yielding prisons would be in high loot areas behind significant guards"; the
+		// Prisons by tier (the player, 2026-10-07: "the highest-yielding prisons would be in high loot areas behind significant guards"; the
 		// engine's rule, TreasurePlacer::addPrisons and HotA's template format: tier values 2500, 5000, 10000, 20000 and 30000 for 0, 5000,
 		// 15000, 90000 and 500000 experience, a tier only where the zone's treasure reaches its value). The piles draw them by that rule
 		// (piles.js addPrisons), so each prison takes the tier of the prison its pile drew, and the pile's guard (sized on the pile's
 		// value) stands at it below. Before this the tier was a corpus roll that ignored the zone: 500000-experience prisons in start
-		// zones 12 of 45, and their guards no stronger than a tier-0 prison's (2026-10-08 assessment). The count stays (K, 2026-10-04).
+		// zones 12 of 45, and their guards no stronger than a tier-0 prison's (2026-10-08 assessment). The count stays (the player, 2026-10-04).
 		const tiers = pileMan ? (pileMan.get('prison') || []).slice() : [];
 		for (let i = pileMan ? manCount('prison') : stockLoot ? stockRare(STOCK_LOOT_DENSITY[lootKind].prison * lootMul * (lootKind === 'other' ? STOCK_PRISON_LAND * (STOCK_GUARDS ? 1.28 : 1) : (STOCK_GUARDS ? 1.38 : 1))) : rare(fill.prisons * (uMul ? uMul.prison : 1)); i > 0; i--) {
 			const hero = objectPools.prisonHeroes.pop();
 			if (!hero) break;
 			const src = tiers.length ? tiers.splice((rng() * tiers.length) | 0, 1)[0] : null;
-			// a start zone's prison keeps to the low tiers (K, 2026-10-07: "starter biomes get lower tiered prisons, with higher tiered ones
+			// a start zone's prison keeps to the low tiers (the player, 2026-10-07: "starter biomes get lower tiered prisons, with higher tiered ones
 			// landing in high loot zones"): the engine's value rule let Coldshadow's rich start zones draw 90000 (MapGen Dev's check, 2026-10-09)
 			const startZone = cls === BIOME_CLASS.PLAYER || !!(zoneMeta && zoneMeta.spec && /^(playerStart|cpuStart)$/.test(zoneMeta.spec.type));
 			let exp = src ? PRISON_TIER_EXP[src.value] : undefined;
@@ -4600,7 +4601,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			const kind = String(o.key).slice(String(o.key).lastIndexOf('.') + 1);
 			// the engine's piles and its mines' extra resources are separate draws (MinePlacer, TreasurePlacer): no pile
 			// resource is taken back for one beside a mine (taken back, the map held 0.55 of the engine's loose resources with
-			// K's mods, 2026-10-03); the rate model below still counts them, as it was fitted with them in
+			// the player's mods, 2026-10-03); the rate model below still counts them, as it was fitted with them in
 			putCheap('resource', pileTemplate(kind), undefined, kind);
 		}
 		for (let n = manCount('randomResource', lever); n > 0; n--) putCheap('randomResource', pileTpl, undefined, 'randomResource');
@@ -4680,7 +4681,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// S253: each box holds what its pile entry is worth (economy.js pandoraOptions), the way the engine builds it; a lever that thins the count keeps the cheaper boxes
 	const pandoraDrawn = pileMan ? (pileMan.get('pandoraBox') || []).slice().sort((a, b) => a.value - b.value) : [];
 	let pandoraAt = 0;
-	// S432 (K 2026-11-21: "lot of high xp pandoras....we already solved so many of these issues in the other map templates...make sure they carry over"): the free layout has no pile list, so it
+	// S432 (the player 2026-11-21: "lot of high xp pandoras....we already solved so many of these issues in the other map templates...make sure they carry over"): the free layout has no pile list, so it
 	// drew the corpus count and the corpus contents. The count follows the originals (PANDORA_FREE_RATE) and a start zone's box is capped below 20,000 (PANDORA_START_CAP).
 	const pandoraFree = !p.zonePlan && process.env.VMAPGEN_PANDORA_PARITY !== '0' ? PANDORA_FREE_RATE : 1;
 	const pandoraCap = !pileMan && startHere && process.env.VMAPGEN_PANDORA_START_CAP !== '0' ? PANDORA_START_CAP : 0;
@@ -4725,7 +4726,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	// as in the engine.
 	const guardBudget = Math.max(0, Math.round(scale * fill.creeps * p.guardDensity
 		- (zoneMeta ? 0 : p.doorGuards || 0)));
-	// guardShare (default OBJECT_GUARD_SHARE, 0.75). K, 2026-10-18: "i think the default for random monsters out in the open should be 0":
+	// guardShare (default OBJECT_GUARD_SHARE, 0.75). the player, 2026-10-18: "i think the default for random monsters out in the open should be 0":
 	// at the default every monster of the budget guards something, as on a template, and below it the part that roams grows to all of it at 0
 	// (share / default guard). VMAPGEN_OPEN_ROAM=1: the share itself guards and the rest roams, as before
 	// The lever reads 0 to 1 with 1 (the default) every monster guarding and 0 every monster roaming; before 0.3.18 its default was 0.75, and
@@ -4766,7 +4767,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		if (seal && /^(creatureGenerator\w*|creatureBank|dragonUtopia|crypt|randomArtifactRelic|randomArtifactMajor|artifact|pandoraBox|prison)$/.test(entry.type)) requiredTargets.add(entry);
 		if (preset && !entry.__wantGuard) entry.__wantGuard = preset;
 		// a guard already stands beside its visiting tile (another pile's, a mine's): this one goes to the next object (a dwelling keeps its own: its
-		// approach is five tiles wide and one neighbour's ring left most of it open, 25 to 39% of dwellings on K's maps)
+		// approach is five tiles wide and one neighbour's ring left most of it open, 25 to 39% of dwellings on the player's maps)
 		// a free-layout box with a value takes its own fitted guard (preset above), never a neighbour's stack of any strength (the 0.29 of a 20,000 box beside an automaton)
 		if (!(preset && !zoneMeta && entry.type === 'pandoraBox') && entry.__stockGuard === undefined && !(entry.__guardAt && entry.__walled) && !/^creatureGenerator/.test(entry.type) && !(entry.type === 'prison' && entry.options && entry.options.experience >= 90000) && (guardBeside(tpl, entry.x, entry.y) || pileGuarded(entry, l))) { guardedTargets.add(entry); if (SEAL_TRACE) SEAL_TRACE['guard shared'] = (SEAL_TRACE['guard shared'] || 0) + 1; return false; }
 		// A guard watches the approach its target's visitableFrom permits.
@@ -4796,12 +4797,12 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// a spot clear of every other guard's 5x5 first (the register above)
 		// a dwelling's approach is up to five tiles wide: its guard takes the tile that covers most of it, keeping only the 3-tile floor
 		const wide = /^creatureGenerator/.test(entry.type);
-		// a prison of 90000 experience or more is never left without its guard for want of a spaced tile (K, 2026-10-07: "the highest-yielding
+		// a prison of 90000 experience or more is never left without its guard for want of a spaced tile (the player, 2026-10-07: "the highest-yielding
 		// prisons would be in high loot areas behind significant guards"; 19 to 27% of them stood unguarded when the spacing refused every tile)
 		const mustGuard = entry.type === 'prison' && entry.options && entry.options.experience >= 90000;
 		// one order for both rules: a tile within two of another stack last, then one whose picture hides something (the clip rule), then
 		// one inside another guard's 5x5. Sorted one after the other the spacing undid the clip rule: 49 of 88 dear pickups under a monster's
-		// picture on K's options seed 1 had a pile guard posted here on its hiding side (K, 2026-10-22: "Hellsteed standing on a tome of water").
+		// picture on the player's options seed 1 had a pile guard posted here on its hiding side (the player, 2026-10-22: "Hellsteed standing on a tome of water").
 		// VMAPGEN_CLIP_FIRST=0 sorts as before.
 		if (process.env.VMAPGEN_CLIP_FIRST !== '0') {
 			const key = new Map(spots.map(sp => [sp, (guardTightAt(sp[0], sp[1]) ? 4 : 0) + (CLIP_RULE && monsterClips(sp[0], sp[1]) ? 2 : 0) + (!wide && guardCrowd(sp[0], sp[1]) ? 1 : 0)]));
@@ -4826,7 +4827,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) pileAround.add(vy * W + vx);
 			}
 		}
-		// Stock's rule for a guard's tile (K, 2026-10-31 21:35: "WHY CAN'T WE MAKE THE GUARDS EXACTLY LIKE THEY ARE ON THE MAN-MADE OR VCMI MADE MAPS"):
+		// Stock's rule for a guard's tile (the player, 2026-10-31 21:35: "WHY CAN'T WE MAKE THE GUARDS EXACTLY LIKE THEY ARE ON THE MAN-MADE OR VCMI MADE MAPS"):
 		// the engine adds the guard to its object and places both together, every tile at a distance from everything already placed
 		// (ObjectManager placeAndConnectObject, TreasurePlacer minDistance), so a guard never stands within 2 of another stack and its ring never
 		// covers another object's way in (stock's 98 maps: 0 stacks touching, 0 piles with two stacks). No exception for dwellings or big prisons:
@@ -5423,7 +5424,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		// 1000 tiles, sweep 2026-10-04): below 1x each pile and mine guard stands with that chance; above 1x each posted guard brings a
 		// roaming monster with chance (slider - 1), so 2x doubles them. Plain behaviour; 1x is untouched.
 		const thin = () => userGuardDensity < 1 && rng() >= userGuardDensity;
-		// Guarding vs roaming on a template map (K, 2026-10-05: every lever acts on every template; it read the free layout only): the engine's
+		// Guarding vs roaming on a template map (the player, 2026-10-05: every lever acts on every template; it read the free layout only): the engine's
 		// monsters all guard, which is the lever's default 0.75. Below it each posted guard brings roaming monsters, on average 0.75 / share - 1 up to
 		// 2, so a share of 0.375 is half of the monsters roaming and 0.25 and below two roamers a guard. The guards stay, so no pile is left open.
 		const crowd = lvl => {
@@ -5573,7 +5574,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				}
 				if (o.type === 'prison') {
 					if (!objectPools.prisonHeroes) objectPools.prisonHeroes = makePrisonHeroPool(players.length, rng, objectPools.pickedHeroes);
-					// a start zone's prison keeps to the low tiers (K, 2026-10-07)
+					// a start zone's prison keeps to the low tiers (the player, 2026-10-07)
 					const exp = Math.min(PRISON_TIER_EXP[o.value] || 0, zoneStart ? 15000 : Infinity);
 					return objectPools.prisonHeroes.length ? { type: 'prison', subtype: 'prison', tpl: prisonTemplate(), opts: () => { const type = objectPools.prisonHeroes.pop(); return exp ? { gender: -1, type, experience: exp } : { gender: -1, type }; } } : null;
 				}
@@ -5625,13 +5626,13 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			const g = zoneGround(W, H, { zone: cells, possible, free: way, road, objects: stand.filter(o => !o.__beside).map(o => cellsAt(blockingCells(o.template, o.x, o.y))).filter(c => c.some(n => zoneCellSet.has(n))) });
 			for (const o of stand) for (const c of cellsAt(visitableCells(o.template, o.x, o.y))) g.used[c] = 1;
 			// the tiles on and round every building of the level: the engine measures a pile's distance from the objects of its own land and lays a cheap one right beside them (26 pairs on one Jebus Cross 108, rulecheck R124, 2026-12-27);
-			// Kaylan's rule is one free tile between any two (S608, S249)
+			// the player's rule is one free tile between any two (S608, S249)
 			const housed = new Uint8Array(N), house = (tpl, x, y) => { for (const [a, b] of [...blockingCells(tpl, x, y), ...visitableCells(tpl, x, y)]) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (a + i >= 0 && b + j >= 0 && a + i < W && b + j < H) housed[(b + j) * W + a + i] = 1; };
 			const clearOfHouses = (tpl, x, y) => ![...blockingCells(tpl, x, y), ...visitableCells(tpl, x, y)].some(([a, b]) => a >= 0 && b >= 0 && a < W && b < H && housed[b * W + a]);
 			for (const o of stand) if (!REMOVABLE_TYPES.has(o.type) && visitableCells(o.template, o.x, o.y).length) house(o.template, o.x, o.y);
 			// ---- drawn, leaned by the sliders, laid
 			const pool = makePilePool(), n0 = lootCells(cells.length, zoneMeta), rich = zoneMeta.richScale || 1, commonOf = type => pool.find(o => o.type === type);
-			// K, 2026-10-04, on prisons side by side: PRISON_RATE prisons to a 1000 tiles and PRISON_SPACING tiles between them hold here as in the fill above; without them a 108 Coldshadow
+			// the player, 2026-10-04, on prisons side by side: PRISON_RATE prisons to a 1000 tiles and PRISON_SPACING tiles between them hold here as in the fill above; without them a 108 Coldshadow
 			// surface had 12 to 23 where 10 may stand, up to six pairs too near (seeds 5 to 12, 2026-12-24). Each zone's share goes by the land filled so far, so the first zones do not take them all; a pile
 			// draws something else of the worth once the share is drawn, as the engine's own limits work (piles.js quota)
 			const land = objectPools.__prisonLand || (objectPools.__prisonLand = {}); land[l] = (land[l] || 0) + cells.length;
@@ -5640,7 +5641,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			const lean = Number.isFinite(p.artifactRichness) ? 2 ** ((p.artifactRichness - BIOME_DEFAULTS.artifactRichness) * 4) : 1;
 			WHOLE.leanTiers(rows, lean, commonOf);
 			let pileNo = objectPools.__pileNo || 0;
-			// the share of a treasure zone's rich piles that lands: K's of 2026-10-12, more on a dry surface than on a water map (TPL_PILE_LAND_RICH_TREASURE_SURFACE above); the ground alone took 5 to 6 in 10
+			// the share of a treasure zone's rich piles that lands: the player's of 2026-10-12, more on a dry surface than on a water map (TPL_PILE_LAND_RICH_TREASURE_SURFACE above); the ground alone took 5 to 6 in 10
 			// and of a start's and a treasure zone's piles under those bands, the share guarded piles had before they went down whole (TPL_PILE_LAND_GUARDED): on Coldshadow 72 the starts had a third less than in 0.3.38 on every map
 			const shareOf = b => {
 				const treasure = zoneMeta.spec.type === 'treasure';
@@ -5663,7 +5664,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 				noGuard: c => { const x = c % W, y = (c / W) | 0; return x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || GOLD.claimed(blocked, base + c)
 					// nor, on a template that says how near things come to a start castle (startRing, S829), before its gate: what is worth a guard lies farther out, as on the scenario
 					|| !!(p.mineClear && p.mineClear.gates.some(([gx, gy]) => Math.max(Math.abs(x - gx), Math.abs(y - gy)) < p.mineClear.least)); },
-				// what later passes would move or take away is not laid there: a picture over the top or left edge, a building within its gap of another of its kind (K, 2026-11-02; generate.js)
+				// what later passes would move or take away is not laid there: a picture over the top or left edge, a building within its gap of another of its kind (the player, 2026-11-02; generate.js)
 				partFits: (q, x, y) => !crossesEdge(q.tpl, x, y) && (q.pickup || clearOfHouses(q.tpl, x, y)) && (q.type !== 'prison' || !prisonBlocked(x, y)) && (!q.gap || !(kin.get(kinKey(q)) || []).some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < q.gap)),
 				// the ways past a guard are shut from now on, like the zone's line, and get their scenery with it (latescenery.js layScenery)
 				// (far ground too, which is only shut for the time being)
@@ -5713,8 +5714,8 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			}
 			// Every valuable pile the engine's pile count left unguarded gets its own guard and pocket, as the engine guards each
 			// pile worth more than minGuardedValue and lays it only where it closes (TreasurePlacer). Ours ran out of pile guards
-			// before the dear loot was all covered, and guardhigh.js then stood a guard beside the rest with no wall: on K's 252
-			// underground 199 high piles open beside a guard, the engine's maps 3 to 24 (K, 2026-10-04).
+			// before the dear loot was all covered, and guardhigh.js then stood a guard beside the rest with no wall: on the player's 252
+			// underground 199 high piles open beside a guard, the engine's maps 3 to 24 (the player, 2026-10-04).
 			// Guards on treasure Off: none of these either (MapGen Dev, k13: 5-12% of dear loot kept a guard with Off)
 			if (onOff(p.guardTreasure)) for (let j = 0; j < byPiles.length; j++) {
 				const g = byPiles[j];
@@ -5804,7 +5805,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 			for (const g of ranked) {
 				const share = HIGH_LOOT_GUARDED[g.entry.type];
 				if (!share || guardContextWeight(g.entry.type, p) <= 0) continue;
-				// S432 (K: "lot of high xp pandoras"; the lead: every 20,000-plus box has a guard worth its value): in the free layout a box worth 20,000 or more is always guarded, where the originals' share (0.58) left
+				// S432 (the player: "lot of high xp pandoras"; the lead: every 20,000-plus box has a guard worth its value): in the free layout a box worth 20,000 or more is always guarded, where the originals' share (0.58) left
 				// 42 percent of them bare; the guard is the lootGuard one above, an explicit count. VMAPGEN_PANDORA_ALWAYS=0 off.
 				const dear = g.entry.type === 'pandoraBox' && !zoneMeta && process.env.VMAPGEN_PANDORA_ALWAYS !== '0' && pandoraBoxValue(g.entry) >= 20000;
 				if ((dear || rng() < Math.min(1, share * guardContextWeight(g.entry.type, p))) && (requiredTargets.add(g.entry), postGuard(g))) { posted++; guardedHere.add(g); }
@@ -5823,7 +5824,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 		}
 		// the part of the budget that roams (none at the default share); a guard the pass could not place is left out, where it used to roam
 		// to keep the count on the budget (VMAPGEN_OPEN_ROAM=1)
-		// K, 2026-09-30: "high tier monsters standing by serving no purpose". A real map's monster of level 5 to 7
+		// the player, 2026-09-30: "high tier monsters standing by serving no purpose". A real map's monster of level 5 to 7
 		// stands on the approach to something 97% of the time; ours roamed at 82%. What roams is a low tier.
 		for (let i = oldRoam ? guardBudget - posted : guardBudget - wantGuards; i > 0; i--) {
 			const tier = process.env.VMAPGEN_ROAM_CAP === '0' ? creepTier(cls, rng, monsterShift) : Math.min(4, creepTier(cls, rng, monsterShift));
@@ -6272,7 +6273,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 	}
 
 	// Stock places an object only where its guard fits (the guard is part of it): a target that had to carry a guard and got none
-	// is taken back, its tiles freed (K, 2026-10-31 21:35, guards exactly as stock). Mines, towns and link ends are never taken back.
+	// is taken back, its tiles freed (the player, 2026-10-31 21:35, guards exactly as stock). Mines, towns and link ends are never taken back.
 	if (STOCK_GUARDS) {
 		// stock searches the zone for a spot where the object and its guard fit together (placeAndConnectObject over the zone's
 		// possible area): a one-tile target first tries the 150 most open free tiles of its zone with no object beside them, and posts its
@@ -6341,7 +6342,7 @@ function fillBiome(cls, cells, blocked, W, H, l, rng, params, towns = [], player
 }
 
 /**
- * The one-way exits of one level, placed when every zone is filled (S189; K 11-13: "the portals still lead way too close to each other/
+ * The one-way exits of one level, placed when every zone is filled (S189; the player 11-13: "the portals still lead way too close to each other/
  * generally don't have very good randomization in terms of distance between each pair still"). The two-way pairs' own far rule
  * (biomes.js portalShare, PORTAL_FAR: a quarter of the side or more), measured from every entrance of the exit's colour, since the engine
  * sends a hero from an entrance to any exit of its colour; the distance is drawn between that and the farthest place, so pairs vary. The

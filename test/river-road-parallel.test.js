@@ -1,5 +1,5 @@
 /**
- * river-road-parallel.test.js - S449 (K 2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"; S345 on 11-19). rivernet.js routeRivers: a river crosses a road one tile
+ * river-road-parallel.test.js - S449 (2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"; S345 on 11-19). rivernet.js routeRivers: a river crosses a road one tile
  * at a time and never runs parallel with it. The river tiles on or within one tile of a road form groups of at most two tiles, or at most four round a crossing that holds one road tile.
  */
 'use strict';
@@ -35,7 +35,7 @@ test('no river runs parallel with a road: groups of road-near river tiles stay a
 	}
 });
 
-test('where the only open ground is a strip along the road, no river is laid (the earlier routing ran one down it, the 30 tiles of K\'s map)', () => {
+test('where the only open ground is a strip along the road, no river is laid (the earlier routing ran one down it, the 30 tiles of the player\'s map)', () => {
 	const road = new Uint8Array(W * H), open = new Uint8Array(W * H);
 	for (let y = 0; y < H; y++) for (let x = 34; x <= 38; x++) open[y * W + x] = 1;
 	for (let y = 6; y < H - 6; y++) road[y * W + 36] = 1;
@@ -48,7 +48,7 @@ test('where the only open ground is a strip along the road, no river is laid (th
 	assert.ok(earlier > 0, 'the strip case is one the earlier routing broke (the test can see the fault)');
 });
 
-test('a river neither begins nor ends beside a road, though a mountain or a lake stands there (S780, Kaylan, 2026-12-26: "one that terminates on the road dead-end style")', () => {
+test('a river neither begins nor ends beside a road, though a mountain or a lake stands there (S780: "one that terminates on the road dead-end style")', () => {
 	const road = new Uint8Array(W * H), mountain = new Uint8Array(W * H), lake = new Uint8Array(W * H), forbid = new Uint8Array(W * H), put = (m, x, y) => { for (const c of [y * W + x, y * W + x + 1]) m[c] = forbid[c] = 1; };
 	for (let x = 4; x < W - 4; x++) road[36 * W + x] = 1;
 	// two rows of each: two tiles from the road, so that the tile between lies beside it, and far from it

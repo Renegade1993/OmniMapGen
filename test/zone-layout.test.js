@@ -143,7 +143,7 @@ test('border wobble bends at the zones\' own scale: nothing changes up to 108x10
 });
 
 test('free layout starts share half the land, each within a fifth of the others', () => {
-	// K, 2026-09-27: one start's biome was "about 3 times bigger than the
+	// the player, 2026-09-27: one start's biome was "about 3 times bigger than the
 	// castle"; the smallest start ran a twelfth of the largest on bad seeds
 	const { partitionBiomes, BIOME_DEFAULTS, MAX_START_SHARE } = require('../src/biome/biomes');
 	const { xorshift } = require('../src/wfc/solver');

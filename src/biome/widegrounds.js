@@ -1,7 +1,7 @@
 'use strict';
 /**
  * widegrounds.js - the grounds of a planned map as wide lands (S779, the lead 2026-12-27: "The original is three or four wide lands that reach from edge to edge with one idea; ours are seven round snow blots and sand rings floating in lava.
- * At a glance nobody takes them for the same kind of map."; Kaylan, S484: "the middle biomes always being tiny, and for that to be always where the towns are", S746: "a couple castles in microbiomes").
+ * At a glance nobody takes them for the same kind of map."; the player, S484: "the middle biomes always being tiny, and for that to be always where the towns are", S746: "a couple castles in microbiomes").
  *
  * Until then every land of the plan had one ground, so the grounds showed the plan's countries as islands. Now they are the pieces of the ONE original the map follows (characters.json wide: ground, percent of the land, percent of the map's edge,
  * every piece of 40 tiles and more): as many, as large and as much at the edge. The land is cut into chunks of about 36 tiles, those round a player's castle are one, and the pieces trade chunks at their borders, each staying whole, until shares and
@@ -11,10 +11,11 @@
  *
  * wideGrounds({ W, H, zone, lands: [land number of each player's country], starts: [[x, y]], pieces: [[ground, land, edge]], border: tiles of border between two grounds to 100 of land, rng }) -> { at: Uint8Array(tile -> piece), grounds: [ground of each piece], have: [[ground, land, edge]] reached }
  */
-const LIGHT = new Set(['grass', 'dirt', 'lava']), SPACE = 6, CORE = 8;
+const LIGHT = new Set(['grass', 'dirt', 'lava']), CORE = 8;
 
 function wideGrounds({ W, H, zone, lands, starts, pieces, rng, border: calm = 6, steps = 26000, like = null }) {
-	const N = W * H, K = pieces.length, edgeAll = 2 * (W + H) - 4, sum = pieces.reduce((a, p) => a + p[1], 0) || 1, sumE = pieces.reduce((a, p) => a + p[2], 0) || 1, want = pieces.map(p => p[1] / sum), rim = pieces.map(p => p[2] / sumE), grounds = pieces.map(p => p[0]), at = new Uint8Array(N); if (K < 2) return { at, grounds, have: pieces.map(p => [p[0], 100, 100]) };
+	// a chunk is six tiles wide, on a map above 144 as much wider as the map is, so that there are never more of them to trade (S951: 1,764 chunks on 252x252 took a minute)
+	const SPACE = Math.max(6, Math.round(6 * Math.min(W, H) / 144)), N = W * H, K = pieces.length, edgeAll = 2 * (W + H) - 4, sum = pieces.reduce((a, p) => a + p[1], 0) || 1, sumE = pieces.reduce((a, p) => a + p[2], 0) || 1, want = pieces.map(p => p[1] / sum), rim = pieces.map(p => p[2] / sumE), grounds = pieces.map(p => p[0]), at = new Uint8Array(N); if (K < 2) return { at, grounds, have: pieces.map(p => [p[0], 100, 100]) };
 	// the chunks: what lies nearest to the points of a shaken grid, a little askew so that no border is straight; round every castle one chunk
 	const nx = Math.ceil(W / SPACE), ny = Math.ceil(H / SPACE), px = [], py = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { px.push((i + 0.15 + 0.7 * rng()) * SPACE); py.push((j + 0.15 + 0.7 * rng()) * SPACE); }
 	const f = [0, 1, 2, 3].map(() => rng() * 6.283), chunk = new Int32Array(N), core = px.map((_, k) => starts.findIndex(([x, y]) => Math.hypot(px[k] - x + 2, py[k] - y) <= CORE)), name = px.map((_, k) => k), first = new Map(); core.forEach((s, k) => { if (s < 0) return; if (!first.has(s)) first.set(s, k); name[k] = first.get(s); });

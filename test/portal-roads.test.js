@@ -1,5 +1,5 @@
 /**
- * portal-roads.test.js - roads at portals follow the originals (S477). K, S046: "its not necessary to put a road to every portal, but every portal to a road
+ * portal-roads.test.js - roads at portals follow the originals (S477). the player, S046: "its not necessary to put a road to every portal, but every portal to a road
  * should go to a portal with a road"; S053: "the road connects to the monolith's front by running underneath it"; 2026-11-22: "incorrect portal road approaches
  * and endings still". The originals' door has a road on about one portal in ten (the Checker's table of 1,116 portal objects: two-way monoliths 9.8 percent,
  * gates 9.3, one-way 3.4); a pair carries a road on both doors or neither; the road reaches the door from outside the picture and no road lies on the

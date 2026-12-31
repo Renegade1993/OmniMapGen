@@ -33,26 +33,26 @@ const ROOT = path.join(__dirname, '..');
 const { PAGES, KNOBS } = require(path.join(ROOT, 'src/biome/knobs'));
 const { PHASES } = require(path.join(ROOT, 'src/main/phases'));
 const PRESETS = require(path.join(ROOT, 'src/biome/presets.json'));
-// --pager: the layout for DMB's "pages" widget (K, 2026-09-26: arrows either
+// --pager: the layout for DMB's "pages" widget (the player, 2026-09-26: arrows either
 // side of the title page through the screens, as stock H3's Random Map Setup
 // does, in place of the page button grid). The widget is DMB's addon API level
 // 2 (docs/modders/DMB_UI_Modding.md), which no DMB release carries yet, so
 // this writes to --out (default .tmp/pager) and never over the released
 // layout; make_mod.js --pager packages it.
-// --classic: the same pages in stock Heroes III's Random Map Setup look (K,
+// --classic: the same pages in stock Heroes III's Random Map Setup look (the player,
 // 2026-09-26), on its own background with DMB's blank stock buttons; implies
 // --pager, and writes to --out (default .tmp/classic).
 // --atbegin: the map is made when the game begins, as stock's random map is
 // (DMB's addon API level 3: mapGenerator "atBegin"): the host presses Begin,
 // every player's town reaches the generator, and the finished map goes to
-// every player (K, 2026-09-27: "set the map settings, set your town, begin
+// every player (the player, 2026-09-27: "set the map settings, set your town, begin
 // game, generate the map"). So the tab has no Generate button, and the mode
-// is "Omni Map Gen", K's name for it. Implies --pager; with --classic too,
+// is "Omni Map Gen", the player's name for it. Implies --pager; with --classic too,
 // Defaults takes the whole gold bar.
 const CLASSIC = process.argv.includes('--classic');
 const AT_BEGIN = process.argv.includes('--atbegin');
 const PAGER = CLASSIC || AT_BEGIN || process.argv.includes('--pager');
-// K (2026-09-27), on the Begin build: "I didn't authorize the paging of all
+// the player (2026-09-27), on the Begin build: "I didn't authorize the paging of all
 // the omnimapgen pages to be done with the main map controls window...that was
 // supposed to be to toggle back and forth between omni map gen and vcmi map
 // gen, with the old button layout for each of omni map gens many pages". The
@@ -62,17 +62,17 @@ const PAGER = CLASSIC || AT_BEGIN || process.argv.includes('--pager');
 // pages widget.
 const PAGE_WIDGET = PAGER && !CLASSIC && !AT_BEGIN;
 // --api4 (DMB's addon API level 4): the gold bar's words carved into the gold
-// as the game carves its own ("style": "engraved"; K: "we missed the mark on
+// as the game carves its own ("style": "engraved"; the player: "we missed the mark on
 // the black on gold font"), and Water layout as a chooser, a list to pick from
-// (K's C10: "a category, like size and template")
+// (the player's C10: "a category, like size and template")
 // --api6 (DMB's addon API level 6, DMB Dev, October 23rd): the background is DMB's DmbMapGenBk, VCMI Extras'
 // RanMapBk_new with each box's bottom edge 4 rows lower, and every band's control row sits 3 rows under its
-// divider, so a row of 32-high buttons has 2 clear rows above and below (K, October 22nd: the size and player
+// divider, so a row of 32-high buttons has 2 clear rows above and below (the player, October 22nd: the size and player
 // buttons "ride too low on their bounding ui boxes and should be given a tad more breathing room...all the
 // buttons should have a unified margin with their containing bounding box"). Implies --api4.
 const API6 = process.argv.includes('--api6');
 const API4 = API6 || process.argv.includes('--api4');
-const CHOOSERS = new Set(API4 ? ['waterShape', 'undergroundStarts', 'guardPortals', 'specialMode'] : []);
+const CHOOSERS = new Set(API4 ? ['waterShape', 'undergroundStarts', 'guardPortals', 'specialMode', 'scenario'] : []);
 const GOLD_WORD = API4 ? { style: 'engraved' } : { color: [0, 0, 0, 255] };
 const outArg = process.argv.indexOf('--out');
 const STAGE = PAGER ? path.resolve(outArg > 0 ? process.argv[outArg + 1]
@@ -87,7 +87,7 @@ const STAGE = PAGER ? path.resolve(outArg > 0 ? process.argv[outArg + 1]
 // Everything sits inside the frame that background bakes in (ADVOPTBK,
 // measured on the art, 2026-09-26): a title box whose bottom border is at y
 // 83-84 on screen, and below it a box whose top line is at y 89-90, with
-// light frame lines at x 53 and 389; its interior is x 55-388, y 91-572. K
+// light frame lines at x 53 and 389; its interior is x 55-388, y 91-572. The player
 // saw the page buttons out of line with it: they began at x 28, across the
 // left frame line, their first row lay across the title box's border, the
 // separator lines ran from x 14 through the frame, and a strip of another
@@ -133,13 +133,13 @@ const BAND_CTRL = API6 ? [154, 220, 286, 353, 420, 486] : [153, 219, 285, 351, 4
 const classicRowTop = i => (i % 2 ? BAND_CTRL[i >> 1] + 5 : BAND_HEAD[i >> 1] - 5);
 // levers stock's own choices replace in the classic tab (its three road
 // toggles, on the Borders page, pave as Road type did)
-// Monster strength left the Map page for the Monsters page (K, 2026-09-27: "the
+// Monster strength left the Map page for the Monsters page (the player, 2026-09-27: "the
 // first monster settings are superseded by the other monster tab....we should
 // put it all on one page"), so no setting is in two places.
 const CLASSIC_ON_MAP = new Set(['roadType']);
 // VCMI Extras' art for the classic Map page (its extended lobby's background,
 // template box and field, size and two-level icons, Setup button and blue
-// checkbox): the look K plays with. DMB is asked (2026-09-27) to supply these
+// checkbox): the look the player plays with. DMB is asked (2026-09-27) to supply these
 // or say how a layout names them when that mod is off; they change here only.
 const EXTRAS_ART = {
 	background: API6 ? 'DmbMapGenBk' : 'RanMapBk_new', templateBox: 'RmgTTBk', templateField: 'DrDoCoBk',
@@ -151,17 +151,17 @@ const EXTRAS_ART = {
 const TITLE_Y = CLASSIC ? 32 : 36;
 
 // the map settings the tab owns, and where they start
-// the template starts as Coldshadow's Fantasy, the one approved (K, 2026-10-03: "omni map gen should only have coldshadows"); the stored value is only the first run's, so a client that reads an empty one as none keeps the free layout
+// the template starts as Coldshadow's Fantasy, the one approved (the player, 2026-10-03: "omni map gen should only have coldshadows"); the stored value is only the first run's, so a client that reads an empty one as none keeps the free layout
 const MAP_DEFAULTS = { size: 108, underground: 0, players: 4, humans: 1, template: "Coldshadow's Fantasy", declareMods: 0 };
 const SIZE_STOPS = [[36, 'S'], [72, 'M'], [108, 'L'], [144, 'XL'], [180, 'H'], [216, 'XH'], [252, 'G']];
-// Each size's tooltip gives a scale a player can feel (K, 2026-09-27): a new
+// Each size's tooltip gives a scale a player can feel (the player, 2026-09-27): a new
 // hero's days to cross the map corner to corner over open grass with nothing
 // in the way. A diagonal step there costs 141 (CPathfinder.cpp: the step's 100
 // times the square root of 2), and a hero whose slowest creature has speed 4
 // moves 1560 a day (config/gameConfig.json, movementPointsLand).
 const SIZE_NAMES = { S: 'Small', M: 'Medium', L: 'Large', XL: 'Extra large', H: 'Huge', XH: 'Extra huge', G: 'Giant' };
 const crossingDays = v => Math.round(141 * (v - 1) / 1560);
-// S385 (K: "Put it back to Template, so the lean works again (each slider gets a Template notch)"): a slider's first notch is Template, one step below its range, and
+// S385 (the player: "Put it back to Template, so the lean works again (each slider gets a Template notch)"): a slider's first notch is Template, one step below its range, and
 // is what the page starts on and Reset returns to. The lobby stores templateValue(k); the generator reads any value below a lever's range as Template (src/main/leverStates.js):
 // Classic's lean draws the lever, a named template keeps its own. No notch on an on/off toggle (no state between On and Off), on a chooser that has its own Template stop
 // (Guards at portals, Starting levels, Water layout), on the game's own Random Map Setup choices (stock) or on a flag of the generator's own (cli).
@@ -172,7 +172,7 @@ const inertId = (key, kind) => `vcmi.mapGen.${key}.inert.${inertSlug(kind)}`;
 function inertBlock() {
 	const out = {};
 	for (const [key, kinds] of Object.entries(INERT)) {
-		if (key.startsWith('_') || !KNOBS.some(k => k.key === key)) continue;
+		if (key.startsWith('_') || !KNOBS.some(k => k.key === key) || (key === 'scenario' && !require('../src/rmg/classicTypes').scenariosListed())) continue;   // no row, no lines for it
 		out[key] = Object.fromEntries(Object.keys(kinds).map(kind => [kind, inertId(key, kind)]));
 	}
 	return out;
@@ -197,7 +197,7 @@ function display(k) {
 // The base game has no visible help icon anywhere in this tab's real
 // counterpart (client/lobby/RandomMapTab.cpp): hovering a setting shows its
 // hint on the status bar, right (or left) click shows the popup, nothing is
-// drawn. K's live test flagged our "?" square as one more plain rectangle
+// drawn. the player's live test flagged our "?" square as one more plain rectangle
 // that doesn't integrate; matching vanilla exactly means dropping the icon
 // and covering the label instead with the same invisible hoverable rect the
 // engine already has for this (LRClickableAreaWText).
@@ -280,7 +280,7 @@ function pageJson(page) {
 	const lead = band && band.first ? 2 : 0;
 	// In the classic bands a row is either in the header strip (a slim line) or in the control strip (32 high, where stock's buttons
 	// stand). A dropdown button is a control-strip piece: drawn in a header strip it spills into the row below and over the label
-	// (K, 2026-10-03, the underground starts: "this spawn control button is wayy too big"). So a chooser takes a control-strip slot
+	// (the player, 2026-10-03, the underground starts: "this spawn control button is wayy too big"). So a chooser takes a control-strip slot
 	// (odd row), swapping places with a neighbouring slider.
 	if (CLASSIC)
 		knobs.forEach((k, i) => {
@@ -326,7 +326,7 @@ const clGroup = (name, pos, setting, values, def, imageOf, xs, words, font, help
 	}),
 });
 
-// K (2026-09-27, via the lead): "are all dungeon options in the dungeon tab?
+// the player (2026-09-27, via the lead): "are all dungeon options in the dungeon tab?
 // etc.? all options per theme should be together." The stock screen's choices
 // that belong to a lever page's theme are on that page, a band each: the
 // two-level toggle heads Underground, water content heads Water, and the three
@@ -341,11 +341,11 @@ const STOCK_BANDS = {
 			...(API4 ? { image: 'RANUNDR' } : { image: EXTRAS_ART.twoLevels, imageOrder: [0, 1, 1, 3] }),
 			position: { x: 67, y: BAND_CTRL[n] }, setting: 'persistent:mapGen/map/underground',
 			selected: !!MAP_DEFAULTS.underground, help: clHelp('map.underground') },
-		// "On" or "Off" right of the button, following its state (K, 2026-10-04: put On and Off text to the right of it)
+		// "On" or "Off" right of the button, following its state (the player, 2026-10-04: put On and Off text to the right of it)
 		{ name: 'value_map.underground', type: 'label', font: 'small', alignment: 'left', color: 'yellow',
 			setting: 'persistent:mapGen/map/underground', valueTexts: { 0: 'vcmi.mapGen.map.underground.off', 1: 'vcmi.mapGen.map.underground.on' },
 			emptyText: 'vcmi.mapGen.map.underground.off', position: { x: 67 + 46, y: BAND_CTRL[n] + 9 } }] },
-	// Template first, the state it rests in (K, S385, S387: every setting has a "template" state), then the game's own four in their order. Five do not fit
+	// Template first, the state it rests in (the player, S385, S387: every setting has a "template" state), then the game's own four in their order. Five do not fit
 	// the band in the game's own art (85 px each), so all five are DMB's blank button (RanButton62, the same art without its word) with their words on it
 	water: { first: true, items: n => [...clHead(n, 'waterContent'),
 		clGroup('group_waterContent', { x: 67, y: BAND_CTRL[n] }, 'persistent:mapGen/params/waterContent', WATER_ROW,
@@ -362,13 +362,13 @@ const STOCK_BANDS = {
 
 /**
  * The classic Map page, laid out as the game's Random Map Setup looks with
- * the VCMI Extras mod's extended lobby (the screen K plays with, 2026-09-27),
+ * the VCMI Extras mod's extended lobby (the screen the player plays with, 2026-09-27),
  * with the choices stock offers there that are the map's own: the template;
  * the seven map sizes; human or computer players and computer only players,
  * each with Random; team alignments. Mod content, which stock has no screen
  * for, shares the team band. Stock's other choices are on the page of their
  * theme (STOCK_BANDS): the two-level toggle on Underground, water content on
- * Water, the three road types on Borders, monster strength on Monsters. K's
+ * Water, the three road types on Borders, monster strength on Monsters. the player's
  * rules: the tab may do more than stock, never less; all options per theme
  * together.
  *
@@ -401,14 +401,14 @@ function classicMapPageJson() {
 	const sizeArt = API4 ? ['DmbSizeS', 'DmbSizeM', 'DmbSizeL', 'DmbSizeXL', 'DmbSizeH', 'DmbSizeXH', 'DmbSizeG'] : EXTRAS_ART.sizes;
 	const sizeX = API4 ? 69 : 67, sizeStep = API4 ? 44 : 35;
 	items.push(...head(0, 'map.size'),
-		// Random (-1, K 2026-10-04: "we need a random map size button"): the game's own Random art, in the custom-size band's free
+		// Random (-1, the player 2026-10-04: "we need a random map size button"): the game's own Random art, in the custom-size band's free
 		// right-hand end with API 4 (the seven sizes fill their band), after C in the Extras row without it. The generator takes
 		// --w random (or -1) and picks a size from the row (stockChoices.randomSize)
 		group('group_map.size', { x: sizeX, y: BAND_CTRL[0] }, 'persistent:mapGen/map/size', [...SIZE_STOPS.map(([v]) => v), -1],
 			MAP_DEFAULTS.size, (v, i) => (v < 0 ? 'RANRAND' : sizeArt[i]),
 			[...SIZE_STOPS.map((_, i) => i * sizeStep), API4 ? { x: 190, y: BAND_CTRL[1] - BAND_CTRL[0] } : 8 * sizeStep],
 			undefined, undefined, i => (i < SIZE_STOPS.length ? `map.size.s${i}` : 'map.size.random')));
-	// Custom size: any width and height typed directly, no popup (K, September
+	// Custom size: any width and height typed directly, no popup (September
 	// 27th/28th: "custom size should just be a type entry box"). With API 4,
 	// two textInput fields bound straight to persistent:mapGen/map/width and
 	// .../height (DMB Dev, September 28th): typed digits write live, clamped
@@ -462,6 +462,17 @@ function classicMapPageJson() {
 			setting: 'persistent:mapGen/map/declareMods', selected: !!MAP_DEFAULTS.declareMods, help: help('map.declareMods') },
 		{ name: 'label_map.declareMods.use', type: 'label', font: 'small', alignment: 'left', color: 'white',
 			text: 'vcmi.mapGen.map.declareMods.use', position: { x: 263, y: BAND_CTRL[band] + 9 } });
+	// the scenario of Classic Scenarios (S926), the sixth band: a list to pick from; grayed on the other templates (inert.json). While Classic Scenarios is not in the template list the row
+	// is not built at all: every template showed a grayed "Subtemplate" button that told the player to pick a template that is not there
+	if (API4 && require('../src/rmg/classicTypes').scenariosListed()) {
+		band++;
+		const stops = knob('scenario').stops, setting = 'persistent:mapGen/params/scenario';
+		items.push(...head(band, 'scenario'),
+			{ name: 'choose_scenario', type: 'button', image: 'RanButton150', position: { x: 73, y: BAND_CTRL[band] + 2 }, setting, callback: 'chooseMapGenOption',
+				options: stops.map(([v], i) => [v, `vcmi.mapGen.scenario.stop${i}`]), title: 'vcmi.mapGen.scenario.hover', help: help('scenario'),
+				items: [{ name: 'value_scenario', type: 'label', font: 'small', alignment: 'center', color: 'yellow', setting,
+					valueTexts: Object.fromEntries(stops.map(([v], i) => [String(v), `vcmi.mapGen.scenario.stop${i}`])), emptyText: 'vcmi.mapGen.scenario.stop0' }] });
+	}
 	// the road types went to the Borders page, water content to the Water page
 	// and the two-level toggle to the Underground page (STOCK_BANDS)
 	return { library: ['config/widgets/commonPrimitives.json'], items };
@@ -471,7 +482,7 @@ function classicMapPageJson() {
 function mapPageJson() {
 	const items = [];
 	let y = ROW0;
-	// the template first, where stock's Random Map Setup has it (K, 2026-09-27)
+	// the template first, where stock's Random Map Setup has it (the player, 2026-09-27)
 	items.push(helpButton('map.template', y), rowLabel('map.template', y),
 		{ name: 'buttonChooseTemplate', type: 'button', image: 'MapGenButton80',
 			position: { x: X_CTRL, y: y - 4 }, callback: 'chooseMapGenTemplate',
@@ -530,6 +541,15 @@ function mapPageJson() {
 	return { library: ['config/widgets/commonPrimitives.json'], items };
 }
 
+/**
+ * The settings a picked subtemplate takes out of the player's hands, so that it stays what its name says (S931). Golems Aplenty: everybody starts above
+ * ground, as in the original (Starting levels, stop 0). Keyed by the scenario's value, so nothing is locked on Random (0) or on Open Country.
+ */
+function scenarioLocks() {
+	const golems = require('../src/rmg/classicTypes').SCENARIOS.find(s => s.template === 'Golems Aplenty');
+	return golems ? { scenario: { [golems.value]: { 'params/undergroundStarts': { value: 0, text: 'vcmi.mapGen.scenario.lock.golemsStarts' } } } } : {};
+}
+
 function tabJson() {
 	const buttons = ALL_PAGES.map((p, i) => ({
 		index: i, type: 'toggleButton', image: 'MapGenButton80',
@@ -547,9 +567,9 @@ function tabJson() {
 	const resetParams = { ...params };
 	for (const k of KNOBS) {
 		if (!(k.key in resetParams)) continue;
-		// S385 (K: "Put it back to Template, so the lean works again"): a slider with a Template notch resets to it, Random stops included (they reset to Random before)
+		// S385 (the player: "Put it back to Template, so the lean works again"): a slider with a Template notch resets to it, Random stops included (they reset to Random before)
 		if (templateNotch(k)) { resetParams[k.key] = templateValue(k); continue; }
-		// the starting levels reset to Template preference (K, 2026-10-05: "default player spawns to template with a settings reset")
+		// the starting levels reset to Template preference (the player, 2026-10-05: "default player spawns to template with a settings reset")
 		const rnd = ['undergroundStarts', 'waterShape', 'waterContent', 'specialMode'].includes(k.key) ? null : (k.stops || []).find(([, label]) => /random/i.test(label));
 		if (rnd) resetParams[k.key] = rnd[0];
 		else if (k.key === 'compOnly') resetParams[k.key] = -1;
@@ -560,18 +580,23 @@ function tabJson() {
 		...(PAGE_WIDGET ? {} : { pages: ALL_PAGES.map(p => `config/widgets/mapGen/page_${p.id}.json`) }),
 		// the preset Defaults returns to, which the client no longer assumes
 		defaults: { params, map: MAP_DEFAULTS, preset: 'nostalgia' },
-		// the controls the generator does not act on yet, per layout (S414, K: "instead of having sliders that don't do anything, we should grey out the ones that don't do anything yet"):
+		// the controls the generator does not act on yet, per layout (S414, the player: "instead of having sliders that don't do anything, we should grey out the ones that don't do anything yet"):
 		// { lever: { "<template name>" | "*named" | "*classic" | "*random": "<text id>" } }, DMB's lobby greys the control and shows the sentence in its right-click text
 		inert: inertBlock(),
-		// what the Reset button returns to (K, 2026-10-04: "reset should default all settings to the open template, with the most widest
+		// the layouts a chooser is shown for, keys as in inert (DMB's later lobby hides it elsewhere; the public one grays it by inert)
+		shownFor: { scenario: ['Classic Scenarios'] },
+		// what a picked subtemplate locks (S931): { lever: { "<value>": { "params/<lever>": { value, text } } } }. DMB's lobby greys the
+		// control, shows the value and the sentence, and sends the value; the player's own setting stays stored. An older lobby ignores this.
+		locks: scenarioLocks(),
+		// what the Reset button returns to (the player, 2026-10-04: "reset should default all settings to the open template, with the most widest
 		// and varying settings we offer"): no template (the open layout), a random size, and every setting that has a Random choice on
 		// Random; settings with no Random keep their default. `defaults` stays what a first run starts from. A client that does not know
 		// `reset` keeps using `defaults`.
 		reset: { params: resetParams, map: { ...MAP_DEFAULTS, template: '', size: -1, humans: -1 }, preset: 'nostalgia' },
 		items: [
 			// No texture strip over it: VCMI's own tabs draw DIBOXBCK at x 391-473,
-			// which covered the info card's text (K, 2026-09-25); narrowed to
-			// 378-388 it only drew a seam down the frame's interior (K,
+			// which covered the info card's text (the player, 2026-09-25); narrowed to
+			// 378-388 it only drew a seam down the frame's interior (the player,
 			// 2026-09-26). The frame's own art is what should show there.
 			{ name: 'background', type: 'picture', image: CLASSIC ? EXTRAS_ART.background : 'AdventureOptionsBackgroundClear', position: { x: 0, y: 6 } },
 			// the pager: each screen's name between the stock arrows, which step
@@ -612,7 +637,7 @@ function tabJson() {
 					items: [{ type: 'label', font: 'big', alignment: 'center', ...GOLD_WORD,
 						text: API4 ? 'vcmi.mapGen.defaults.word' : 'vcmi.mapGen.defaults.hover' }] },
 				// at Begin the game makes the map, so no Generate: the player's own
-				// presets take its half of the gold bar (DMB API 3, K's "save and load
+				// presets take its half of the gold bar (DMB API 3, the player's "save and load
 				// presets"), two of the stock word buttons side by side
 				...(AT_BEGIN ? ['save', 'load'].map((k, i) => ({
 					name: `${k}PresetButton`, type: 'button', image: 'RanButton83', position: { x: 224 + i * 83, y: 539 },
@@ -677,6 +702,7 @@ function stringsJson() {
 		'vcmi.mapGen.generate.hover': 'Generate map',
 		'vcmi.mapGen.generate.help': '{Generate map}\n\nMakes a map from these settings and selects it in the scenario list. Settings are saved as you change them.',
 		'vcmi.mapGen.generate.running': 'Generating a map...',
+		'vcmi.mapGen.scenario.lock.golemsStarts': 'Golems Aplenty starts every player above ground, as the original scenario does.',
 		// DMB rc.2: in a network lobby with more players than the tab's Human
 		// players, the framework gives each lobby player a human seat and shows
 		// this instead of generate.running (one %d, the number of human seats)
@@ -684,12 +710,12 @@ function stringsJson() {
 		'vcmi.mapGen.generate.failed': 'The map generator failed. See extmapgen_log.txt in the VCMI logs folder.',
 		'vcmi.mapGen.template.hover': 'Template',
 		// the chooser's description line, empty: every template runs at any size,
-		// level count and player count now (the generator accommodates them, K,
+		// level count and player count now (the generator accommodates them, the player,
 		// 2026-09-27), so the old "templates that take this map size" line was
 		// no longer true, and it overflowed the dialog. MapGenTab shows ours
 		// whenever the key exists, even empty.
 		'vcmi.mapGen.template.choose': '',
-		// K's live test (2026-09-25): with no template chosen, this line read
+		// the player's live test (2026-09-25): with no template chosen, this line read
 		// like the map itself would come out Nostalgia-shaped. It does not;
 		// free layout draws its own random zone graph, and only its loot,
 		// guard and mine rates are tuned against Nostalgia's numbers. "No
@@ -770,11 +796,18 @@ function build() {
 	fs.mkdirSync(dir, { recursive: true });
 	for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));   // no stale pages
 	const write = (rel, obj) => fs.writeFileSync(path.join(STAGE, rel), JSON.stringify(obj, null, '\t') + '\n');
-	write('config/widgets/mapGen/mapGenTab.json', tabJson());
+	// while the list of scenarios is not offered, the packed mod says no word of it (the lead, S952)
+	const tab = tabJson(), texts = stringsJson();
+	if (!require('../src/rmg/classicTypes').scenariosListed()) {
+		delete tab.shownFor.scenario;
+		delete tab.locks;
+		for (const k of Object.keys(texts)) if (k.startsWith('vcmi.mapGen.scenario.')) delete texts[k];
+	}
+	write('config/widgets/mapGen/mapGenTab.json', tab);
 	write('config/widgets/mapGen/page_map.json', CLASSIC ? classicMapPageJson() : mapPageJson());
 	for (const p of PAGES) write(`config/widgets/mapGen/page_${p.id}.json`, pageJson(p));
 	fs.mkdirSync(path.join(STAGE, 'config/omnimapgen'), { recursive: true });
-	write('config/omnimapgen/english.json', stringsJson());
+	write('config/omnimapgen/english.json', texts);
 	console.log(`built ${ALL_PAGES.length} pages, ${KNOBS.length} levers into ${STAGE}`);
 }
 

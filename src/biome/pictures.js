@@ -131,7 +131,7 @@ function spriteOf(animation, roots) {
 	let buf = null;
 	// A sprite is the file the game's file system gives the path: the active mods in load order (a mod's Content/Sprites/<path>.def, or the same path in its content.zip; the later mod
 	// wins, in one mod the loose file over its zip), then the base game's archives. A path ('deathvalley/map/Flayer') names one file; the bare file name 'Flayer.def' also names the
-	// battle def (450x400) in another folder of the same mod, which the search by bare name found first: 463 of the 4,961 sprite paths of K's mods answered with another file's picture
+	// battle def (450x400) in another folder of the same mod, which the search by bare name found first: 463 of the 4,961 sprite paths of the player's mods answered with another file's picture
 	// (the Flayer and Bone Hook 'seven tiles off' of the guard figure census, the cathedral map creatures, the Death Valley towns, scenery of the plateau, terrace and highland sets), and
 	// a bare name read the original archive's picture where a mod overrides it (HotA's patch of AVMcrsn0, the crystal cavern). What no mod and no archive holds still falls through to the
 	// old search by bare name. VMAPGEN_SPRITE_EXACT=0 keeps the old order only; VMAPGEN_SPRITE_ZIPS=0 reads loose files only.
@@ -150,7 +150,7 @@ function spriteOf(animation, roots) {
 	}
 	// an animation named by a path ('hota/dungeon/adventureMap/creatures/AvWMino') is a mod's file: the game never reads it from the original
 	// archives, which contain a different picture under the same bare name (the H3 minotaur, drawn a tile right of the HotA one). A user folder
-	// with the game's Data gave the archive's picture first (K's own folder; the kenv copy has no Data). Mods first for a path.
+	// with the game's Data gave the archive's picture first (the player's own folder; the kenv copy has no Data). Mods first for a path.
 	const modFirst = hasFolder;
 	const fromMods = () => { for (const r of roots.filter(Boolean)) { const f = modIndex(r).get(base + '.def'); if (f) return fs.readFileSync(f); } return null; };
 	if (modFirst) buf = fromMods();
@@ -244,7 +244,7 @@ function spriteOfInZip(animation, roots, exactOnly = false) {
 }
 
 /**
- * The tile a creature's figure stands on when its sprite is anchored at (ax, ay): the tile under the middle of the last opaque row, the way the client draws it (K item 25,
+ * The tile a creature's figure stands on when its sprite is anchored at (ax, ay): the tile under the middle of the last opaque row, the way the client draws it (the player item 25,
  * "The guard standing in the water"). [x, y], or null when the sprite has no opaque pixel. One formula for the guard figure test (guardCreatures.js) and the late pile placer
  * (plan.js displacePickups).
  */
@@ -318,8 +318,8 @@ function drawnBefore(a, b) {
 }
 
 /**
- * R2b, the draw order the engine is to ship (the Opus Reviewer, 2026-11-07, from K's words "The further down/toward the player's view, the higher the display priority" and
- * "buildings overriding decorations" on a tie; measured on K's 48 maps, the 98 engine maps and 159 converted originals): a draw priority first as stock, then the lower anchor
+ * R2b, the draw order the engine is to ship (the Opus Reviewer, 2026-11-07, from the player's words "The further down/toward the player's view, the higher the display priority" and
+ * "buildings overriding decorations" on a tie; measured on the player's 48 maps, the 98 engine maps and 159 converted originals): a draw priority first as stock, then the lower anchor
  * row first (further south later), then on the same row a decoration (cls 0) before everything else (cls 1, a stack included) and a hero (cls 3) last, then file order. The
  * blocked-tile rule of the stock comparator is dropped. a, b: { x, y, z, k, cls } as drawnBefore, with cls 0 decoration, 1 object or stack, 3 hero.
  */

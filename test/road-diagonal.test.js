@@ -1,5 +1,5 @@
 /**
- * road-diagonal.test.js - two road tiles that touch only at a corner are drawn by the game as two dead ends, a gap in the road (K, 2026-10-10,
+ * road-diagonal.test.js - two road tiles that touch only at a corner are drawn by the game as two dead ends, a gap in the road (the player, 2026-10-10,
  * 108x108 four players seed 2090106454: "roads are a mess"; 638 such steps on 72 grid maps). The last road pass gives each step a tile beside it.
  */
 'use strict';

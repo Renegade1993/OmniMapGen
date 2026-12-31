@@ -200,10 +200,10 @@ function render(file, out, args) {
 	fs.unlinkSync(dump);
 }
 
-/** Before a picture: the map rules the map breaks (src/rulecheck, S781). A picture with a broken rule is one to find the fault by, never one to show Kaylan. */
+/** Before a picture: the map rules the map breaks (src/rulecheck, S781). A picture with a broken rule is one to find the fault by, never one to show the player. */
 function askRules(args) {
 	const f = args.find(a => /\.vmap$/i.test(a) && fs.existsSync(a)); if (!f) return; const { checkMap, linesOf } = require('../../src/rulecheck'), L = linesOf(checkMap(f), 3).filter(l => /^(BROKEN|NOT JUDGED)/.test(l));
-	if (L.length) console.error(`NOT FOR KAYLAN'S EYES: ${path.basename(f)} breaks a map rule, or one could not be judged\n  ${L.join('\n  ')}`);
+	if (L.length) console.error(`NOT FOR SHOWING:${path.basename(f)} breaks a map rule, or one could not be judged\n  ${L.join('\n  ')}`);
 	return L;
 }
 /** ...and the picture itself says so: a red frame and the rules' names (S781: a break shows as red). */

@@ -1,5 +1,5 @@
 /**
- * middle.js - the area in the middle of a free-layout map (S484; K, 2026-11-22: "the middle biomes always being tiny, and for that to be always where the towns
+ * middle.js - the area in the middle of a free-layout map (S484; the player, 2026-11-22: "the middle biomes always being tiny, and for that to be always where the towns
  * are, its just not at all capturing the random nature of what i want classic to be about").
  *
  * The neutral areas start from random points kept clear of the towns. On a crowded map those points land in the middle and one of two or three areas takes it (the
@@ -7,7 +7,7 @@
  * with four). On the original scenarios the area at the centre is the largest on 24 of 53 maps at 72x72 and on 32 of the 68 at the other sizes.
  *
  * So the map draws once whether its middle area is the largest, or LOW to HIGH of the largest, and a layout that does not fit is drawn again. The areas' number,
- * size setting, start zones and town room are the layout's own on every try. LOW is above the least of the originals (0.03) on purpose: a tiny middle is what K
+ * size setting, start zones and town room are the layout's own on every try. LOW is above the least of the originals (0.03) on purpose: a tiny middle is what the player
  * complained about.
  */
 'use strict';

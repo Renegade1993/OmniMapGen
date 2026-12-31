@@ -1,5 +1,5 @@
 /**
- * river-mountain-lake.test.js - a river runs from a mountain to a lake (S679; K, 2026-10-12: "strange creek beginning and ends", 2026-10-07: "instances of these creeks running
+ * river-mountain-lake.test.js - a river runs from a mountain to a lake (S679; the player, 2026-10-12: "strange creek beginning and ends", 2026-10-07: "instances of these creeks running
  * through objects and dead-ending out in the open"). Router level: 40 random grids of mountains, lakes, trees and buildings; every river end lies beside a mountain or a lake, at
  * the sea, or on the map's edge, no river tile lies on a mountain, a lake or a building, and at most a quarter of the ends are on the edge.
  */

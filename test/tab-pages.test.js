@@ -50,9 +50,9 @@ test('--classic: the stock background, the rows inside its bands, every text the
 	execFileSync(process.execPath, [TOOL, 'build', '--classic', '--out', stage], { windowsHide: true });
 	const tab = JSON.parse(fs.readFileSync(path.join(stage, 'config', 'widgets', 'mapGen', 'mapGenTab.json'), 'utf8'));
 	const texts = JSON.parse(fs.readFileSync(path.join(stage, 'config', 'omnimapgen', 'english.json'), 'utf8'));
-	// the extended lobby's background, as the Random Map Setup K plays with has it
+	// the extended lobby's background, as the Random Map Setup the player plays with has it
 	assert.strictEqual(tab.items.find(w => w.name === 'background').image, 'RanMapBk_new');
-	// K (2026-09-27): the page buttons at the top, as the released tab has them;
+	// the player (2026-09-27): the page buttons at the top, as the released tab has them;
 	// the arrows there are DMB's, switching modes, so y 0-50 stays clear
 	assert.ok(!tab.items.some(i => i.type === 'pages'), 'no pages widget');
 	assert.strictEqual(tab.pages.length, 8);
@@ -86,12 +86,12 @@ test('--classic: the stock background, the rows inside its bands, every text the
 		}
 	}
 	for (const k of keys) assert.ok(texts[k], `${k} has a text`);
-	// K: "the first monster settings are superseded by the other monster tab" -
+	// the player: "the first monster settings are superseded by the other monster tab" -
 	// one place for them, the Monsters page
 	assert.ok(settings.get('persistent:mapGen/params/monsterStrength').endsWith('page_monsters.json'), 'monster strength on the Monsters page');
 	assert.ok(!settings.has('persistent:mapGen/params/roadType'), 'the three road toggles replace Road type');
 
-	// K's no-regression rule, against the stock screen: every choice it offers is
+	// the player's no-regression rule, against the stock screen: every choice it offers is
 	// here, drawn as stock draws it; and his other (2026-09-27): "all options per
 	// theme should be together", so the Map page keeps the map's own and each of
 	// the rest is on its theme's page
@@ -148,7 +148,7 @@ test('--atbegin: the game makes the map at Begin, so no Generate button, and the
 			assert.strictEqual(texts['vcmi.mapGen.template.noneShort'], JSON.parse(fs.readFileSync(path.join(ROOT, 'mod', 'open-template-name.json'), 'utf8')).name, 'the empty template value is the open layout, named in mod/open-template-name.json');
 		}
 	}
-	// the manifest a build carries: level 3, atBegin, K's name; the pages build level 2, the released one untouched
+	// the manifest a build carries: level 3, atBegin, the player's name; the pages build level 2, the released one untouched
 	const { buildModJson } = require('../tools/make_mod');
 	const text = fs.readFileSync(path.join(ROOT, 'mod', 'mod.json'), 'utf8');
 	const atBegin = JSON.parse(buildModJson(text, { pager: true, atBegin: true }));
@@ -180,20 +180,20 @@ test('--api4: the gold bar\'s words carved, Water layout a chooser, and the mani
 	execFileSync(process.execPath, [TOOL, 'build', '--classic', '--atbegin', '--api4', '--out', stage], { windowsHide: true });
 	const tab = JSON.parse(fs.readFileSync(path.join(stage, 'config', 'widgets', 'mapGen', 'mapGenTab.json'), 'utf8'));
 	const texts = JSON.parse(fs.readFileSync(path.join(stage, 'config', 'omnimapgen', 'english.json'), 'utf8'));
-	assert.strictEqual(tab.items.find(w => w.name === 'defaultsButton').items[0].style, 'engraved', 'K: black on gold, carved');
+	assert.strictEqual(tab.items.find(w => w.name === 'defaultsButton').items[0].style, 'engraved', 'The player: black on gold, carved');
 	// the game's own size buttons (DMB's DmbSize, 44 by 33): the seven fill the
 	// band, C takes the next one, and the two-level button is the game's own too
 	const page = id => JSON.parse(fs.readFileSync(path.join(stage, 'config', 'widgets', 'mapGen', `page_${id}.json`), 'utf8')).items;
 	const size = page('map').find(w => w.setting === 'persistent:mapGen/map/size');
 	assert.deepStrictEqual(size.items.map(b => b.image), ['DmbSizeS', 'DmbSizeM', 'DmbSizeL', 'DmbSizeXL', 'DmbSizeH', 'DmbSizeXH', 'DmbSizeG', 'RANRAND']);
 	assert.ok(size.position.x >= 67 && size.position.x + size.items[6].position.x + 44 <= 67 + 312, 'the seven inside the band');
-	// Random size (K, 2026-10-04): the game's Random art in the custom-size band, clear of its two fields, inside the band
+	// Random size (the player, 2026-10-04): the game's Random art in the custom-size band, clear of its two fields, inside the band
 	const rnd = size.items[7], band2 = page('map').find(w => w.name === 'input_map.height');
 	assert.strictEqual(size.values[7], -1);
 	assert.ok(rnd.position.y > size.items[6].position.y, 'Random is in the band below the sizes');
 	assert.ok(size.position.x + rnd.position.x >= band2.rect.x + band2.rect.w, 'Random is clear of the height field');
 	assert.ok(size.position.x + rnd.position.x + 32 <= 67 + 312, 'Random is inside the band');
-	// custom size: a type entry box, not the old popup (K, September 27th/28th)
+	// custom size: a type entry box, not the old popup (the player, September 27th/28th)
 	assert.ok(!page('map').some(w => w.callback === 'chooseMapGenCustomSize'), 'the old popup is gone with API 4');
 	const widthIn = page('map').find(w => w.setting === 'persistent:mapGen/map/width');
 	const heightIn = page('map').find(w => w.setting === 'persistent:mapGen/map/height');
@@ -228,10 +228,10 @@ test('the layout carries a reset block: open layout, random size, Random on ever
 	assert.strictEqual(tab.reset.map.template, '', 'no template: the open layout');
 	assert.strictEqual(tab.reset.map.size, -1, 'a random size');
 	assert.strictEqual(tab.reset.map.humans, -1);
-	assert.strictEqual(tab.reset.params.waterContent, 3, 'Template, as a fresh settings file (K, S387; 2026-10-06: Reset equals a fresh start)');
+	assert.strictEqual(tab.reset.params.waterContent, 3, 'Template, as a fresh settings file (S387; 2026-10-06: Reset equals a fresh start)');
 	assert.strictEqual(tab.defaults.params.waterContent, 3, 'the word DMB looks for: the lobby stores and sends Template at rest');
 	assert.strictEqual(tab.reset.params.compOnly, -1);
-	assert.strictEqual(tab.reset.params.undergroundStarts, 4, 'Template preference (K, 2026-10-05: default player spawns to template, Reset too)');
+	assert.strictEqual(tab.reset.params.undergroundStarts, 4, 'Template preference (2026-10-05: default player spawns to template, Reset too)');
 	assert.strictEqual(tab.defaults.params.undergroundStarts, 4);
 	assert.strictEqual(tab.reset.params.guardPortals, 2, 'Template');
 	assert.strictEqual(tab.reset.params.waterShape, 8, 'Template, as a fresh settings file');

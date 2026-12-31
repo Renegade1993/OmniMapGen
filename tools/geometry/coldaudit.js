@@ -1,4 +1,4 @@
-// tools/geometry/coldaudit.js MAP...: what K checks on a Coldshadow map. Neutral dragon dwellings by type and level, towns per start
+// tools/geometry/coldaudit.js MAP...: what the player checks on a Coldshadow map. Neutral dragon dwellings by type and level, towns per start
 // zone (the template gives each start zone its player town and one more), which starts are underground.
 const sight = require('../mapsight/lib/sight');
 for (const f of process.argv.slice(2)) {

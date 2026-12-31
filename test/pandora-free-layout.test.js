@@ -1,5 +1,5 @@
 /**
- * pandora-free-layout.test.js - S432 (K 2026-11-21: "lot of high xp pandoras....we already solved so many of these issues in the other map templates...make sure they carry over"). The fixes made on the template maps
+ * pandora-free-layout.test.js - S432 (2026-11-21: "lot of high xp pandoras....we already solved so many of these issues in the other map templates...make sure they carry over"). The fixes made on the template maps
  * (S253) reach the free layout: a start zone's box is worth under 20,000, a stack with no count written is judged by the middle of its creature's range, and the count follows the originals.
  */
 'use strict';

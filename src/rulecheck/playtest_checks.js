@@ -1,8 +1,8 @@
 'use strict';
 /**
- * playtest_checks.js - the grid checks that come from K's playtest of 2026-10-06 (roster\PLAYTEST-NOTES-2026-10-06.md).
- * Each one fails on the map K showed and passes when the generator is right; the engine's own maps are the calibration
- * where the engine has the thing (towns, roads, guards, density), K's words and pictures where it has not (coast).
+ * playtest_checks.js - the grid checks that come from the player's playtest of 2026-10-06 (roster\PLAYTEST-NOTES-2026-10-06.md).
+ * Each one fails on the map the player showed and passes when the generator is right; the engine's own maps are the calibration
+ * where the engine has the thing (towns, roads, guards, density), the player's words and pictures where it has not (coast).
  *
  *   node tools/harness/playtest_checks.js FILE.vmap|DIR... [--json] [--only name,name] [--list]
  *   node tools/harness/playtest_checks.js FILE.vmap|DIR... --guards     one line a map: crowded, flyer-open, approach-open, against the targets
@@ -12,7 +12,7 @@
  * Needs the zone sidecar beside the map (ours writes it, the engine's rmgdump too) for the zone checks, and says
  * "skipped" where it is missing.
  *
- * Checks (K's words in roster\PLAYTEST-NOTES-2026-10-06.md, the time of each in brackets):
+ * Checks (the player's words in roster\PLAYTEST-NOTES-2026-10-06.md, the time of each in brackets):
  *   towns-per-start    every start zone holds the same number of towns [14:57 "did you see how many towns each side starts with?"]
  *   town-road          every town has a road on a visiting tile; every start's entrance especially [15:26 pavilion, 15:29 start]
  *   dwelling-reach     every creature dwelling has a visiting tile a hero can walk to when guards are ignored [15:26 "impassible"]
@@ -35,7 +35,7 @@ const at = o => `L${o.l} (${o.at[0]},${o.at[1]})`;
 const isWater = t => t === 'wt' || t === 'wa';                    // the exporter writes water as wt
 const verdict = (pass, value, limit, items, nums) => ({ pass, value, limit, items: items || [], nums: nums || {} });
 
-/** Every start zone holds the same number of towns (K's 36x36: red 2, blue 1). */
+/** Every start zone holds the same number of towns (the player's 36x36: red 2, blue 1). */
 function townsPerStart(M) {
 	if (!M.zones || !M.zones.zoneOf) return { skipped: 'no zone sidecar' };
 	const st = sight.starts(M).filter(s => s.zone !== undefined && s.zone !== null && s.zone >= 0);
@@ -48,7 +48,7 @@ function townsPerStart(M) {
 
 /**
  * A town whose front tile has no road (the entrance tile itself carrying road counts, as in Opus's rule). The front tile is the one below the door (the engine's entrance): a road that only
- * touches a corner of the town, or a front tile that is rock or water, is K's "doesn't have a road connection" (15:26 the
+ * touches a corner of the town, or a front tile that is rock or water, is the player's "doesn't have a road connection" (15:26 the
  * pavilion at (51,129): rock in front, the road runs on one tile off; 15:29 his islands start (15,77): water in front).
  */
 function townRoad(M) {
@@ -67,7 +67,7 @@ function townRoad(M) {
 		const open = fi >= 0 && M.ground(fi);
 		bad.push({ o, start: isStart(o), why: !open ? `front tile (${fx},${fy}) is ${fi < 0 ? 'off the map' : M.terr[fi]}` : `no road on the front tile (${fx},${fy})`, side: M.approach(o).some(i => M.road[i]) });
 	}
-	const starts = bad.filter(b => b.start), allowed = Math.floor(LIMITS.townNoRoad * n);                    // K 10-06 15:26, the lead's order: every town has a road on its visiting tile (the engine leaves up to 8%)
+	const starts = bad.filter(b => b.start), allowed = Math.floor(LIMITS.townNoRoad * n);                    // the player 10-06 15:26, the lead's order: every town has a road on its visiting tile (the engine leaves up to 8%)
 	return verdict(starts.length === 0 && bad.length <= allowed, `${bad.length} of ${n} towns, ${starts.length} starts`, `0 starts, at most ${allowed} towns`,
 		bad.sort((a, b) => b.start - a.start).map(b => `${b.start ? 'START ' : ''}${b.o.type} ${at(b.o)}: ${b.why}${b.side ? ' (a road touches a side or corner tile)' : ''}`));
 }
@@ -116,7 +116,7 @@ function dwellingReach(M) {
 /**
  * Guard crowds. A cluster is stacks linked within 2 tiles (Chebyshev); the engine has almost none (the lane measured 0% of its stacks with
  * another within 2 tiles, 15 to 44% of ours before the pile rule). A dear pile (high loot, dwelling, bank) with two or more guards within 2
- * tiles of it is K's "guard, loot, guard".
+ * tiles of it is the player's "guard, loot, guard".
  */
 function guardClusters(M) {
 	const mons = M.monsters, n = mons.length;
@@ -146,7 +146,7 @@ function guardClusters(M) {
 		{ crowded: share, clusters: big.length, twoGuards: shareTwo });
 }
 
-/** One-level maps: the neutral dragon dwellings belong in the middle (K: "on water maps with no underground ... 3 crystal dragon caverns in the bottom right island"). */
+/** One-level maps: the neutral dragon dwellings belong in the middle (the player: "on water maps with no underground ... 3 crystal dragon caverns in the bottom right island"). */
 function dragonsMiddle(M) {
 	if (M.NL !== 1) return { skipped: 'two levels: the dragons go underground' };
 	let water = 0;
@@ -162,7 +162,7 @@ function dragonsMiddle(M) {
 
 /**
  * Coast census, per level: the longest straight water slot (water run of 3 tiles or fewer, land on both sides, the same columns or rows over
- * consecutive lines; K's picture: 2 and 3 wide, 10 to 14 long, ruler-straight) and the longest straight shore run.
+ * consecutive lines; the player's picture: 2 and 3 wide, 10 to 14 long, ruler-straight) and the longest straight shore run.
  */
 function coastSlots(M) {
 	let water = 0;
@@ -177,7 +177,7 @@ function coastSlots(M) {
 			const A = vert ? M.W : M.H, B = vert ? M.H : M.W;                       // scan lines a, positions b
 			const W_ = (a, b) => (vert ? isW(a, b) : isW(b, a)), L_ = (a, b) => (vert ? land(a, b) : land(b, a));
 			// slots: per line the water runs of width <= 4 with land on both ends; a run continues a slot of the line before when both its
-			// ends are within one tile of that slot's ends (K's picture: ruler-straight, 2 to 4 wide, 10 to 15 long)
+			// ends are within one tile of that slot's ends (the player's picture: ruler-straight, 2 to 4 wide, 10 to 15 long)
 			let open = [];                                                          // { b0, b1, a0, n }
 			for (let a = 0; a <= A; a++) {
 				const now = [];
@@ -216,7 +216,7 @@ function coastSlots(M) {
  * Bare patches inside a biome. Windows of 12x12 (stride 6) hold land tiles of one terrain family; loot = objects a hero visits, fights or picks
  * up. A window is bare when its loot per 100 land tiles is under a quarter of the level's median. Bare windows that touch (4-connected on the
  * stride grid) form a bare area; the check fails on an area of 8 windows (about 400 land tiles) or more, which no engine map has. An area
- * touching a start's own terrain patch is named: that is K's snow appendage.
+ * touching a start's own terrain patch is named: that is the player's snow appendage.
  */
 function biomeDensity(M) {
 	const WIN = 12, STEP = 6, MINLAND = 72;
@@ -265,7 +265,7 @@ function biomeDensity(M) {
 }
 
 /**
- * Dwellings and dear piles with an open approach tile (the Reviewer's count of 2026-10-06: 321 of 1,810 dwellings, 3,379 of 16,128 piles). K's rule
+ * Dwellings and dear piles with an open approach tile (the Reviewer's count of 2026-10-06: 321 of 1,810 dwellings, 3,379 of 16,128 piles). the player's rule
  * (10-05): a thing is guarded when every tile it is visited from is blocked by other loot, a blocker (rock, water, scenery, a building) or a
  * guard's one-tile ring (3x3), so a hero, a flying one too, must meet a guard. An object with one approach tile that none of those blocks is open.
  */
@@ -276,7 +276,7 @@ function approachOpen(M) {
 	for (const o of M.objs) if (o.pickup || o.cls === 'bank' || o.cls === 'dwelling') for (const [x, y] of o.cells) if (M.inb(x, y)) loot.set(M.idx(o.l, x, y), o);
 	const open = o => M.approach(o).some(i => M.ground(i) && !M.blocked[i] && !ring.has(i) && (!loot.has(i) || loot.get(i) === o));
 	const rows = k => M.objs.filter(o => o.cls === k && M.approach(o).length);
-	// levels 1 to 3 stand open as often as they come (S055, K: "t4 and above usually require guard fights to access and flag"; the lead, 2026-12-24): told, held to no bar. One whose level is not known counts with the high ones
+	// levels 1 to 3 stand open as often as they come (S055, the player: "t4 and above usually require guard fights to access and flag"; the lead, 2026-12-24): told, held to no bar. One whose level is not known counts with the high ones
 	const tier = new Map(sight.census(M).map(r => [r.o, r.tier])), low = o => tier.get(o) >= 1 && tier.get(o) <= 3, all = rows('dwelling'), dw = all.filter(o => !low(o)), small = all.filter(low), hi = rows('high');
 	const dOpen = dw.filter(open), hOpen = hi.filter(open);
 	const sd = dw.length ? dOpen.length / dw.length : 0, sh = hi.length ? hOpen.length / hi.length : 0;
@@ -289,7 +289,7 @@ function approachOpen(M) {
 }
 
 /**
- * Dear piles a flying hero meets no guard at: no monster on or beside the pile's own tile (K, 2026-10-05: "if i get fly ... i can just fly over tile blockers
+ * Dear piles a flying hero meets no guard at: no monster on or beside the pile's own tile (the player, 2026-10-05: "if i get fly ... i can just fly over tile blockers
  * and clean these biomes out without fighting"; scrolls left out as Opus's flyer.js does). The lead's target is under 1%.
  */
 function flyerOpen(M) {
@@ -305,7 +305,7 @@ const LIMITS = { slotTol: 0, slotW: 3, slotLen: 10, crowdShare: 0.05, twoGuards:
 const CHECKS = { 'towns-per-start': townsPerStart, 'town-road': townRoad, 'dwelling-reach': dwellingReach, 'guard-clusters': guardClusters, 'dragons-middle': dragonsMiddle, 'coast-slots': coastSlots, 'biome-density': biomeDensity, 'approach-open': approachOpen, 'flyer-open': flyerOpen };
 
 Object.assign(CHECKS, require('./grid_extra').CHECKS);               // start-road, town-spacing, road-breaks, road-ends, prison-tiers, edge-objects, free-standing, river-ends
-Object.assign(CHECKS, require('./k1018_checks').CHECKS);                // portal-pairs (K, 2026-10-18)
+Object.assign(CHECKS, require('./k1018_checks').CHECKS);                // portal-pairs (the player, 2026-10-18)
 
 function runChecks(file, only) {
 	const M = sight.load(file), out = {};

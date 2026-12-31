@@ -1,6 +1,6 @@
 'use strict';
 /**
- * patches.js - random discovery. K, 2026-10-01: "random discovery methods ... even if it's just a 20x20 patch, 10 or so at
+ * patches.js - random discovery. the player, 2026-10-01: "random discovery methods ... even if it's just a 20x20 patch, 10 or so at
  * random from any map ... especially if its also looking at a reference map beside it to try and match a zone from ours
  * to it". Catches what no named measure covers.
  *

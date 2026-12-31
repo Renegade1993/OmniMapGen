@@ -157,7 +157,7 @@ test('zones on land: each zone one dry piece, water labelled by the nearest land
 	}
 });
 
-// K's own example (2026-09-24): a Mediterranean sea does not fit Coldshadow's
+// the player's own example (2026-09-24): a Mediterranean sea does not fit Coldshadow's
 // Fantasy without the underground, because the template's junction and
 // treasure zones then share the surface with its 8 starts and the sea takes
 // their ground. With the underground on, those zones go below and it fits.
@@ -180,7 +180,7 @@ test('template check: Mediterranean on Coldshadow\'s Fantasy needs the undergrou
 	assert.notStrictEqual(strict.status, 0, 'strict: refused without the underground');
 	assert.match(strict.stderr, /Water does not fit this template: Mediterranean/);
 	assert.match(strict.stderr, /turn the underground on/);
-	// never refused (K, 2026-09-27): made with the most of that water that fits
+	// never refused (the player, 2026-09-27): made with the most of that water that fits
 	const dry = run('0', false);
 	assert.strictEqual(dry.status, 0, `made without the underground: ${dry.stderr.slice(-400)}`);
 	assert.match(dry.stderr, /water accommodation: Mediterranean water at 30% does not fit .*; made with/);

@@ -1,11 +1,12 @@
 {
-	"_about" : "Templates K has approved, one per line as \"Template name\" : \"date K approved it\". Only these are offered by the MapGen tab and the generator; a template not listed is hidden, the ones a mod ships included. Empty means none (free layouts are unaffected). Edit here; no code change and no re-pinning (this file is outside generator/). Coldshadow's Fantasy is listed for K's own test of it (he asked for it on 2026-10-02); it stays only if he signs it off.",
+	"_about" : "Approved templates, one per line as \"Template name\" : \"date it was approved\". Only these are offered by the MapGen tab and the generator; a template not listed is hidden, the ones a mod ships included. Empty means none (free layouts are unaffected). Edit here; no code change and no re-pinning (this file is outside generator/). Coldshadow's Fantasy is listed for the player's own test of it (he asked for it on 2026-10-02); it stays only if he signs it off.",
 	"approved" : {
-		"Coldshadow's Fantasy" : "2026-10-02, for K's test, not yet signed off",
-		"Classic" : "2026-10-18, K: the open layout as a named entry of the list (K's name, 15:31)",
-		"Random" : "2026-10-18, K: runs one of the templates in this list at random (K's name, 15:31)",
-		"Golems Aplenty" : "2026-11-03, for K's playtest (K: get the other templates up to minimal playable spec so we can playtest them; the lead's list: 8 of 8 seeds load and pass the start gate)",
-		"Jebus Cross" : "2026-11-03, for K's playtest (as Golems Aplenty)",
-		"Headquarters" : "2026-11-03, for K's playtest (as Golems Aplenty; start roads as the original game's maps of it)"
+		"Coldshadow's Fantasy" : "2026-10-02, for a test, not yet signed off",
+		"Classic" : "2026-10-18: the open layout as a named entry of the list (named so at 15:31)",
+		"Random" : "2026-10-18: runs one of the templates in this list at random (named so at 15:31)",
+		"Classic Scenarios" : "2026-12-30: Classic maps that follow an original scenario, in a list of their own (S926, S931, S947); make_mod leaves it out while fewer than two scenarios are on",
+		"Golems Aplenty" : "2026-11-03, for a playtest (asked: get the other templates up to minimal playable spec so we can playtest them; the lead's list: 8 of 8 seeds load and pass the start gate)",
+		"Jebus Cross" : "2026-11-03, for a playtest (as Golems Aplenty)",
+		"Headquarters" : "2026-11-03, for a playtest (as Golems Aplenty; start roads as the original game's maps of it)"
 	}
 }

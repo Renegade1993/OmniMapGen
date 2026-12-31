@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * docdrift.js - the lane documents' code references against the current source (K, 2026-10-14: "the mapgen document is a living
+ * docdrift.js - the lane documents' code references against the current source (the player, 2026-10-14: "the mapgen document is a living
  * document ... it should also receive updates (carefully, emphatically)"; the lead: a drift check in every release check).
  *
  *   node tools/docdrift.js DOC.md... [--root .]

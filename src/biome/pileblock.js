@@ -1,5 +1,5 @@
 /**
- * pileblock.js - a treasure pile is one thing (S654, S166; K: "still lots of apparently unintentionally open loot around monsters seemingly placed to protect it"). The engine builds a pile and its guard as one
+ * pileblock.js - a treasure pile is one thing (S654, S166; the player: "still lots of apparently unintentionally open loot around monsters seemingly placed to protect it"). The engine builds a pile and its guard as one
  * block and puts it down whole or drops it (TreasurePlacer.cpp constructTreasurePile, ObjectManager.cpp addGuard, RmgObject.cpp). Ours drew the same piles, took them apart, let each object find a tile of its
  * own and gave the guard to some object of some pile. This module is the engine's building of the block; spec: ! LLM Files\2026-12-21_S654-spec-whole-piles.md, step 1.
  *
@@ -61,7 +61,7 @@ function buildBlock(parts, rng) {
 			// a one-tile object that can be entered from above may be used from its own tile (the hero stands where it was)
 			const reach = t.own.size === 1 && fromTop(part.tpl) && !part.shut ? new Set([...t.ways, t.entry]) : t.ways;
 			// the tiles still open to this part: the engine takes a tile that failed out of them before it tries the next
-			// two buildings of one pile keep a tile between them, as everywhere (S608, S249; Kaylan: "deserter tower too close to a hill fort")
+			// two buildings of one pile keep a tile between them, as everywhere (S608, S249; the player: "deserter tower too close to a hill fort")
 			if (!placed.length || (![...t.own].some(k => shape.area.has(k)) && tiles.some(k => reach.has(k)) && !(part.pickup === false && touches(t.own, placed)))) { placed.push({ part, x, y, t }); break; }
 			tiles.splice(i, 1);
 		}

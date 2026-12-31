@@ -1,5 +1,5 @@
 /**
- * neutral-template.test.js - the Template number of Biome size and Start biome size on a named template is what the template gives at that map size (S386, K: "template for the
+ * neutral-template.test.js - the Template number of Biome size and Start biome size on a named template is what the template gives at that map size (S386, the player: "template for the
  * numerical sliders should be a numerical setting that represents what the template defaults to at that given size, so the player can easily adjust it up or down from there").
  * A number set to the neutral gives the template's own map; above it the biomes grow, below it they shrink. mod/template-info.json holds the measured table (tools/neutral_measure.js).
  */

@@ -1,5 +1,5 @@
 /**
- * road-share.test.js - Passages with road acts on a template (K, 2026-10-05 14:52: every setting acts on every template; the tooltip said
+ * road-share.test.js - Passages with road acts on a template (the player, 2026-10-05 14:52: every setting acts on every template; the tooltip said
  * "Free layout only"). The template's own road flags are 1x (the default weights); with less road weight some of its roaded passages
  * lose their road, and the default is exactly as it was.
  */

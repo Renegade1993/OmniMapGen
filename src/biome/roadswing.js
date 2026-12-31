@@ -149,7 +149,7 @@ function formTo({ W, H, cells, open, fixed, rng, goal, soft = () => false, regio
 }
 
 /**
- * A road ends at a building's own tile or passes beside it: nobody walks through a building (S796, Kaylan 2026-12-26: "obelisk blocking a road, right in front of you"; places where a road runs on through a small building: 15 on 28 originals, 48 on 16 of ours).
+ * A road ends at a building's own tile or passes beside it: nobody walks through a building (S796, the player 2026-12-26: "obelisk blocking a road, right in front of you"; places where a road runs on through a small building: 15 on 28 originals, 48 on 16 of ours).
  * They came where a square of four tiles before a door was thinned and the open tile went, and where the first net was laid from door to door. For every door with road on it and two or more road tiles beside it: the tiles beside go,
  * each arm is led to the tile before the door, and the door's own tile keeps its road where that is then its only neighbor.
  * endAtDoors({ W, H, cells, doors: [{ at, sides: [tiles it is entered from, straight, the best first] }], open(c), soft(c): scenery that may go, region(c): the ground walked without a fight, dear(c), fixed(c), stay(c): another door's road, rng, reach }) -> { cells: Set, from: Map(new tile -> the tile of the arm it comes from), led, off: doors left with road beside them only, left: doors with no way round }
@@ -193,7 +193,7 @@ function endAtDoors({ W, H, cells, doors, open, soft = () => false, region = () 
 }
 
 /**
- * No ring of road goes round nothing, or round one building alone (R8; Kaylan: "weird loops abound", "look at that loop on the left....makes no sense"; none on the 28 originals, 5 on 16 of ours): the longest stretch of its rim that can go without parting the road goes.
+ * No ring of road goes round nothing, or round one building alone (R8; the player: "weird loops abound", "look at that loop on the left....makes no sense"; none on the 28 originals, 5 on 16 of ours): the longest stretch of its rim that can go without parting the road goes.
  * openIdle({ W, H, cells, door(c), things: [[tiles of one building or pickup]], towns: [[tiles of a castle]], fixed(c) }) -> { cells: Set, opened, off: tiles taken up }
  */
 function openIdle({ W, H, cells, door, things, towns = [], fixed = () => false }) {
@@ -231,12 +231,15 @@ function netsOf({ W, H, cells, towns }) {
 /** Whether the castles and towns that stood on one net stand on one net still. */
 const keepsNets = (was, now) => was.every((n, i) => n < 0 || (now[i] >= 0 && was.every((m, j) => m !== n || now[j] === now[i])));
 /** The cheapest way from the tiles `from` to a tile `to` says yes to: { way, hit, d }, or null. Over road it costs next to nothing. */
+const REACH = { d: new Float64Array(0), prev: new Int32Array(0) };
 function reachOf({ W, H, S, from, to, step, cost, far, near = null, join = 14 }) {
-	const near4 = c => { const x = c % W, l = []; if (x < W - 1) l.push(c + 1); if (x) l.push(c - 1); if (c + W < W * H) l.push(c + W); if (c >= W) l.push(c - W); return l; }, apart = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0))), d = new Map(), prev = new Map(), heap = [], push = (v, c) => { let i = heap.push([v, c]) - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; for (const q of [2 * i + 1, 2 * i + 2]) if (q < heap.length && heap[q][0] < heap[m][0]) m = q; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
-	for (const c of from.keys()) if (near === null || apart(c, near) <= join) { d.set(c, 0); push(0, c); }
-	while (heap.length) { const [v, c] = pop(); if (v > d.get(c)) continue; if (v > far * 1.6) return null; if (to(c)) { const way = []; for (let q = prev.get(c); q !== undefined && !S.has(q); q = prev.get(q)) way.push(q); return { way, hit: c, d: v }; }
-		for (const u of near4(c)) { if (!(to(u) || S.has(u) || step(c, u))) continue; const z = v + (to(u) || S.has(u) ? 0.1 : cost(u)); if (z < (d.has(u) ? d.get(u) : Infinity)) { d.set(u, z); prev.set(u, c); push(z, u); } } }
-	return null;
+	const near4 = c => { const x = c % W, l = []; if (x < W - 1) l.push(c + 1); if (x) l.push(c - 1); if (c + W < W * H) l.push(c + W); if (c >= W) l.push(c - W); return l; }, apart = (a, b) => Math.max(Math.abs(a % W - b % W), Math.abs(((a / W) | 0) - ((b / W) | 0))), heap = [], push = (v, c) => { let i = heap.push([v, c]) - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; for (const q of [2 * i + 1, 2 * i + 2]) if (q < heap.length && heap[q][0] < heap[m][0]) m = q; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
+	// distances and steps in two fields kept for all calls, wiped where they were written (S951)
+	const N = W * H; if (REACH.d.length < N) { REACH.d = new Float64Array(N).fill(Infinity); REACH.prev = new Int32Array(N).fill(-1); } const { d, prev } = REACH, used = [], wipe = v => { for (const c of used) { d[c] = Infinity; prev[c] = -1; } return v; };
+	for (const c of from.keys()) if (near === null || apart(c, near) <= join) { if (d[c] === Infinity) used.push(c); d[c] = 0; push(0, c); }
+	while (heap.length) { const [v, c] = pop(); if (v > d[c]) continue; if (v > far * 1.6) return wipe(null); if (to(c)) { const way = []; for (let q = prev[c]; q >= 0 && !S.has(q); q = prev[q]) way.push(q); return wipe({ way, hit: c, d: v }); }
+		for (const u of near4(c)) { if (!(to(u) || S.has(u) || step(c, u))) continue; const z = v + (to(u) || S.has(u) ? 0.1 : cost(u)); if (z < d[u]) { if (d[u] === Infinity) used.push(u); d[u] = z; prev[u] = c; push(z, u); } } }
+	return wipe(null);
 }
 /**
  * The last look of the road steps (S850): castles and towns that stood on one net and do not any more are joined again by the cheapest way, over a line between two grounds where there is no other.

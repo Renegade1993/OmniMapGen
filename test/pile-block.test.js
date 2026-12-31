@@ -1,5 +1,5 @@
 /**
- * pile-block.test.js - a treasure pile and its guard are one block, built as the engine builds it (S654, S166; K: "still lots of apparently unintentionally open loot around monsters seemingly placed to protect
+ * pile-block.test.js - a treasure pile and its guard are one block, built as the engine builds it (S654, S166; the player: "still lots of apparently unintentionally open loot around monsters seemingly placed to protect
  * it"; TreasurePlacer.cpp constructTreasurePile, ObjectManager.cpp addGuard). pileblock.js alone; no map is generated.
  */
 'use strict';

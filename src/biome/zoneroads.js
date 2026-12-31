@@ -1,5 +1,5 @@
 /**
- * zoneroads.js - the roads that lead out of a zone meet inside it (S277, K, 2026-11-16: "path out routing completely failed, and that player has an extremely unfair disadvantage"; S294: "always ... a
+ * zoneroads.js - the roads that lead out of a zone meet inside it (S277, the player, 2026-11-16: "path out routing completely failed, and that player has an extremely unfair disadvantage"; S294: "always ... a
  * path out"). A hero steps past a corner between two blocked tiles, a road does not (four ways), and the fill keeps ground open for a hero only: scenery and a mine set beside three corners of a cave zone left
  * its two road networks apart, one with two starts' roads, one with the gate to the hub (Coldshadow 200 two levels, seed 2, zones 5 and 6). Here two such networks get a road between them inside the zone, over
  * open ground, and over the fewest pieces of scenery that let it through.

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * decorrepeat.js - how often the same scenery piece repeats close by: K, 2026-10-03, on a giant Coldshadow's Fantasy:
+ * decorrepeat.js - how often the same scenery piece repeats close by: the player, 2026-10-03, on a giant Coldshadow's Fantasy:
  * "a lot of terrain blocker repetition that looks really bad...we need to ensure variety and as much random variation
  * as possible along borders" (cracked-earth patches in ranks, one pond down a column, one lake-and-rock piece in a grid).
  *

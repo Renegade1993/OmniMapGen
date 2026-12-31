@@ -1,7 +1,7 @@
 'use strict';
 /**
  * mods_named.js INSTALL USERDIR MAP... : does each map file name every mod whose content lies on it (src/main/modsUsed.js; S393, the lead, 2026-12-22)? One line a map; exits 1 when a map leaves one out.
- * INSTALL and USERDIR are the ones the maps were made with (a test copy, never K's own folders). Reads only.
+ * INSTALL and USERDIR are the ones the maps were made with (a test copy, never the player's own folders). Reads only.
  */
 const path = require('path'), { crawlMods, resolveLoadOrder, loadActivationState } = require('../../src/parser/modCrawler'), { buildAssetIndex } = require('../../src/parser/assetIndex');
 const { h3ArtTerrains } = require('../../src/parser/h3data'), { readVmap } = require('../../src/preview/render'), { ownersOf, unnamed } = require('../../src/main/modsUsed');

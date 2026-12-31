@@ -1,6 +1,6 @@
 'use strict';
 /**
- * rulecheck - the one check of Kaylan's map rules on a finished map (S781). checkMap(file or model) returns { map, template, rules: { R1: { places, of, share, bar, broken } }, places: [{ r, l, x, y, what }], unjudged, ms }.
+ * rulecheck - the one check of the map rules on a finished map (S781). checkMap(file or model) returns { map, template, rules: { R1: { places, of, share, bar, broken } }, places: [{ r, l, x, y, what }], unjudged, ms }.
  * The generator runs it on every map it has written (generate.js: a line in the log for each broken rule, all of it in the sidecar), and the map stays as it is; tools/rulecheck/rulecheck.js is the command. The rules: rules.js.
  */
 const sight = require('./sight');
@@ -21,7 +21,7 @@ function checkMap(map, { only = null, roots = null, art = true, template = null,
 		try { back = rule.check(M, (l, x, y, what, soft = false) => mine.push({ r: rule.r, l, x, y, what, ...(soft ? { soft: true } : {}) }), tools); } catch (e) { back = `the check failed: ${e.message}`; }
 		if (typeof back === 'string') { res.unjudged.push({ r: rule.r, why: back }); continue; }
 		if (back && back.na) { res.apart.push({ r: rule.r, why: back.na }); continue; }   // it does not concern this map
-		// a place named softly (Kaylan's words leave room there) is written down and turns nothing red
+		// a place named softly (the player's words leave room there) is written down and turns nothing red
 		const hard = mine.filter(p => !p.soft), soft = mine.filter(p => p.soft), q = res.rules[rule.r] = { places: mine.length, broken: hard.length > 0, ...(soft.length ? { soft: soft.length } : {}), ...(back && back.of !== undefined ? { of: back.of } : {}) };
 		if (rule.kind === 'share') {
 			// a rule may count its own share (back.open; its places are then what to look at, not what was counted) and bring its own bar (back.bar: the figure of the original a planned map follows)

@@ -1,7 +1,7 @@
 'use strict';
 /**
  * zones.js - the template's zones one by one, and the graph that joins them, ours beside the engine's.
- * K, 2026-10-01: "well you better engineer these gaps away" (the zone graph and zone-by-zone matching were missing).
+ * the player, 2026-10-01: "well you better engineer these gaps away" (the zone graph and zone-by-zone matching were missing).
  *
  *   mapsight zones --ours FILE... --engine FILE...
  *

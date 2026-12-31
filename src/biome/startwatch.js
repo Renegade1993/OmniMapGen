@@ -1,5 +1,5 @@
 /**
- * startwatch.js - the ground round a start castle is watched as on the template's original scenario (S829; K, 2026-12-27: "generally looking good, but ours looks rich"; template-settings.json `startRing`).
+ * startwatch.js - the ground round a start castle is watched as on the template's original scenario (S829; the player, 2026-12-27: "generally looking good, but ours looks rich"; template-settings.json `startRing`).
  *
  * On the scenario Golems Aplenty six to nine stacks stand within ten tiles of a castle, over the mines and the treasure of the ring from seven tiles out; ours had four, and more than twice the mines and treasure lay free. So a
  * few stacks more go there, each before things that nothing guards yet: where its ring shuts every way into two pieces of loose treasure or a mine. The sawmill and the ore pit stay free (S086 R57), no road and no gate comes under

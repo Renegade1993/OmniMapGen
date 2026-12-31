@@ -1,4 +1,4 @@
-// S189 (K 11-13: "the portals still lead way too close to each other/generally don't have very good randomization in terms of distance
+// S189 (11-13: "the portals still lead way too close to each other/generally don't have very good randomization in terms of distance
 // between each pair still"): a one-way exit stands a quarter of the side or more from every entrance of its colour, at distances that
 // vary, never in a start zone; where no place is far enough it takes the farthest one and says so.
 'use strict';

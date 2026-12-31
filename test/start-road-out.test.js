@@ -1,5 +1,5 @@
 /**
- * start-road-out.test.js - every start's own road leads out: it leaves the zone or reaches a gate or monolith (S295, K: "yes, they should all have a road out"; S294: "Could be also through a portal").
+ * start-road-out.test.js - every start's own road leads out: it leaves the zone or reaches a gate or monolith (S295, the player: "yes, they should all have a road out"; S294: "Could be also through a portal").
  * startroads.js alone; no map is generated. The two starts it was made for: p4_144L2_s3 green (19 tiles of road, none out) and Coldshadow 200 seed 10 orange (101 tiles, all in its zone), 2026-12-21.
  */
 'use strict';

@@ -2,7 +2,7 @@
  * heroways.js - what a hero comes to on one level of a finished map, for a late pass that puts something down (an added obelisk, generate.js; the open side of a guarded pile, wholepiles.js shutAgain).
  *
  * He walks from the towns, gates and monoliths of the level (on a level with none of them, from its largest ground): over loot, which he takes, and through stacks, which he fights. A building is entered and never
- * walked on from. A pickup entered from some sides only (a lost wagon, a prison) is free ground once it is taken: the side counts for the step onto it, not for the step off (the Reviewer, 2026-12-23, C1). A thing is
+ * walked on from. A pickup entered from some sides only (a lost wagon) stays where it is when it has been visited, and the engine asks its sides for the step onto it and for the step off (CMap::canMoveBetween); a prison alone is free ground once it is opened, for the freed hero stands there. Held for free ground once taken (2026-12-23 to 31), wagons shut four of 100 maps' pockets and no pass saw it (R63, S956). A thing is
  * reached when he comes to a tile it is entered from; an open tile beside its door that nobody comes to is no way in (C2). Where the level has water the same is asked with a boat at every shore, so the only landing
  * place of a shore stays (C3). He lands on a free tile only, never on a stack or a pickup (the engine's LayerTransitionRule: a tile with anything to visit on it is no landing place).
  *
@@ -18,13 +18,13 @@ const HUB = /^(town|randomTown|subterraneanGate|monolith\w*)$/;   // the whole n
 
 function heroWays({ W, H, objects, ground, water = null, C, held = () => false }) {
 	const { blockingCells, visitableCells, allowedDirs, REMOVABLE_TYPES } = C, N = W * H, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-	const hard = new Uint8Array(N), soft = new Map(), things = [], doorAt = new Set(), hubs = [], steps = [], dirsOf = new Map();
+	const hard = new Uint8Array(N), soft = new Map(), stays = new Map(), things = [], doorAt = new Set(), hubs = [], steps = [], dirsOf = new Map();
 	const dirs = tpl => { if (!dirsOf.has(tpl)) dirsOf.set(tpl, allowedDirs(tpl)); return dirsOf.get(tpl); };
 	for (const o of objects) {
 		if (!o.template || !o.template.mask) continue;
 		const taken = REMOVABLE_TYPES.has(o.type), stack = /^(monster|randomMonster)/.test(o.type), own = visitableCells(o.template, o.x, o.y).filter(([x, y]) => inb(x, y)).map(([x, y]) => y * W + x);
 		for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (inb(x, y) && !(taken && own.includes(y * W + x))) hard[y * W + x] = 1;
-		if (taken) { const d = stack ? null : new Set(dirs(o.template).map(String)); for (const c of own) soft.set(c, d); } else for (const c of own) hard[c] = 1;
+		if (taken) { const d = stack ? null : new Set(dirs(o.template).map(String)); for (const c of own) { soft.set(c, d); if (d && d.size < 8 && o.type !== 'prison') stays.set(c, d); } } else for (const c of own) hard[c] = 1;
 		if (!own.length || stack) continue;
 		const doors = own.flatMap(c => dirs(o.template).map(([dx, dy]) => [c % W + dx, ((c / W) | 0) + dy])).filter(([x, y]) => inb(x, y)).map(([x, y]) => y * W + x)
 			.filter(c => !water || !water(c) || ground(c) || own.some(water));   // a thing ashore is not entered from a boat: he lands first
@@ -35,7 +35,7 @@ function heroWays({ W, H, objects, ground, water = null, C, held = () => false }
 	for (let c = 0; c < N; c++) { if (!hard[c] && ground(c)) land[c] = 1; else if (sea && !hard[c] && water(c)) { sea[c] = 1; wet = true; } }
 	const goes = c => land[c] === 1;
 	/** The step from a to b, the side a pickup on b is entered from kept. */
-	const may = (a, b) => { const d = soft.get(b); if (d !== undefined && sea && sea[a] && land[b]) return false; return !d || d.has((a % W - b % W) + ',' + (((a / W) | 0) - ((b / W) | 0))); };
+	const may = (a, b) => { const d = soft.get(b); if (d !== undefined && sea && sea[a] && land[b]) return false; const off = stays.get(a); if (off && !off.has((b % W - a % W) + ',' + (((b / W) | 0) - ((a / W) | 0)))) return false; return !d || d.has((a % W - b % W) + ',' + (((a / W) | 0) - ((b / W) | 0))); };
 	for (const [a, b] of steps) if (may(a, b)) hubs.push(b);
 	const walk = (from, shut, boat) => {
 		const seen = new Uint8Array(N), q = [], on = c => (land[c] || (boat && sea[c])) && !(shut && shut.has(c));

@@ -1,7 +1,7 @@
 /**
  * classicStarts.js - where the starts of the free layout (Classic) stand.
  *
- * K, 2026-11-05 (S042): "are we so sure that notalgia and other classic templates always start in corners"; "make sure our template complies and
+ * the player, 2026-11-05 (S042): "are we so sure that notalgia and other classic templates always start in corners"; "make sure our template complies and
  * conforms to those pretty accurately while giving enough gameplay variation". They do not. Until 2026-12-21 every Classic map stood its towns on
  * [4,4] and its mirrors. Measured that day (spec ! LLM Files\2026-12-21_S042-spec-classic-starts.md): on 118 original scenarios and 43 maps of the
  * engine's Nostalgia and Mini Nostalgia a town stands a median 0.12 and 0.13 of the side from the nearest edge, 38 and 48 percent in a corner

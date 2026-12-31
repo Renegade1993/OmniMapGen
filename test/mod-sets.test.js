@@ -1,5 +1,5 @@
-// A mod may change the game's own scenery sets, and what mods add is as likely as the game's own of its kind (S744; K, 2026-12-24: "IF A MOD OVERRIDES A BIOME, IT SHOULD RETAIN THE ABILITY TO DO THAT, BUT IF IT JUST ADDS ACTORS FOR A
-// BIOME, IT SHOULD BE INCLUDED AT THE SAME PROBABILITY OF APPEARANCE AND APPROPRIATELY SET IN THE RIGHT FEATURE CLUSTER/AMONG ITS OWN PEERS RIGHT?"). None of K's mods replaces a set, so a made-up one does here (the lead).
+// A mod may change the game's own scenery sets, and what mods add is as likely as the game's own of its kind (S744; the player, 2026-12-24: "IF A MOD OVERRIDES A BIOME, IT SHOULD RETAIN THE ABILITY TO DO THAT, BUT IF IT JUST ADDS ACTORS FOR A
+// BIOME, IT SHOULD BE INCLUDED AT THE SAME PROBABILITY OF APPEARANCE AND APPROPRIATELY SET IN THE RIGHT FEATURE CLUSTER/AMONG ITS OWN PEERS RIGHT?"). None of the player's mods replaces a set, so a made-up one does here (the lead).
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi'), { buildAssetIndex } = require('../src/parser/assetIndex'), { readVmap } = require('../src/preview/render');

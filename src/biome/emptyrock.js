@@ -4,7 +4,7 @@
  *
  * The engine's underground is rock but for its paths and the ground its objects stand on (RockPlacer turns every tile
  * no object, guard or path took into rock). Ours carves tunnels and clearings first and fills them after, and wherever
- * the fill ran out of things to put the floor stayed bare: halls of hundreds of tiles with nothing in them (K's own
+ * the fill ran out of things to put the floor stayed bare: halls of hundreds of tiles with nothing in them (the player's own
  * look at Coldshadow's Fantasy seed 1, zone 8, 2026-10-02: "this looks like absolute trash"). No count or average saw
  * it. So, on the final layout of each carved level:
  *
@@ -112,9 +112,9 @@ function emptyToRock(plan, W, H, l, blocked, OCCUPIED, REMOVABLE, blockingCells,
 		if (hit < 0) break;
 		for (let k = hit; k >= 0; k = prev[k]) if (!keep[k]) { keep[k] = 1; restored++; }
 	}
-	// 2b. a zone keeps at least its type's floor share (the engine with K's mods, Coldshadow's Fantasy underground: start
+	// 2b. a zone keeps at least its type's floor share (the engine with the player's mods, Coldshadow's Fantasy underground: start
 	// zones 0.48 of their tiles open, treasure 0.42, junctions 0.25): an underground start whose objects stood in its
-	// tunnels kept only the ground beside them, 0.29 of its tiles, and its loot stood packed (K, 2026-10-03: "the bottom
+	// tunnels kept only the ground beside them, 0.29 of its tiles, and its loot stood packed (the player, 2026-10-03: "the bottom
 	// right corners are still getting stacked to the gills with loot"). The floor nearest the kept ground is kept first.
 	// The shares are of open ground no object blocks, as measured. Floor cut off from all kept ground stays rock: nothing
 	// stands there and no hero reaches it. VMAPGEN_EMPTY_ROCK_SHARE overrides, e.g. "start:0.48,treasure:0.42,junction:0.25"

@@ -107,7 +107,7 @@ test('an undone pass puts back every field of every object, a guard trade of the
 	assert.strictEqual(plans[1].objects[1], g2);
 });
 
-// pw_047's settings carry bio.roadNetwork 0. Since fd3c09f (Build Road Network Off is the plan of On with the road type none; K Q9, 2026-11-05: Off means no roads at all, the same
+// pw_047's settings carry bio.roadNetwork 0. Since fd3c09f (Build Road Network Off is the plan of On with the road type none; Q9, 2026-11-05: Off means no roads at all, the same
 // as stock's three road toggles all off) that is the plan of On with no road drawn, not the reduced road network the old Off planned. On 0.3.30 this case reads 205, 424, 310, 333 and
 // 191 on foot (424 over 2.2 x 191 = 420) and fails; on fd3c09f it passes. The case is kept as it was, and nobody should read its pass as the old reduced network.
 // Seed 1048 since 2026-12-22 (S042: Classic's starts are drawn): on 1047 red walks 411 tiles and green 156, which the pass cannot lift. The first seed after it that meets the case:
@@ -142,9 +142,9 @@ test('pw_095_72p6uf: the surface starts are island starts measured sailing; the 
 	assert.deepStrictEqual(on.objs, off.objs);
 });
 
-// The rule (the Opus Reviewer, October 22nd, K-DECISIONS-1022 section 2): the day-7 floor never adds a no-fight way into another player's start zone
-// (the Reviewer on f4c26fc; with K's mods pw_091's pass moved the stack at (41,1) and blue walked into orange's start zone at (38,1)). Rewritten 2026-11-07
-// (the suite's debt, the Reviewer's ruling of the same day): the test used to assert the log line of the undo for that reason, which only the pass in K's
+// The rule (the Opus Reviewer, October 22nd, DECISIONS-1022 section 2): the day-7 floor never adds a no-fight way into another player's start zone
+// (the Reviewer on f4c26fc; with the player's mods pw_091's pass moved the stack at (41,1) and blue walked into orange's start zone at (38,1)). Rewritten 2026-11-07
+// (the suite's debt, the Reviewer's ruling of the same day): the test used to assert the log line of the undo for that reason, which only the pass in the player's
 // install reaches; on 0.3.28 to 0.3.30 in the test install this map's pass is undone because no start it lifted walks further (red 1340 to 1340), and none of
 // the 40 seeds 1091 to 1130 of these settings undoes for the start-zone reason there. So the rule is asserted directly: the (start, other start's zone) pairs
 // a hero reaches with no fight with the floor on are the pairs with the floor off, or fewer. The pass does not fire in the test install (it is undone), so

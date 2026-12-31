@@ -6,7 +6,7 @@
  * is this lake's water with a free boarding cell beside it; water objects sit
  * on the lake only, and every one can be reached by boat from that launch.
  * At Every biome a zone that touches no water sails from the nearest shore of the
- * zone beside it (K, 2026-09-29, on maps with no harbor anywhere).
+ * zone beside it (the player, 2026-09-29, on maps with no harbor anywhere).
  */
 'use strict';
 
@@ -133,7 +133,7 @@ test('no harbours with waterAccess 0, and nothing on the water without one', () 
 	assert.strictEqual(objects.length, 0);
 });
 
-// K, 2026-09-29, Jebus Cross with a Mediterranean sea held inside the crossroads zone: none of the
+// the player, 2026-09-29, Jebus Cross with a Mediterranean sea held inside the crossroads zone: none of the
 // four player zones touched the water, so "Every biome" put one shipyard on a shore of hundreds of
 // cells, and the map read as "no harbours anywhere". A zone off the shore now sails from the
 // nearest shore of the zone beside it.
@@ -184,7 +184,7 @@ test('Every biome serves a town zone with a shipyard and a plain zone with a boa
 });
 
 test('below Every biome a zone off the shore gets no harbour of its own; the sea gets one boat so it can be sailed and stocked', () => {
-	// the engine's own rule gave this sea nothing; on the Mediterranean ring that left seas empty (K, 2026-10-12, "Not enough mod loot +
+	// the engine's own rule gave this sea nothing; on the Mediterranean ring that left seas empty (the player, 2026-10-12, "Not enough mod loot +
 	// structures on the water"), so every sea of 25 tiles or more gets a boat where no town zone touches it (waterfill.js)
 	const { W, H, water, zone, blocked } = ringWorld();
 	for (const access of [1, 2]) {

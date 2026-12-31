@@ -1,10 +1,10 @@
 /**
- * startroads.js - every start town lies on the one road network (K, 2026-11-16, S277: green's town sat on an 11-tile piece of its own
+ * startroads.js - every start town lies on the one road network (the player, 2026-11-16, S277: green's town sat on an 11-tile piece of its own
  * and ended in open ground, while the other three starts shared a 698-tile piece; "path out routing completely failed, and that
  * player has an extremely unfair disadvantage").
  *
  * The road passes before this one each make a road that is right for the plan they saw; a later pass can still cut it (the zone
- * join scenery took a road tile, 2026-11-17, the cause on K's map: guardZoneJoins). This pass is the check at the end and the repair
+ * join scenery took a road tile, 2026-11-17, the cause on the player's map: guardZoneJoins). This pass is the check at the end and the repair
  * for what is left: the pieces of road (eight-way connected) are counted per level, the piece most start towns touch is the network,
  * and each start that touches another piece or none gets a road to it, over open ground first and then over scenery that may go.
  * Before that, a start whose way out is a gate or monolith gets a road to it (S295).
@@ -106,7 +106,7 @@ function joinStartRoads(plan, W, H, l, d) {
 	const R = plan.roadCells, N = W * H;
 	const out = { starts: 0, pieces: 0, joined: 0, tiles: 0, cleared: 0, noWalk: [], left: [], network: 0 };
 	// a level with no road tile left is looked at too: a cave start whose only roads led to portals that carry none had them all taken back, and the pass passed over it
-	// (S295, K: "yes, they should all have a road out"; Classic 72x72 two players two levels seed 3, red at (59,59) below)
+	// (S295, the player: "yes, they should all have a road out"; Classic 72x72 two players two levels seed 3, red at (59,59) below)
 	if (!R) return out;
 	const towns = startTowns(plan, l, W, H, d.visitableCells);
 	out.starts = towns.length;
@@ -164,7 +164,7 @@ function joinStartRoads(plan, W, H, l, d) {
 		return false;
 	};
 	const colour = t => (t.o.options && t.o.options.owner) || '?';
-	// A path out is a road to the rest of the map or a portal (a monolith or a gate) reached from the start's own ground with no stack in the way (K,
+	// A path out is a road to the rest of the map or a portal (a monolith or a gate) reached from the start's own ground with no stack in the way (the player,
 	// 2026-11-17, S294: "not necessarily always a road out, but a path out, yes. Could be also through a portal"). The start's ground: eight-way
 	// walking from its town's door over ground no building stands on and no stack's ring covers; a portal whose visiting tile lies on it counts
 	// (every portal here has its partner elsewhere: the pair passes keep a pair out of one pocket). VMAPGEN_START_PORTAL_OUT=0 counts roads only.
@@ -183,7 +183,7 @@ function joinStartRoads(plan, W, H, l, d) {
 	// "a path out by a portal", the repair joined each start to the network overland, across the walls of zones the template does not link, and the starts shared one free region.
 	// The way to a portal end may now pass the ring of a stack within two tiles of the end (its guard: a hero fights it there). Always on.
 	const nearPortal = new Uint8Array(N);
-	const monAt = new Set();   // a stack standing ON a portal's visiting tile still shuts it (K, S294)
+	const monAt = new Set();   // a stack standing ON a portal's visiting tile still shuts it (the player, S294)
 	for (const o of plan.objects || []) if ((o.l || 0) === l && /^(monster|randomMonster)/.test(o.type)) { const [mx, my] = stackTile(o); monAt.add(my * W + mx); }
 	for (const p of portals) { const px = p % W, py = (p / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = px + dx, v = py + dy; if (u >= 0 && v >= 0 && u < W && v < H) nearPortal[v * W + u] = 1; } }
 	const portalOut = t => {
@@ -267,7 +267,7 @@ function joinStartRoads(plan, W, H, l, d) {
 			R.add(c); out.tiles++;
 		}
 	};
-	// S295 (K: "yes, they should all have a road out"; S294: "Could be also through a portal"): every start's own road leaves its zone or reaches a gate or monolith. A start with a walk to a portal was
+	// S295 (the player: "yes, they should all have a road out"; S294: "Could be also through a portal"): every start's own road leaves its zone or reaches a gate or monolith. A start with a walk to a portal was
 	// let off the network below, and its road could end anywhere in its zone (p4_144L2_s3 green, 19 tiles, on group 1's build; Coldshadow 200 seed 10 orange, 101 tiles). Every start is looked at once the network is
 	// joined below, one joined to another start only as well, and gets a road to the
 	// nearest way out: a portal's approach, or a road that leads out already. Out is neutral ground (S638, a road that only runs into another player's base): another start's zone does not count, nor a

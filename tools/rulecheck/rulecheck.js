@@ -1,6 +1,6 @@
 'use strict';
 /**
- * rulecheck.js - are Kaylan's map rules kept on these finished maps? (S781; the rules: src/rulecheck/rules.js, their list: roster\MAP-RULES.md)
+ * rulecheck.js - are the map rules kept on these finished maps? (S781; the rules: src/rulecheck/rules.js, their list: roster\MAP-RULES.md)
  *
  *   node tools/rulecheck/rulecheck.js [--only R1,R20] [--places N] [--json FILE] MAP.vmap|FOLDER ...
  *   node tools/rulecheck/rulecheck.js --table NAME=FOLDER ...      maps that break each rule, a column for each set (--json keeps every place)

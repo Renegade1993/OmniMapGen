@@ -1,5 +1,5 @@
 /**
- * start-take-late.test.js - the starts' take with no fight stays even on the written map (S048, K's even-starts spec of 2026-10-12; his
+ * start-take-late.test.js - the starts' take with no fight stays even on the written map (S048, the player's even-starts spec of 2026-10-12; his
  * words on the classic starts, S048: "the starts in classic seem really unbalanced"). planMap evens the takes, then the export's start-town road repair
  * clears scenery along its road and the walk grows (Coldshadow's Fantasy 36x36 two players two levels, seed 5: 12 pieces cleared, one start's
  * walk 33 tiles longer and a 30,000 Relic in it, 0.43 on 128c351), so the generator runs the same rule again on the finished objects. Seeds 1, 6, 8, 9

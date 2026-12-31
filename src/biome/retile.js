@@ -96,7 +96,7 @@ function retile({ W, H, allowed, region, groupsFor, rng, refuse = null, onPlace 
 	for (let c = 0; c < N; c++) if (allowed[c]) { state[c] = 1; order.push(c); }
 	const scan = shuffle(order, rng);
 	const placed = [], uncovered = [];
-	// Variety (K, 2026-10-03, a giant map: "a lot of terrain blocker repetition that looks really bad...we need to ensure
+	// Variety (the player, 2026-10-03, a giant map: "a lot of terrain blocker repetition that looks really bad...we need to ensure
 	// variety and as much random variation as possible along borders"): a piece's score loses half its size for each
 	// piece of the same art already anchored within REP_R tiles, so four twins near by score it out and another piece or
 	// size takes the spot. Our masses are bigger and more solid than the engine's, so its own scoring alone stamped one
@@ -224,7 +224,7 @@ function setsOrPieces(terrain) {
 
 const nextInt = (lo, hi, rng) => lo + ((rng() * (hi - lo + 1)) | 0);   // inclusive, as vstd::RNG
 const nextItem = (arr, rng) => arr[(rng() * arr.length) | 0];
-/** One of some sets, each as likely as it has pieces: so every piece is as likely as the next, whoever brought it (K, S744: "INCLUDED AT THE SAME PROBABILITY OF APPEARANCE"). size(set): how many it has. */
+/** One of some sets, each as likely as it has pieces: so every piece is as likely as the next, whoever brought it (the player, S744: "INCLUDED AT THE SAME PROBABILITY OF APPEARANCE"). size(set): how many it has. */
 const bySize = (sets, rng, size = s => (s.templates || []).length || 1) => { let v = rng() * sets.reduce((a, s) => a + size(s), 0); for (const s of sets) if ((v -= size(s)) < 0) return s; return sets[sets.length - 1]; };
 
 /**
@@ -304,7 +304,7 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 	// A zone draws its obstacle sets once per DECOR_SET_AREA tiles (VMAPGEN_DECOR_SET_AREA, 2500): the engine draws once
 	// whatever the zone's size, which is variety enough for its zones at the template's own sizes (about 1500 to 2800
 	// tiles at XL) and far too little for a giant map's (5000 to 8000), where a handful of pieces covered every mass
-	// (K, 2026-10-03). At XL a zone still draws once, as the engine's do.
+	// (the player, 2026-10-03). At XL a zone still draws once, as the engine's do.
 	const AREA = Number(process.env.VMAPGEN_DECOR_SET_AREA || 2500);
 	const areaOf = new Map();
 	for (let c = 0; c < N; c++) areaOf.set(zone[c], (areaOf.get(zone[c]) || 0) + 1);
@@ -319,7 +319,7 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 		return cache.get(z);
 	};
 	// No piece drawn over a building's body: a piece whose picture would cover a quarter or more of the opaque pixels on the own tiles of a
-	// building drawn before it (a bottom row above the piece's) is refused, as footprintFits refuses a building (content.js artStacks): on K's
+	// building drawn before it (a bottom row above the piece's) is refused, as footprintFits refuses a building (content.js artStacks): on the player's
 	// map seed 1479105351, 8 of the buildings a quarter or more under another picture were under a mountain, a tree or a palm after the
 	// building rule (the Opus Reviewer, 2026-10-23). VMAPGEN_ART_STACK=0 off.
 	let refuse = null;
@@ -375,7 +375,7 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 			}
 			for (const [o, n] of over) if (n >= (bodyPx.get(o) || Infinity) / 4) return true;
 			// and the building's whole picture, not its body tiles alone: a tall picture reaches up over tiles that are not its body, and a piece south of it
-			// covers that part (K, 2026-11-17, S298, Coldshadow seed 6: the Alchemist's Lab sharing six of nine picture cells with two dead trees and a crater;
+			// covers that part (the player, 2026-11-17, S298, Coldshadow seed 6: the Alchemist's Lab sharing six of nine picture cells with two dead trees and a crater;
 			// about ten buildings a 144x144 two-level map under scenery by half a tile or more). A piece drawn after the building that covers a tenth of its
 			// opaque pixels is refused, the pass takes another tile or a smaller piece. VMAPGEN_ART_FULL=0 is the body rule only.
 			if (fullPix) {
@@ -460,7 +460,7 @@ function retileLevel({ objects, zone, biomeTerrain, W, H, l, rng, isScenery,
 		}
 	} : null;
 	// a before and after of one scenery rule must differ in the scenery alone: VMAPGEN_RETILE_OWN_RNG=1 gives the retile its own random stream (one draw from the shared one,
-	// whatever the pieces drawn), so a rule that refuses more pieces draws more or fewer numbers without moving the passes after it (S298, K: "they are different map generations"). A proof switch, off by default.
+	// whatever the pieces drawn), so a rule that refuses more pieces draws more or fewer numbers without moving the passes after it (S298, the player: "they are different map generations"). A proof switch, off by default.
 	let rr = rng;
 	if (process.env.VMAPGEN_RETILE_OWN_RNG === '1') {
 		let s = (rng() * 4294967296) >>> 0;

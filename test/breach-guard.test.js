@@ -1,6 +1,6 @@
 /**
  * breach-guard.test.js - S048 (the lead, 2026-12-21: "No start walks into another start's zone without a fight"): the last road call clears a wall between two zones
- * for a step that touches at a corner only (K, 2026-10-22), and the export then posts a guard there (src/biome/breachguard.js).
+ * for a step that touches at a corner only (the player, 2026-10-22), and the export then posts a guard there (src/biome/breachguard.js).
  */
 'use strict';
 

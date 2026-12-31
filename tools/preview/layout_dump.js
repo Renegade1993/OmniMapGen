@@ -1,6 +1,6 @@
 'use strict';
 /**
- * layout_dump.js - the data behind a layout picture, as JSON, for layout_render.py (DMB Dev, 2026-11-03, K: labelled starts, colour-coded portal lanes, a legend).
+ * layout_dump.js - the data behind a layout picture, as JSON, for layout_render.py (DMB Dev, 2026-11-03, the player: labelled starts, colour-coded portal lanes, a legend).
  *
  *   node layout_dump.js --tip DIR --out FILE MAP.vmap
  *
@@ -32,7 +32,7 @@ const typeOf = (l, z) => {
 const grid = [], water = [], zones = {}, pairs = new Set();
 for (let l = 0; l < M.NL; l++) {
 	const g = new Array(M.W * M.H).fill(-1);
-	const wt = new Array(M.W * M.H).fill(0);   // water tiles (K item 18: the water layouts' pictures show the sea)
+	const wt = new Array(M.W * M.H).fill(0);   // water tiles (the player item 18: the water layouts' pictures show the sea)
 	for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { const c = M.terr[M.idx(l, x, y)]; if (c === 'wa' || c === 'wt') wt[y * M.W + x] = 1; }
 	water.push(wt);
 	for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) {
@@ -136,7 +136,7 @@ for (const n of lanes) {
 	n.border = [l, best[0], best[1], best[2], best[3]];
 }
 const starts = sight.starts(M).map(s => ({ colour: s.colour, l: s.l, x: s.at[0] + 0.5, y: s.at[1] + 0.5, zone: s.zone }));
-// every town on the map (K, 2026-11-03: "little castles, colored for player starts, grey for non"); the renderer marks the ones that are starts
+// every town on the map (the player, 2026-11-03: "little castles, colored for player starts, grey for non"); the renderer marks the ones that are starts
 const towns = M.objs.filter(t => t.cls === 'town').map(t => ({ l: t.l, x: t.at[0] + 0.5, y: t.at[1] + 0.5, zone: M.zoneAt(t.l, t.at[0], t.at[1]) }));
 const o = (side && side.options) || {};
 fs.writeFileSync(out, JSON.stringify({ W: M.W, H: M.H, NL: M.NL, template: o.template || null, players: +o.players || starts.length, grid, water, zones: Object.values(zones), lanes, starts, towns, gatePairs: globalThis.__gatePairs || [], options: o }));

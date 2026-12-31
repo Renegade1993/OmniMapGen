@@ -1,5 +1,5 @@
 /**
- * artifact-quality-template.test.js - Artifact quality acts on a template (K, 2026-10-05 14:52: every setting acts on every template; the tooltip
+ * artifact-quality-template.test.js - Artifact quality acts on a template (the player, 2026-10-05 14:52: every setting acts on every template; the tooltip
  * said "Free layout only"). The piles' own tiers are 1x (the default slider); away from it the major and relic share is leaned and the number of
  * artifacts stays the piles' own.
  */

@@ -1,5 +1,5 @@
 /**
- * gate-shared-ground.test.js - S684 (K: starts and roads as stock's): a gate between two levels stands on ground both its zones share, as far as can be from everything placed on either level, as the
+ * gate-shared-ground.test.js - S684 (the player: starts and roads as stock's): a gate between two levels stands on ground both its zones share, as far as can be from everything placed on either level, as the
  * engine picks it (ConnectionsPlacer::selfSideIndirectConnection). It was held nearest the mean of the zones it links, before the zones below were drawn: 25 steps from the doorway a start comes through
  * against the engine's 37 on Coldshadow 200. plan.js sharedGateGround alone; no map is generated.
  */

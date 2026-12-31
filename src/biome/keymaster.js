@@ -1,13 +1,13 @@
 'use strict';
 /**
- * Keymaster pockets (S340, K 2026-11-19: "I would also like to have even a smattering of maps where there are keymasters like the oldschool maps").
+ * Keymaster pockets (S340, the player 2026-11-19: "I would also like to have even a smattering of maps where there are keymasters like the oldschool maps").
  * 87 of the 161 original scenario files carry keymaster tents (tents 1 / 3 / 6 on those, border guards 0 / 2 / 5, colours 1 / 3 / 5: 10th, median and
  * 90th percentile), usually as a closed area whose doorway is shut by border guards of one colour and whose tent stands elsewhere on the map.
  *
  * A pocket: one zone that is not a player's, has no portal or gate, and has a few tiles where a hero can step across its border. Border guards of one
  * colour take every such tile (a monster standing on one is taken off it), so no step into or out of the zone is left; a tent of the same colour
  * stands on open ground in another zone that every start reaches without entering the pocket, and the starts reach each other without entering it.
- * Each start reaches the tent, and the middle of the map, without entering another start's zone either (K, S638: "I swore the only path through to the
+ * Each start reaches the tent, and the middle of the map, without entering another start's zone either (the player, S638: "I swore the only path through to the
  * rest of the map was through another player's area"): the area is never the only way out of a start's zone (S042, 2026-12-21: 72x72 eight players
  * seed 7, two starts shut in behind 8 border guards with the tent on the far side).
  * Anything that fails is left out, so the map is made without the pocket (digest 38: a map is never refused for want of one, and no player is shut off

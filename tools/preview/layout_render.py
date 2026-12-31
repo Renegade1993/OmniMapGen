@@ -2,7 +2,7 @@
 
     from layout_render import render;  render("map.dump.json", "frame.png")
 
-DMB Dev, 2026-11-03 (K, 2026-11-02: player starts labelled, portal lanes colour coded so they do not blend, a legend in plain words). MapGen Dev, 2026-11-04 (K,
+DMB Dev, 2026-11-03 (2026-11-02: player starts labelled, portal lanes colour coded so they do not blend, a legend in plain words). MapGen Dev, 2026-11-04 (the player,
 2026-11-03: "preview images for all templates need to be: 1. Consistent look/aesthetic across previews for different templates 2. Be easy to read 3. Have clear major
 symbology, like start positions (little castles, colored for player starts, grey for non)"; spec table roster\\SPEC-MapGenDev-previews-1104.md).
 
@@ -153,13 +153,13 @@ def panel_image(d, level, P):
         edge[:-1 - k, :] |= big[:-1 - k, :] != big[1 + k:, :]
     edge &= big >= 0
     if wat and 'mask' in dir() and mask is not None:
-        edge &= ~mask   # the borders between biomes do not carry into the water (K item 32)
+        edge &= ~mask   # the borders between biomes do not carry into the water (item 32)
     img[edge] = (14, 16, 20)
     return Image.fromarray(img, "RGB")
 
 
 def gate_icon(dr, cx, cy, h, fill, ink=INK):
-    """a subterranean gate: a cave mouth, a half disc in the link's colour on a base, a dark arch in it (K 2026-11-04: "the subterranean gates are just boxes, they deserve icons")"""
+    """a subterranean gate: a cave mouth, a half disc in the link's colour on a base, a dark arch in it (2026-11-04: "the subterranean gates are just boxes, they deserve icons")"""
     for g, c in ((h * 0.22, ink), (0, fill)):
         dr.pieslice([cx - h - g, cy - h - g, cx + h + g, cy + h + g], 180, 360, fill=c)
         dr.rectangle([cx - h - g, cy - g * 0.2, cx + h + g, cy + h * 0.35 + g], fill=c)
@@ -167,24 +167,9 @@ def gate_icon(dr, cx, cy, h, fill, ink=INK):
     dr.rectangle([cx - h * 0.5, cy - h * 0.02, cx + h * 0.5, cy + h * 0.35], fill=ink)
 
 
-def parens(dr, cx, cy, tx, ty, s, w, ink=INK, fill=(250, 240, 210)):
-    """a passage between two zones drawn as ")(" across their border (K 2026-11-04: change the opening symbol between biomes to something that looks like ")("); (tx, ty) the way
-    through, s half the length of each bracket"""
-    bx, by = -ty, tx
-    g, bulge = 0.95 * s, 0.45 * s
-    for col, ww in ((ink, w + 2 * (w * 0.5 + 1)), (fill, w)):
-        for side in (-1, 1):
-            pts = []
-            for i in range(9):
-                a = -1 + i / 4.0
-                t_off = side * g - side * bulge * (1 - a * a)
-                pts.append((cx + tx * t_off + bx * a * s, cy + ty * t_off + by * a * s))
-            dr.line(pts, fill=col, width=max(1, int(ww)), joint="curve")
-
-
 def town_marks(d):
     """(empty starts, neutral towns): a start zone with no player gets a grey castle on its town nearest the zone centre (or the centre when it has none); every
-    other town no player owns is a neutral town (K via the lead, 2026-11-04: grey castle = a start without a player; neutral towns a smaller, clearly different symbol)"""
+    other town no player owns is a neutral town (the player via the lead, 2026-11-04: grey castle = a start without a player; neutral towns a smaller, clearly different symbol)"""
     key = lambda t: (t["l"], round(t["x"], 1), round(t["y"], 1))
     taken = {key(s) for s in d["starts"]}
     played = {(s["l"], s.get("zone")) for s in d["starts"]}
@@ -237,8 +222,6 @@ def legend_items(d, zone, lanes):
         items.append(("grey", "Empty start"))
     if neutral:
         items.append(("dot", "Neutral town"))
-    if any(l.get("border") for l in lanes) and sum(1 for q in lanes if q.get("border")) <= 30:
-        items.append(("lane", "Passage"))
     if any(l.get("portal") for l in lanes):
         items.append(("pin", "Portal pair (same number)"))
     if any(zone[tuple(l["a"])]["l"] != zone[tuple(l["b"])]["l"] and not l.get("portal") for l in lanes):
@@ -312,7 +295,7 @@ def _draw_panels(d, zone, lanes, P, PAD):
                 marksym.append(("square", pos[0], pos[1], ci))
         elif lane.get("border") and sum(1 for q in lanes if q.get("border")) <= 30:   # on a map of more than 30 passages the zone borders already show them
             l0, bx, by, dx, dy = lane["border"]
-            # the way through: from the cells of the first zone to the cells of the second within 4 tiles of the crossing (K S129: the entrances and exits "more dynamically rotated to fit
+            # the way through: from the cells of the first zone to the cells of the second within 4 tiles of the crossing (S129: the entrances and exits "more dynamically rotated to fit
             # the directions of the biome entrances/exits"); the border's own axis-aligned direction when a zone is not in the window
             tx, ty = -dy, dx
             ids = grids[l0]
@@ -329,12 +312,9 @@ def _draw_panels(d, zone, lanes, P, PAD):
         kind, lv, (px, py), ci = m[0], m[1], m[2], m[3]
         dr = panels[lv][1]
         h = 4 * SS
-        if kind == "bar" and lv > 0:   # the underground shows no passage marks (K 2026-11-04: "underground shouldn't get them")
+        if kind == "bar":   # a passage between two zones: no sign on any picture or legend (S942, 2026-12-30:"remove the passage \")(\" indicator on the map previews")
             continue
-        if kind == "bar":   # ")(" across the border, below; was a thin neutral bar: bars never cross, so no colour is needed to tell them apart (K item 31 readability, the Reviewer's pass)
-            (tx, ty), wide = m[4], m[5]
-            parens(dr, px, py, tx, ty, (5 if wide else 4) * SS, 1.6 * SS)
-        elif kind == "pin":   # a portal end: a disc in the pair's colour with the pair's number, the same at both ends (item 2 colour, item 31 readability)
+        if kind == "pin":   # a portal end: a disc in the pair's colour with the pair's number, the same at both ends (item 2 colour, item 31 readability)
             r = 4.5 * SS
             dr.ellipse([px - r - 1.5 * SS, py - r - 1.5 * SS, px + r + 1.5 * SS, py + r + 1.5 * SS], fill=INK)
             dr.ellipse([px - r, py - r, px + r, py + r], fill=LANES[ci])
@@ -348,7 +328,7 @@ def _draw_panels(d, zone, lanes, P, PAD):
     empty, neutral = town_marks(d)
     # castles stay a half castle (13 px) inside the picture even where the map is drawn nearer the edge (the level pictures, PAD 6)
     spot = spread_castles(d["starts"] + empty, at, 14 * SS, (max(PAD, 14) * SS, (P - max(PAD, 14)) * SS))
-    for t in neutral:   # a neutral town: a small grey castle (K: "grey for non"), half the size of a start's
+    for t in neutral:   # a neutral town: a small grey castle (the player: "grey for non"), half the size of a start's
         p = at(t["l"], t["x"], t["y"])
         castle(panels[t["l"]][1], p[0], p[1], 6.5 * SS, GREY)
     for t in empty:   # a start position with no player: the start castle in grey, no number
@@ -358,7 +338,7 @@ def _draw_panels(d, zone, lanes, P, PAD):
     for st in sorted(d["starts"], key=lambda t: t["colour"]):
         dr = panels[st["l"]][1]
         p = spot[id(st)]
-        hc = 12 * SS   # half the size it was (K: "icons probably need to shrink 50%"), and no number (K: "player starts dont need numbers, only colors")
+        hc = 12 * SS   # half the size it was (the player: "icons probably need to shrink 50%"), and no number (the player: "player starts dont need numbers, only colors")
         c = PCOL.get(st["colour"], GREY)
         castle(dr, p[0], p[1], hc, c, outline=(255, 255, 255), o=0.9 * SS)
         castle(dr, p[0], p[1], hc, c, outline=INK, o=0)   # inner battlements and gate in dark, the white edge stays round the outside
@@ -378,8 +358,6 @@ def _draw_legend(dc, rows, fl, y0, width):
                 castle(dc, x + 10, y, 15, GREY)
             elif kind == "dot":
                 castle(dc, x + 10, y, 10, GREY)
-            elif kind == "lane":
-                parens(dc, x + 11, y, 1, 0, 8, 2)
             elif kind == "pin":
                 dc.ellipse([x + 3, y - 9, x + 21, y + 9], fill=INK); dc.ellipse([x + 5, y - 7, x + 19, y + 7], fill=LANES[0]); dc.text((x + 12, y), "1", font=font(11), fill=INK, anchor="mm")
             elif kind == "portal":
@@ -439,7 +417,7 @@ def render(dump_path, out_path, caption=None):
             "legend": [t for _, t in items]}
 
 
-# the water menu (K item 32, 2026-11-04: "biome delineation should not carry into the water....its not super intuitive"): land in one colour, water in
+# the water menu (item 32, 2026-11-04: "biome delineation should not carry into the water....its not super intuitive"): land in one colour, water in
 # one, the player castles and nothing else; the menu draws one shared legend (land, water, player start) under all the layouts
 W_LAND = (150, 148, 96)
 W_SEA = (34, 82, 150)
@@ -476,7 +454,7 @@ def render_water(dump_path, out_path, size=240, labels=True, colours=None):
         c = PCOL.get(st["colour"], GREY)
         castle(dr, p[0], p[1] - 4 * SS * k, hc, c, outline=(255, 255, 255), o=1.4 * SS * k)
         castle(dr, p[0], p[1] - 4 * SS * k, hc, c, outline=INK, o=0)
-        if labels:   # the player number under the castle (the menu v2 mockup); the menu of the template previews draws the castle only (K S036, DMB Dev 2026-11-11)
+        if labels:   # the player number under the castle (the menu v2 mockup); the menu of the template previews draws the castle only (S036, DMB Dev 2026-11-11)
             label = str(PLAYERS.index(st["colour"]) + 1) if st["colour"] in PLAYERS else "?"
             dr.text((p[0], p[1] + hc / 2 + 1 * SS * k), label, font=fn, fill=(255, 255, 255), anchor="mm", stroke_width=SS + 1, stroke_fill=INK)
     out = pi.resize((size, size), Image.LANCZOS)

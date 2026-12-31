@@ -1,7 +1,7 @@
 'use strict';
 /**
  * gold_front.js - gold mines a walker takes without a fight (Opus Reviewer, 2026-10-09: "every approach to the entrance passes a guard", the
- * engine guards 100% of its gold mines; K, 2026-10-08: "found a completely unguarded gold mine in my start biome").
+ * engine guards 100% of its gold mines; the player, 2026-10-08: "found a completely unguarded gold mine in my start biome").
  *
  *   node tools/harness/gold_front.js MAP|DIR...
  *

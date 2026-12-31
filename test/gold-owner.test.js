@@ -1,5 +1,5 @@
 /**
- * gold-owner.test.js - a gold mine has one guard, and no other stack stands over its entrance (S110, K 2026-11-10: "there should only need to be one
+ * gold-owner.test.js - a gold mine has one guard, and no other stack stands over its entrance (S110, 2026-11-10: "there should only need to be one
  * guard, even if there aren't any blockers"). The mine is placed with its guard's tile (src/biome/goldfront.js); a finished map with a second stack
  * over a front, or an open front, fails here, and nothing in the generator patches it afterwards.
  */

@@ -1,5 +1,5 @@
 /**
- * wheel-swap.test.js - a water wheel no river can reach off the roads gives its place to another building of its pool (the lead, 2026-12-21, on K's S058 and S449: "No dry wheel and no parallel river").
+ * wheel-swap.test.js - a water wheel no river can reach off the roads gives its place to another building of its pool (the lead, 2026-12-21, on the player's S058 and S449: "No dry wheel and no parallel river").
  * wheelswap.js and rivernet.js riversForWheels alone; no map is generated.
  */
 'use strict';

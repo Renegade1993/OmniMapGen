@@ -12,7 +12,7 @@
    "water": null,
    "preferred": true,
    "caption": "Jebus Cross, Large 108x108: 4 players, 1 level",
-   "drawHash": "82a39bf755c865884d6fccc9df394d030b0b2d62de9f31d9e4b0f482d64b3c15",
+   "drawHash": "8062545667fe3458f2e1f37770dad4f65340411ab653ac32c292963c3ad59446",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -21,7 +21,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -29,14 +28,14 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "abfa7166fdcf1527d4b91b2029666a34236f39e4de81817b1b505a76c9362f8e"
+     "contentSha256": "7e40d092b67e62f48a7780f36f8b3aaa64b65a5d97f0f87e10edb034d915075e"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/jebus_cross/01",
    "seconds": 3.0,
-   "contentSha256": "89e03e30ac0e73d030c729aa1a39304fadb805962e710029b7c2167ea1a876ce",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "a7d736824ce7998c6201a9115a2f4392765827666d1c644cbe32e10c9b809bd4",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 2,
@@ -48,7 +47,7 @@
    "water": null,
    "preferred": true,
    "caption": "Jebus Cross, Extra Large 144x144: 4 players, 1 level",
-   "drawHash": "70ebe6fff23078c84b1f1b36875696eca87ce5d58262fd9ded14bd5366cace10",
+   "drawHash": "438ffd1b1d742ebcf9c90d7fe348531b6f44203cd52d486a839573c703d811c5",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -57,7 +56,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -65,14 +63,14 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "406ad874424f496eed15bba0490215771f78a530212562587ae075775f5fcf3e"
+     "contentSha256": "f08c55cb55c1aa68c8bcc0292b4dae763f1022e6f09bd411ea5b3361554f05aa"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/jebus_cross/02",
    "seconds": 3.0,
-   "contentSha256": "d0ab22fd2127d6e5e9875fd1a352309c5bc9a42a2b75c2e0d5002e3fb5ab2a88",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "6306966deaa5e48ea0584ceb91f9476be3fa1f41578522471afd00f1c2853cca",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 3,
@@ -84,7 +82,7 @@
    "water": null,
    "preferred": true,
    "caption": "Jebus Cross, Huge 180x180: 4 players, 1 level",
-   "drawHash": "af5816fe0682a042513c9afc73d42a7ad9bbd36273424a6ca6cee0a9d7677155",
+   "drawHash": "11c60d0fbcdd7168be6a9c7a0dbc494e6157c8cfa720efbe70e5ef2a16b12dc9",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -93,7 +91,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -101,14 +98,14 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "632de17c1601eebd795b3c5fd248eeb98465bb439184a72ae4c7d08d7b22c787"
+     "contentSha256": "e44bf8961c65ed831762a71f59521f823f9136e9cc006916f21c6ff121f312f5"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/jebus_cross/03",
    "seconds": 3.0,
-   "contentSha256": "abeac415bb42993c92de93ca063a7dfc74f709be4491576af620a5c3b00e7be7",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "61097f88fbc4079cf2be6d542d6b1482ebcdacf234c7d63d317c83909ea34b85",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 4,
@@ -120,7 +117,7 @@
    "water": null,
    "preferred": true,
    "caption": "Jebus Cross, Extra Huge 216x216: 4 players, 1 level",
-   "drawHash": "3601be34b7af611ac7c8971b05ce91b2f3c719a73deed622e4b010af9b0eb1bc",
+   "drawHash": "f4a4d40d28fa74b5e6f3b4dc349aab78923b3963459c60d0538a4f92fee6d0ef",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -129,7 +126,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -137,14 +133,14 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "175318b6f04c55600b406fb9f2075c686f7121d5a8a980f07565c850a34af078"
+     "contentSha256": "dbaed5b91c79e4553c3008f2ec4d2a41ad616302a0073f47d5c1da1cfc7e25c2"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/jebus_cross/04",
    "seconds": 3.0,
-   "contentSha256": "f2a4a03c5c0e49622632185288725c75f536b8e28f166ed74a055950c2380966",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "ad0e3f992e14fecb12ae2115942552c629490b5c1273178e3eb2691602639d04",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 5,
@@ -156,7 +152,7 @@
    "water": null,
    "preferred": true,
    "caption": "Jebus Cross, Giant 252x252: 4 players, 1 level",
-   "drawHash": "abadc4a4df08ba1b9e4246595aa5b576b13ba9a530df1dfa2925bd96846e5f5c",
+   "drawHash": "935203f139a0ed07ac839ac4728341c9779176f3b5df4d9d4b06c5c9453ed189",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -165,7 +161,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -173,14 +168,14 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "592c6cd573cd7b538e480c3072996e2dc09385541e2f7005d78e168a9cf621c9"
+     "contentSha256": "c750fd46fde83ee6ebf53371770a0f12a9a8f83a4cfeaca8947293daa5e5fe18"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/jebus_cross/05",
    "seconds": 3.0,
-   "contentSha256": "a0342dc1c1811111187216c4c324b45aa42e0ec2f1064c1cc5bd32637dd571a0",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "8b6d7b3f1a13bf00f8582b2be7b882b333dd2f81e5a3c4a2844634fb7bb677a2",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 7,
@@ -192,7 +187,7 @@
    "water": null,
    "preferred": true,
    "caption": "Jebus Cross, Medium 72x72: 4 players, 1 level",
-   "drawHash": "a87a2dfbb7cb634a447dde27f0308c4f63aeca09413e2365192af7c895ee677a",
+   "drawHash": "adfbbe10f7ca1e51346ac33c21183794e67caa27218f08d2af749f6bb9df0b8f",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -201,7 +196,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -209,14 +203,14 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "a8206b027add40dad1281bd7ee932b576f05eb6741ce5049357428f560e565a4"
+     "contentSha256": "49a5705a5c195c789f0f0439e8704322316deb3245ac37c08e332183b65e07dd"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/jebus_cross/07",
    "seconds": 3.0,
-   "contentSha256": "ebea7f4bbbd1e718dede08e95ad8128bab31e2d67cba951fb3359a34244f8115",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "9fbcf5e887ab2c58a60dd9257a73a5f1ca4f48b1978682f4aaf6695c0b216dc9",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 9,
@@ -228,7 +222,7 @@
    "water": null,
    "preferred": false,
    "caption": "Jebus Cross, Medium 72x72: 3 players, 2 levels",
-   "drawHash": "9fedcff9084e66949f248c18b10976fa367e7e3d4947e779389aaefbc95e5c68",
+   "drawHash": "3b9c9fe783e3c3b4eaec7b76b2c87e4baf921b0acfb02bffac0022332cc63ee3",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -246,18 +240,18 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "d06a65a5faac1c16c596e93a34d19c2257c7bf58dc7fd5051c35c699f842ed0d"
+     "contentSha256": "042dedf7ceeb731a40c746b29efcdba65a398e7f62d58d7f47f978bdd1d1b7ce"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "f11c061f297a10526ec3c3a544534662b3a1617143e568ac1e39ca1036fcf674"
+     "contentSha256": "2536321c8eee89301b4e9b5554d8964f359a1a9e087212948fc8e2586d74dcb6"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/jebus_cross/09",
    "seconds": 3.0,
-   "contentSha256": "5cb8ea2f29ec21089b9bfddd46c28232a030992bf74ffc13205959f5ee1cb757",
+   "contentSha256": "e4e2a5ea0036c49c8100b13ff924960e84806c25c85dcc910b1a4d5322dcddce",
    "legendSha256": "16f8db246853fff6b650750e9209e699849d73d4f9ca0bec54e972166c39f7cc"
   },
   {
@@ -270,7 +264,7 @@
    "water": null,
    "preferred": false,
    "caption": "Jebus Cross, Medium 72x72: 4 players, 2 levels",
-   "drawHash": "7cc67ae7ed04445266e1e6902f01fe7ef7f0d463efd5ecd07dbf7a8f1cfc8b18",
+   "drawHash": "db2bd574d89f60a8d8fb8580fd854ac9fce12f4013622675bbd1ece6f0566c25",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -287,18 +281,18 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "5506f7febf1994d20b5f52fddd7cf47fbb01a13e9534a68893c357d7808a4e6d"
+     "contentSha256": "8408862d22625fc2cf97674889b93ff782e61da9e66b4c0c9f1fca9ceb9d5102"
     },
     {
      "file": "10-underground.png",
      "label": "Underground",
-     "contentSha256": "4d4abe8183a0edcc560bc43d0157110aa84ebe8fb716c2ca1976e65f0a56a189"
+     "contentSha256": "a9acea2ba4980ea4a49058cf2d3ad439cdf3e849a757f769415ab223821b4e21"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/jebus_cross/10",
    "seconds": 3.0,
-   "contentSha256": "491d32683b42189af8221975fd518c4fe4e78c846817f5dc53dc0205ceb49372",
+   "contentSha256": "0ed4ea7f2960e22648ce793adff80808bdbf9584c8548cc774d28dad3191f5c1",
    "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
@@ -311,7 +305,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Jebus Cross, Large 108x108: 2 players, 1 level, Coastal water",
-   "drawHash": "9c79a526511ba18f28d109312bb0d489110f51bf26a8900bc64994dcb767c3cf",
+   "drawHash": "3d1b42a4da41c4297d2b0c06ceb2184f8159e99b1c89eb47c29ba4829d747cfe",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -321,7 +315,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -330,14 +323,14 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "09581da42daa84d680f66b0b2c91e2c854e219ae8ecf0b8ef0f611d75caa3f67"
+     "contentSha256": "308118e974d914a18bd465103c7cf144fed1f597f4284305470d4a877894106b"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/jebus_cross/11",
    "seconds": 3.0,
-   "contentSha256": "fe76f5267b34ced39163e244177585df5c409095e3f69c84608f3c76a9021b0c",
-   "legendSha256": "4453330b9cde4cee6fa7f62e9e7d877690470450459baf2e7066987e223ab87b"
+   "contentSha256": "b8419cd26dcb55a0cc9f00cd3ea30e463a737830097cadfdda71f7393a143c76",
+   "legendSha256": "c1885f0cfe1f1b37600fa40a29323258be8ac00f62317ddac499a328dc8bda6d"
   },
   {
    "order": 12,
@@ -349,7 +342,7 @@
    "water": null,
    "preferred": false,
    "caption": "Jebus Cross, Extra Large 144x144: 3 players, 2 levels",
-   "drawHash": "40569eaa51da35cd5d8e247a7ac01569115b513436d4da0293083e469aea51f6",
+   "drawHash": "b50e0834f6aeb2295533124731775d9d2793048ced57bfdc09dbde07775e0e34",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -367,18 +360,18 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "32dffce062b97de146dfd3938451179b3ee4222a422a07bf27ecd84832e05974"
+     "contentSha256": "e98c64811ce9270084a2ab9b6cfa3712a643703d1816386dd3eb2205e152136d"
     },
     {
      "file": "12-underground.png",
      "label": "Underground",
-     "contentSha256": "1b4f804dcc82eee0edeeda03189c0e334d276a8cdd1289b22e90610cea18d728"
+     "contentSha256": "169443a93e763ae92485a5eead1da56e2e2b3a937e9db9b94cb3c47b7c133f1a"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/jebus_cross/12",
    "seconds": 3.0,
-   "contentSha256": "1ba1eab52cc2165aaaf2c15fef0679c4871574fc70ab3532fb8e8e590d168cdf",
+   "contentSha256": "7beada95293a92d4935b528e7a7cc90386bffcf850f0c3075723effd36e509eb",
    "legendSha256": "16f8db246853fff6b650750e9209e699849d73d4f9ca0bec54e972166c39f7cc"
   },
   {
@@ -391,7 +384,7 @@
    "water": "mediterranean",
    "preferred": false,
    "caption": "Jebus Cross, Huge 180x180: 2 players, 1 level, Mediterranean water",
-   "drawHash": "cf9bd7bb703688a49a6110347a2affbc2d5a664bc74ddf5652aa5bcd42ee752d",
+   "drawHash": "5af5ae84808af13bd557d2cc28bbf5bae5c5ebf44156e1d1ed5006a01375938e",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -401,7 +394,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -410,14 +402,14 @@
     {
      "file": "13-surface.png",
      "label": "Surface",
-     "contentSha256": "84d1c290f22df4528b7eb9f7c7fc95fe9e8e12dc464a1accdc9c955529ac72ad"
+     "contentSha256": "1da404b82d699f77575612c9c1ee0ce7b04c496653cf788d4919d0c514492aff"
     }
    ],
    "legendFile": "13-legend.png",
    "path": "mapgen/preview/jebus_cross/13",
    "seconds": 3.0,
-   "contentSha256": "d8837935ff43325520f03d752bf02bf0141edd7c7ba1b2a45725c1925d7ac283",
-   "legendSha256": "4453330b9cde4cee6fa7f62e9e7d877690470450459baf2e7066987e223ab87b"
+   "contentSha256": "e966bb2465ebb14efb534808f5415b6db6b4f59aeb870666a864ebf768dc2656",
+   "legendSha256": "c1885f0cfe1f1b37600fa40a29323258be8ac00f62317ddac499a328dc8bda6d"
   },
   {
    "order": 14,
@@ -429,7 +421,7 @@
    "water": null,
    "preferred": false,
    "caption": "Jebus Cross, Giant 252x252: 4 players, 2 levels",
-   "drawHash": "2127585526cbfe00b3fa07590723a933284ac59b93a8b306b6ac96608f08c4a6",
+   "drawHash": "d5318afac5b0cca1582d4371dcf4641a96cd0160290076927f70e0aa55f4b352",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -446,18 +438,18 @@
     {
      "file": "14-surface.png",
      "label": "Surface",
-     "contentSha256": "c39349426b9da4f7c7312557659074e2401745324062f613555db8a29fbef62a"
+     "contentSha256": "12ca2e1da530b33753e333f25696de6ba557cbc897275a5df2535d76745471dd"
     },
     {
      "file": "14-underground.png",
      "label": "Underground",
-     "contentSha256": "7f4cea5fb7ac3dc5bf8e47df26ae316feff154cc842f59968baa7ec5c237d4b8"
+     "contentSha256": "f3cb8d89f4f391bdff5d3b882f0a91ff142bc86db7a9129736ff4fd7fbc526c1"
     }
    ],
    "legendFile": "14-legend.png",
    "path": "mapgen/preview/jebus_cross/14",
    "seconds": 3.0,
-   "contentSha256": "8f632c78dde762dc94e13f844e3087033ef615777de4d5abf2696cbf9e8ce2a5",
+   "contentSha256": "fd808e6a24e24def446ec63570a4d299d50a51897a495183f15ae6d62fe36fa2",
    "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
@@ -470,7 +462,7 @@
    "water": "lakes",
    "preferred": false,
    "caption": "Jebus Cross, Large 108x108: 3 players, 1 level, Lakes water",
-   "drawHash": "d412de3e6428e0da0aa7e4453e0970dc6d0105ebfe0c9c6c3c81d99bb5cf9a3a",
+   "drawHash": "26db16cd0fadc4c2b4a7e109bd2df395e315366f78cd9874c72236830fa23635",
    "zones": 5,
    "lanes": 4,
    "portals": 0,
@@ -480,7 +472,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -489,14 +480,14 @@
     {
      "file": "15-surface.png",
      "label": "Surface",
-     "contentSha256": "fbf719a87152f4c6ff59611a2f2178eb853011f4723244f775bb5300db003b7b"
+     "contentSha256": "dffa805547c0a559b625df4e0ab74fe1b388f0c7c4358a17840adb25509a980f"
     }
    ],
    "legendFile": "15-legend.png",
    "path": "mapgen/preview/jebus_cross/15",
    "seconds": 3.0,
-   "contentSha256": "f4311691ca6fce8d8b92649e443ec0a968d3afb3261408629e2f0d5f3dd02bba",
-   "legendSha256": "4453330b9cde4cee6fa7f62e9e7d877690470450459baf2e7066987e223ab87b"
+   "contentSha256": "cc3e9822465537dc2969c1a706b5bd2438a5ca471aca1f6d5f03e82013cb55bb",
+   "legendSha256": "c1885f0cfe1f1b37600fa40a29323258be8ac00f62317ddac499a328dc8bda6d"
   }
  ],
  "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"

@@ -1,5 +1,5 @@
 /**
- * start-half.test.js - S638 (K, 2026-11-02: "I swore the only path through to the rest of the map was through another player's area"): every start of a free
+ * start-half.test.js - S638 (the player, 2026-11-02: "I swore the only path through to the rest of the map was through another player's area"): every start of a free
  * layout reaches at least half of the ground that is no start's without entering another start's zone (startExits, src/biome/biomes.js). No map is made here.
  */
 'use strict';

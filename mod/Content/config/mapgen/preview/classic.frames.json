@@ -12,8 +12,8 @@
    "water": null,
    "preferred": true,
    "caption": "Classic, Large 108x108: 4 players, 1 level",
-   "drawHash": "d46569ebe4767a64b08a16347a5dc2c074b93ebf30fb59ebfb4b6fa8917b27d3",
-   "zones": 9,
+   "drawHash": "5aef3d5f0624392700ff95c0769be0eec38249944ad0b4f375dfb69af6f5d35e",
+   "zones": 8,
    "lanes": 8,
    "portals": 0,
    "starts": 4,
@@ -21,7 +21,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -29,14 +28,14 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "892610e2ffd2fd5646d38b0cac10699985be651e99589046619fcbaa7fb1c7da"
+     "contentSha256": "ec56bf7a912de93c39d2c8813f6f1b2bcb7085da973c6e41ada8950d8d4d902d"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/classic/01",
    "seconds": 3.0,
-   "contentSha256": "6e17e859db3938c421107592d8f6ce27a95a453956d1e1917196f00e7399cb61",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "708a1136ce050d6f25d0ddc6c37f2dd5bb90a5d203eb85895c7f942915431f27",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 2,
@@ -48,17 +47,15 @@
    "water": null,
    "preferred": true,
    "caption": "Classic, Extra Large 144x144: 6 players, 1 level",
-   "drawHash": "9a321e7208eddb1f068082a138f785889320ad2080c1482e50045c855b1ac3e0",
-   "zones": 10,
-   "lanes": 12,
-   "portals": 1,
+   "drawHash": "039820de44867bb06ddc2ebe4859bb1d80359c28f38fae289eef75c9bda13200",
+   "zones": 12,
+   "lanes": 15,
+   "portals": 0,
    "starts": 6,
-   "towns": 10,
+   "towns": 12,
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone"
    ],
@@ -66,14 +63,14 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "e2b9edae4a535e83cfdab745d01712740e41d6dd3263a20679bbcc8e95a576f9"
+     "contentSha256": "7ef3c5b5cb3b79e55e08ac82e75e01d5f0dce3fe4ef8b63541a6366cd23fa35f"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/classic/02",
    "seconds": 3.0,
-   "contentSha256": "cfec10926d600594e103f5f3b9ed6280e882d2f6b1e7a6d569c2e936bf14c31e",
-   "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
+   "contentSha256": "35323701325182f39c931553f078e6dd94c5f8aacf9aff77abd024d81b8a3367",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 3,
@@ -85,17 +82,15 @@
    "water": null,
    "preferred": true,
    "caption": "Classic, Huge 180x180: 8 players, 1 level",
-   "drawHash": "579e3f475f889c8fc526321ceb8e8b11aacc0b6add5319b14e83fc8cd7e54f84",
-   "zones": 13,
-   "lanes": 18,
-   "portals": 2,
+   "drawHash": "f3b80e769e83537791e57d332e5ecf67e07d9799329354c841d112031fa1391b",
+   "zones": 18,
+   "lanes": 26,
+   "portals": 0,
    "starts": 8,
-   "towns": 13,
+   "towns": 14,
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone"
    ],
@@ -103,14 +98,14 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "f59edf86d0b7bdad68b5fc337424ffa41bd57d762ded84b577ec427a0e920fff"
+     "contentSha256": "997e4fbb0145d953ae77618c19b282dbb57e2efd8bba9e5745d7f5b88904d5fe"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/classic/03",
    "seconds": 3.0,
-   "contentSha256": "d06d4e4c4dd2d542761a890134989f4ffde1fa76c4e407cd772a5ce261ff51dc",
-   "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
+   "contentSha256": "319bc1280b1618f4bf1395d4f816eadca729bd76f4ee79968fe35dbb32b215b1",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 4,
@@ -122,17 +117,15 @@
    "water": null,
    "preferred": true,
    "caption": "Classic, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "2d99456e20371d97f56564a7b5df7309157e414d1155d731cddd498468b0f8d4",
-   "zones": 13,
-   "lanes": 18,
-   "portals": 2,
+   "drawHash": "2a31402c5b34e17cb741fbd17ad926d11216e5488109e7cc72543957099d098f",
+   "zones": 26,
+   "lanes": 41,
+   "portals": 0,
    "starts": 8,
-   "towns": 13,
+   "towns": 20,
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone"
    ],
@@ -140,14 +133,14 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "912cfc6a86f0127a94dfd009b2bc927c9eccf40619e8485c957781b64ace7eeb"
+     "contentSha256": "23703e3be96c9da9eaf881a39eab39d0ea2ae6346a4d2d4e42757e2318b27bf6"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/classic/04",
    "seconds": 3.0,
-   "contentSha256": "33cedf997bdeab7a7bc17721593a8021e9b51e5340dc1d7af4ac9c64cfe496af",
-   "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
+   "contentSha256": "eaed7711879c22fbc3dcce925b56d14fcce38a252bac63d06c07568f3552a324",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 5,
@@ -159,17 +152,15 @@
    "water": null,
    "preferred": true,
    "caption": "Classic, Giant 252x252: 8 players, 1 level",
-   "drawHash": "6c61dd1d3ed9199effa0e645bb11a33cb2874f27d77acf2f93f580237717d9f8",
-   "zones": 13,
-   "lanes": 18,
-   "portals": 2,
+   "drawHash": "9c4defdfff2cff7826e14d05648cd8de409887d89082012417ed82f2f5c30fa4",
+   "zones": 35,
+   "lanes": 55,
+   "portals": 0,
    "starts": 8,
-   "towns": 13,
+   "towns": 27,
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
-    "Portal pair (same number)",
     "Start zone",
     "Treasure zone"
    ],
@@ -177,14 +168,14 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "d11340e06be609ce67a4a833f1db2e3e803c8eb866710d91bff55550606a11e4"
+     "contentSha256": "17613faa397d89fedfa63b06694df786e65f50bfc35051c7cee4ba4950ffa040"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/classic/05",
    "seconds": 3.0,
-   "contentSha256": "093c59256aed800c611ed0a812465246690bc4139f2f5b93611cc33217109e2a",
-   "legendSha256": "03fa83287c96c1ba7d89ba413eae2e1d32cb2beaa9e135fd0da2e7a6d0781ee6"
+   "contentSha256": "4773b0efe20ae2e32770c364325ce95a3610eab2d98fdb7e37792ac5d8741212",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 6,
@@ -204,7 +195,6 @@
    "towns": 2,
    "legend": [
     "Player start",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -212,14 +202,49 @@
     {
      "file": "06-surface.png",
      "label": "Surface",
-     "contentSha256": "3370a855341f26dca5626263abe30fccb5fbc99013d3b76dae16e9b181329319"
+     "contentSha256": "afade55abab0c58943827d959278336f514af5c70e87fd80ae919761fa7849bf"
     }
    ],
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/classic/06",
    "seconds": 3.0,
-   "contentSha256": "96e3be2b9189f006b54c0d6b7a2a18bbf0be9534beea9f0628854279d7ce8be7",
-   "legendSha256": "272b1deb4ced4e4eb99d7e666422f4508062622bfe276e14bd6b2e8279b69831"
+   "contentSha256": "6acc1f6387686ad29a750629343fc3ec67dd950d68dd8cf80455a7c5311bc7a9",
+   "legendSha256": "2cdc4d4ec655efec1ad640f71e45d13c723a265fbb03c90206bef5ccd5a1ed5d"
+  },
+  {
+   "order": 7,
+   "file": "07.png",
+   "size": 72,
+   "players": 4,
+   "levels": 1,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Classic, Medium 72x72: 4 players, 1 level",
+   "drawHash": "8edce862948c257d51f692c1fda02aa91262be2e8c8e6644cf78ec47fb35a482",
+   "zones": 6,
+   "lanes": 7,
+   "portals": 0,
+   "starts": 4,
+   "towns": 5,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "07-surface.png",
+     "label": "Surface",
+     "contentSha256": "a85c00956c54436f189e9bd785b66a044d177dac95f7e9505b196e3969648b22"
+    }
+   ],
+   "legendFile": "07-legend.png",
+   "path": "mapgen/preview/classic/07",
+   "seconds": 3.0,
+   "contentSha256": "d3f530f8012c25e6bcae1108fb462053b9707be5afe320368c2e69d40c99c92b",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 9,
@@ -231,7 +256,7 @@
    "water": "coastal",
    "preferred": false,
    "caption": "Classic, Medium 72x72: 6 players, 1 level, Coastal water",
-   "drawHash": "379963247378650ab2d718098d66f2bd94a9cd9b09d78a2068642e0fafa58920",
+   "drawHash": "bcdfb04e5d650dafd038e8a82b0a4177c1d797798eb6cb0fd66b0deb5bf27527",
    "zones": 8,
    "lanes": 10,
    "portals": 0,
@@ -239,7 +264,6 @@
    "towns": 6,
    "legend": [
     "Player start",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -248,14 +272,14 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "415f1dcf29ca0358a5255304d1defa4760261f76de3f7d5ed49d1a9472d041c2"
+     "contentSha256": "cfd2bdfd0564612708f0ea220fe8df8d018b14728f83af1d9d66508fcfffffc1"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/classic/09",
    "seconds": 3.0,
-   "contentSha256": "4ebbf960fd486ae4acf753ef56d0b307b6af5c0f663935c3dced706f0cdd864b",
-   "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
+   "contentSha256": "5394900227877e51018253382648cb99ed8f6bea5de521d8428e7447182ac99d",
+   "legendSha256": "2cc7f045030f1a7f5702e601c9d923e50a56383e950b0e2361e751f41978307a"
   },
   {
    "order": 12,
@@ -267,7 +291,7 @@
    "water": null,
    "preferred": false,
    "caption": "Classic, Huge 180x180: 5 players, 2 levels, starts on both levels",
-   "drawHash": "293478a47969c95824646299c43a1a6108952cacd462d5475cd895a241b7ad44",
+   "drawHash": "b2e06d4869ecf5a7d721e2fa88220eb5421942b62a75bce78e64ae80c8adf651",
    "zones": 25,
    "lanes": 33,
    "portals": 2,
@@ -284,18 +308,18 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "f7f45723134986c5470ebc10f5bea0e15577b2ddd9a36ef9280043c3684830b1"
+     "contentSha256": "9876cc271a8eda0bf281385e50d75184f32107ac711c10de2a561827585aec36"
     },
     {
      "file": "12-underground.png",
      "label": "Underground",
-     "contentSha256": "fe4f2ddd9625e5db37e1900736eb1edc890bd56cfb9d60213038066ea01529c4"
+     "contentSha256": "8acb7a36e16d1a64716a2a9d623e80b6c80ca374307ec9800f31f33405091f01"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/classic/12",
    "seconds": 3.0,
-   "contentSha256": "f2e45abeb6c9d862cb61e62fb3e37ab799526884da6e7611b1d5ac57da59f038",
+   "contentSha256": "de74468c7bde2dff5b4e4d82931555c841311c4ae7016aadb99b72231f4e9347",
    "legendSha256": "43d89b750409ae9f538c836148e3f38f0733771e3e62be5a5f8a1325febd679a"
   },
   {
@@ -308,7 +332,7 @@
    "water": "archipelago",
    "preferred": false,
    "caption": "Classic, Giant 252x252: 4 players, 1 level, Archipelago water",
-   "drawHash": "0d3f1842095cfc8b64b560b1c6681c024aa17864213f8686a0237c8c3ac8204e",
+   "drawHash": "a65d88b8757fa323ac2ca184c724dc5f0fa6f74dd4bdcaa8cffc26a1893752f2",
    "zones": 27,
    "lanes": 16,
    "portals": 0,
@@ -317,7 +341,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -326,14 +349,14 @@
     {
      "file": "13-surface.png",
      "label": "Surface",
-     "contentSha256": "a1532d4ec72ef65d84cedf2e8c81d6adcef9d3332a31e827a58495dde636d82d"
+     "contentSha256": "785b99e79fa826d469a3d823e04199d63af97f7b8479879075c16a9a028b0490"
     }
    ],
    "legendFile": "13-legend.png",
    "path": "mapgen/preview/classic/13",
    "seconds": 3.0,
-   "contentSha256": "5f82d6afa30a3ac7580827e889f5909f86286155608fc16125565efc7e04a48c",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "5df833728225d29af71e0505d02680cf92432985d803e346ad575f735c735e19",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 14,
@@ -354,7 +377,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -363,14 +385,14 @@
     {
      "file": "14-surface.png",
      "label": "Surface",
-     "contentSha256": "5768283bde909c7ad7e96a34a9e4a7a6ffcfd73ac12ccbf52445fa07eb57533f"
+     "contentSha256": "501e463ea13ea11d9e29fa71feff747bbf5a306a70cb7d8f471bed72da6fb65a"
     }
    ],
    "legendFile": "14-legend.png",
    "path": "mapgen/preview/classic/14",
    "seconds": 3.0,
-   "contentSha256": "48eae98b013061f3e6cbffde46ba4ab900d6873d79729e95ff3feccb1cf0a06f",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "b38be2030c394210221907591f3d6d12a386ba336516f8b0231c8b996c1f84c8",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 15,
@@ -391,7 +413,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
@@ -401,14 +422,14 @@
     {
      "file": "15-surface.png",
      "label": "Surface",
-     "contentSha256": "d894a887bc8aa5a63737b72235051d65d86e3ccf7c6ff37349dea3d800fd3849"
+     "contentSha256": "7d9254c0383171a4b3b9c8681cc6a5074ef2cba7542af0ddc034e05d92246368"
     }
    ],
    "legendFile": "15-legend.png",
    "path": "mapgen/preview/classic/15",
    "seconds": 3.0,
-   "contentSha256": "c98df9cb91ec160e8e0b0cd87d32b2b8774f21948de1bcd3802ab357fa110c57",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "456d3dbc405802ce858ee584728401d8fe3aee42f6a72205de7d900010612749",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
   }
  ],
  "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * neutral_classic.js - Classic's neutral value for every lever its lean draws, at each map size and player count (S401, K: "Yes, use the middle of the lean."; S402: "it should always
+ * neutral_classic.js - Classic's neutral value for every lever its lean draws, at each map size and player count (S401, the player: "Yes, use the middle of the lean."; S402: "it should always
  * start with the template neutral value, and let the player adjust up or down from the middle of the bar slider").
  *
  *   node tools/neutral_classic.js        writes mod/template-info.json, templates.Classic.neutral = { "<side>": { "<players>": { lever: value } } }  (the lean's levers only; S434: tools/neutral_blocks.js

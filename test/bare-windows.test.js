@@ -1,5 +1,5 @@
 /**
- * bare-windows.test.js - open ground with no loot in it gets a pile (K, 2026-10-05, a zone with "mountain clumps and trees but almost
+ * bare-windows.test.js - open ground with no loot in it gets a pile (the player, 2026-10-05, a zone with "mountain clumps and trees but almost
  * no loot"): on Coldshadow's Fantasy 108x108 one level, 8x8 windows that are at least half open ground and hold no loot, monster, mine,
  * dwelling or bank stay under 5% on one seed and the fill reports its piles (over 12 maps of a size the share fell from 3.2 to 3.7% to
  * 1.6%; the engine's own maps 0.7%).

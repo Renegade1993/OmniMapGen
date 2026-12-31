@@ -59,13 +59,13 @@ function traceRiver(W, H, rng, cells, budget = Infinity) {
 }
 
 /**
- * Rivers routed over free ground (K, 2026-10-07 18:3x: "instances of these creeks running through objects and dead-ending out in the open";
+ * Rivers routed over free ground (the player, 2026-10-07 18:3x: "instances of these creeks running through objects and dead-ending out in the open";
  * the lead's option C, 2026-10-08: under plain scenery allowed, never under anything visited, a pickup or a guard ring).
  * A river starts at a map edge, at water or at another river, and ends at one of those at least `minLen` tiles away; it never crosses a tile
  * `forbid` marks (an object's footprint, a guard's ring) nor closed ground (`open` 0, rock underground) nor water; one that cannot reach an
  * end is not laid. The way is the cheapest by a coarse noise field, which bends it the way the random wander did, and a tile beside a river
- * already laid costs more, so two rivers meet at an end rather than run side by side. Measured before this on K's eight case maps: 109 of
- * 176 river ends in the open, 52% of river tiles under an object (the engine's own maps: 76 of 119 and 9%; K's rule is stricter).
+ * already laid costs more, so two rivers meet at an end rather than run side by side. Measured before this on the player's eight case maps: 109 of
+ * 176 river ends in the open, 52% of river tiles under an object (the engine's own maps: 76 of 119 and 9%; the player's rule is stricter).
  * Returns the set of river cells.
  */
 function routeRivers(W, H, rng, share, { forbid = null, water = null, open = null, under = null, nodes = null, road = null, mountain = null, lake = null, drawnLength = false, long = false, mouths = null } = {}) {
@@ -73,14 +73,14 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	const target = Math.round(W * H * share);
 	if (target < 4) return cells;
 	const N = W * H;
-	// S060 (K, 2026-11-02: "streams incorrectly interfacing with the beach"): with `mouths` (riverdelta.js findMouths) a river reaches the sea only where a delta fits: at a mouth's entry tile, from the tile behind
+	// S060 (the player, 2026-11-02: "streams incorrectly interfacing with the beach"): with `mouths` (riverdelta.js findMouths) a river reaches the sea only where a delta fits: at a mouth's entry tile, from the tile behind
 	// it; the mouth's other tiles are shut to every river. Without them (a bare grid) any tile beside water ends a river, as before. cells.mouths: the ones a river took.
 	const mouthAt = new Map((mouths || []).map(m => [m.entry, m])), shutBy = new Uint8Array(mouths ? N : 0), took = cells.mouths = [];
 	for (const m of mouths || []) for (const c of m.shut) shutBy[c] = 1;
 	const free = c => (!forbid || !forbid[c]) && (!open || open[c]) && !(water && water[c]) && !(mouths && shutBy[c]);
 	const intoMouth = (c, n) => { const m = mouthAt.get(n); return !m || m.from === c; };
 	const take = path => { for (const c of path) if (mouthAt.has(c)) { took.push(mouthAt.get(c)); mouthAt.delete(c); } };
-	// S345 (K, 2026-11-19: "rivers should generally avoid roads, or perhaps run under them, but they should never run longwise under a road, that looks awful"):
+	// S345 (the player, 2026-11-19: "rivers should generally avoid roads, or perhaps run under them, but they should never run longwise under a road, that looks awful"):
 	// a river may cross a road, one tile of it at a time, and never goes from a road tile to the next (that is a run along it), and no river starts or ends on a road.
 	// The roads are laid before the rivers (generate.js), so `road` is the finished road layer. VMAPGEN_RIVER_ROAD=0 gives the earlier routing.
 	if (process.env.VMAPGEN_RIVER_ROAD === '0') road = null;
@@ -94,14 +94,14 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		return false;
 	};
 	const alongRoad = (c, n) => (onRoad(c) && onRoad(n)) || roadRiverBeside(n);
-	// S449 (K, 2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"; S345 the same on 11-19): a river never runs parallel with a road. roadNear marks a tile on a
+	// S449 (the player, 2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"; S345 the same on 11-19): a river never runs parallel with a road. roadNear marks a tile on a
 	// road or within one tile of it (eight ways); a path is refused when it has a run of roadNear tiles of more than two, or, when the run crosses the road (one road tile at most), of more than four: a crossing
 	// is the approach, the road tile and the way out. The tiles cost more, so a river keeps off roads and crosses them only where it must. VMAPGEN_RIVER_PARALLEL=0 gives the S345 routing.
 	const PARALLEL = !!road && process.env.VMAPGEN_RIVER_PARALLEL !== '0';
 	const roadNear = new Uint8Array(PARALLEL ? W * H : 0);
 	if (PARALLEL) for (let c = 0; c < W * H; c++) if (road[c]) { const x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) roadNear[v * W + u] = 1; } }
 	const NEAR_COST = 10;
-	// S780 (K, 2026-12-26: "there's a river running paralllel with multiple roads"; the lead the same day: five tiles two tiles off look parallel): roadBy marks a tile within two of a road. A river
+	// S780 (the player, 2026-12-26: "there's a river running paralllel with multiple roads"; the lead the same day: five tiles two tiles off look parallel): roadBy marks a tile within two of a road. A river
 	// has at most four such tiles in a row, eight where it crosses the road; one that winds along it, a tile off and back again, passed for several crossings before (rulecheck R20)
 	const roadBy = new Uint8Array(PARALLEL ? W * H : 0);
 	if (PARALLEL) for (let c = 0; c < W * H; c++) if (roadNear[c]) { const x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) roadBy[v * W + u] = 1; } }
@@ -143,7 +143,7 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) cost[y * W + x] = 1 + 6 * noise(x, y) + (under && under[y * W + x] ? 5 : 0);
 	const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 	const wetBeside = c => { if (!water) return false; const x = c % W, y = (c / W) | 0; return N4.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && water[v * W + u]; }); };
-	// a level with a sea (a body of 200 tiles or more): a river runs between water and water or another river, never to the map edge (K,
+	// a level with a sea (a body of 200 tiles or more): a river runs between water and water or another river, never to the map edge (the player,
 	// 2026-10-12, his XL Mediterranean on Coldshadow, "strange creek beginning and ends": 6 of his rivers' 9 ends lay on the map edge and
 	// 1 at the sea; the engine's own Coldshadow 144 with water has none on the edge). VMAPGEN_RIVER_SEA_ENDS=0 keeps the edge.
 	let sea = false;
@@ -161,7 +161,7 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	// nor does one begin or end at a mountain or a lake that stands on the beach: within two tiles of the water it reads as a river that stops short of the sea (39 of 103 ends at the sea on 20 water maps)
 	const onBeach = new Uint8Array(mouths && water ? N : 0);
 	if (onBeach.length) for (let c = 0; c < N; c++) if (water[c]) { const x = c % W, y = (c / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H) onBeach[v * W + u] = 1; } }
-	// and it keeps off the beach while there is another way (K's picture of 11-02: a stream that runs along the shore before it stops; 47 tiles at the longest before S679, stock's longest 19)
+	// and it keeps off the beach while there is another way (the player's picture of 11-02: a stream that runs along the shore before it stops; 47 tiles at the longest before S679, stock's longest 19)
 	for (let c = 0; c < onBeach.length; c++) if (onBeach[c]) cost[c] += 10;
 	const onEdge = c => { if (sea) return false; const x = c % W, y = (c / W) | 0; return x === 0 || y === 0 || x === W - 1 || y === H - 1; };
 	const riverBeside = c => { const x = c % W, y = (c / W) | 0; return N4.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && cells.has(v * W + u); }); };
@@ -173,13 +173,13 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	// an end: free ground on the edge, beside water, or beside a river already laid
 	// an end is in view: not under scenery
 	const isEnd = c => free(c) && !onRoad(c) && !(under && under[c]) && (onEdge(c) || seaEnd(c) || riverBeside(c));
-	// S679 (K, 2026-10-12: "strange creek beginning and ends"; 2026-10-07: "dead-ending out in the open"): a river runs from a mountain to a lake, as the engine's do. It starts on a free tile
+	// S679 (the player, 2026-10-12: "strange creek beginning and ends"; 2026-10-07: "dead-ending out in the open"): a river runs from a mountain to a lake, as the engine's do. It starts on a free tile
 	// beside a mountain's picture and ends beside a lake's, at the sea, or in a river already laid; the map's edge takes one end of a river in EDGE_RIVERS of them, and of a wheel's river where nothing better is near (the originals: 8 percent of ends).
 	// Without the two maps (a caller with a bare grid) the ends are the edge, water and other rivers, as before.
 	const RULE = !!(mountain && lake);
 	const beside = (m, c) => { const x = c % W, y = (c / W) | 0; return N4.some(([dx, dy]) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && m[v * W + u]; }); };
 	const inView = c => free(c) && !onRoad(c) && !(under && under[c]);
-	// S780 (K, 2026-12-26: "one that terminates on the road dead-end style (illegal as far as i knew)"): a river neither begins nor ends within a tile of a road. Its way was held off the roads, its two ends were not asked:
+	// S780 (the player, 2026-12-26: "one that terminates on the road dead-end style (illegal as far as i knew)"): a river neither begins nor ends within a tile of a road. Its way was held off the roads, its two ends were not asked:
 	// a mountain or a lake with a road beside it took the river up to the road, and there it stopped (rulecheck R22: 40 places on 32 of 84 Classic maps of 0.3.41)
 	const offRoad = c => !(PARALLEL && roadNear[c]);
 	const EDGE_RIVERS = 0.1, SPENT_AFTER = 120;
@@ -190,14 +190,14 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 	let failed = 0;
 	const dist = new Float64Array(N), prev = new Int32Array(N);   // doubles, as the heap holds them: a float32 store skipped tiles
 	// River nodes first, as the engine's RiverPlacer connects its nodes before anything (ObjectManager: a Water Wheel's visiting tile is
-	// a river node; the engine's 98 maps: 158 of 159 wheels within a tile of a river, ours 4 of 81; K, 2026-11-02, item 21). Each node
+	// a river node; the engine's 98 maps: 158 of 159 wheels within a tile of a river, ours 4 of 81; the player, 2026-11-02, item 21). Each node
 	// is the free ground beside one object; the cheapest way from any of it to an end (edge, water, a river) is laid, of any length.
-	// S058 (K, 2026-11-11: "we should determine if the water wheel is usually on a stream in VCMI, and make it so if so"; stock 145 of 145). The way was the cheapest one, and when it ran beside a road
+	// S058 (the player, 2026-11-11: "we should determine if the water wheel is usually on a stream in VCMI, and make it so if so"; stock 145 of 145). The way was the cheapest one, and when it ran beside a road
 	// (S449, parallelRun) the wheel's river was dropped with no second try: dry wheels 0 of 91 before that rule, 13 of 90 after it (Classic 144, Opus Map Vision, 2026-12-21). So the search obeys the rule:
 	// a state is a tile and what parallelRun would know there, and the way found is the cheapest legal one. The search runs from the wheel: a run of road-near tiles may contain one road tile, up to three
 	// tiles before it and two after it, four in all; without a road tile, two. A run of three with no road tile yet is open: only a road tile may follow it.
 	// A wheel that stands beside a road may leave it: up to four road-near tiles from the wheel, the wheel's own among them, with no road tile, or four with the crossing. (Its first four tiles were not counted
-	// at all until the lead's ruling of 2026-12-21, K's "PARALLEL WITH IT SHOULD NEVER HAPPEN": Coldshadow seed 2 had 7 in a row, 2 of them on the road.) A wheel with no such way is named in cells.dryNodes,
+	// at all until the lead's ruling of 2026-12-21, the player's "PARALLEL WITH IT SHOULD NEVER HAPPEN": Coldshadow seed 2 had 7 in a row, 2 of them on the road.) A wheel with no such way is named in cells.dryNodes,
 	// and generate.js puts another building in its place (wheelswap.js).
 	//   k 0..3: one to four road-near tiles from the wheel. 4: off the road's side. 5, 6, 7: one, two, three road-near tiles. 8..: a road tile met, run r (1..4), a tiles after it (0..2): 8 + (r - 1) * 3 + a.
 	// S780 (the Reviewer and the lead, 2026-12-26: "a water wheel's river gets the same rule as the others"): and the state knows the run of tiles within two of a road (roadBy) as `winds` counts it, so the cheapest
@@ -286,7 +286,7 @@ function routeRivers(W, H, rng, share, { forbid = null, water = null, open = nul
 		const spent = RULE && failed >= SPENT_AFTER;
 		const ends = RULE ? c => inView(c) && (toEdge ? onEdge(c) && offRoad(c) : ((beside(lake, c) || ((toRock || spent) && beside(mountain, c))) && !onBeach[c] && offRoad(c)) || seaEnd(c) || joins(c)) : isEnd;
 		// end to end 15 to 35% of the map's span: a river that reads as one, crossing a zone wall or two under its scenery
-		// shorter after each try that found no end, down to 8 (an island is smaller than the span: K's islands map had none)
+		// shorter after each try that found no end, down to 8 (an island is smaller than the span: the player's islands map had none)
 		// a mountain and its lake are 5 to 14 tiles apart at the least (stock's rivers: median 23 to 38 tiles long, the originals' 17), nearer after many tries without one
 		// drawnLength (a free layout): and the river is at most twice that long, a little more after each try without one. With no upper end the cheapest way from a mountain with no lake near it ran on to one far off or into another river
 		// (Classic 144, 20 maps: 4.5 rivers a 10,000 land of 26 tiles at the median, 63 percent of the water in rivers over 60; the 159 originals 10.3, 17 and 25). Such a mountain is passed over and another drawn. A template's
@@ -353,7 +353,7 @@ function buildRiverNetwork(W, H, rng, share = 0.018, route = null) {
 
 /**
  * What the finished level says to a river: { forbid, under, nodes, mountain, lake }, tiles of level li.
- * forbid: every visited object's tiles, every pickup's, every stack's 3x3, and the pictures of the mountains and lakes a river runs between (K, 2026-10-07: no river under an
+ * forbid: every visited object's tiles, every pickup's, every stack's 3x3, and the pictures of the mountains and lakes a river runs between (the player, 2026-10-07: no river under an
  * object or its guard's ring, and none that ends in the open). under: plain scenery (nothing to visit), which a river may pass beneath (the lead's option C).
  * nodes: per water wheel the tiles its river may begin on. mountain, lake: the pictures of the objects whose type is exactly `mountain` or `lake`, the engine's own river
  * source and sink (ObstaclePlacer.cpp 155 to 160, by type name, so a mod's count too and none is listed here). Only their blocked tiles, 80 percent drawn at the median; the
@@ -388,7 +388,7 @@ function riverGround(objects, li, W, H, road) {
 		if (wheel) wheels.push(o);
 		const door = wheel ? new Set([...vis, ...wheelPool(o)].map(([x, y]) => x + ',' + y)) : null;
 		for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (!(door && door.has(x + ',' + y))) mark(x, y);
-		// S614 (K, 2026-11-28, his playtest map: "incorrect river start", a river ending on grass one tile short of a water wheel's pool): the wheel's
+		// S614 (the player, 2026-11-28, his playtest map: "incorrect river start", a river ending on grass one tile short of a water wheel's pool): the wheel's
 		// visiting tile lies on its pool and is where the engine's river starts (RiverPlacer takes the object's visitable position as the node), so a
 		// river may lie on it; ours kept off every visiting tile and began beside the building's body, a tile off the pool
 		if (!wheel) for (const [x, y] of vis) mark(x, y);

@@ -1,6 +1,6 @@
 /**
  * thin-rock-late.test.js - no rock on the underground is left outside every 2x2 block of rock: such an arm has no floor edge drawn round
- * it and shows as black squares (K, 2026-10-12, his small Coldshadow seed 876637007: "black squares in front of the stronghold castle",
+ * it and shows as black squares (the player, 2026-10-12, his small Coldshadow seed 876637007: "black squares in front of the stronghold castle",
  * "all labelled as rock"). thinRockToFloor ran before the passes that open rock later (a town's front tile, the zone joins); it runs once
  * more at the end. 72x72 four players two levels seed 1: five such cells before.
  */

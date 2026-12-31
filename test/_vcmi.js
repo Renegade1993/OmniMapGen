@@ -23,7 +23,7 @@ const TEST_ROOT = process.env.VMAPGEN_TEST_ROOT
 // every test that generates would fail with a long stack; refuse once, here, and say what to set.
 if (!require('fs').existsSync(TEST_ROOT)) {
 	throw new Error(`The test install ${TEST_ROOT} does not exist. Set VMAPGEN_TEST_ROOT to the VCMI test install `
-		+ `(for the project's layout: VMAPGEN_TEST_ROOT="C:/AI Projects/Heroes 3/VCMI/dmbtest") and run the suite again.`);
+		+ `(for the project's layout: VMAPGEN_TEST_ROOT="<project>/VCMI/dmbtest") and run the suite again.`);
 }
 const TEST_USER_DIR = process.env.VMAPGEN_TEST_USER_DIR || null;
 
@@ -45,7 +45,7 @@ function useTestRoots() {
 
 /**
  * Where tests put fixtures and output maps: VCMIMapGen\.tmp\test, never the
- * user's TEMP. K's rule (2026-09-26): files go in the project folder or DMB's
+ * user's TEMP. the player's rule (2026-09-26): files go in the project folder or DMB's
  * own program and user folders, not in a place a framework picks by default.
  */
 function testTmp() {
@@ -55,7 +55,7 @@ function testTmp() {
 }
 
 /**
- * Every map a test makes is asked for Kaylan's map rules (src/rulecheck, S781), and what it breaks is kept in one file for the run: a line a map. tools/rulecheck/rulecheck.js --log FILE reads it, red when a rule is broken; the
+ * Every map a test makes is asked for the map rules (src/rulecheck, S781), and what it breaks is kept in one file for the run: a line a map. tools/rulecheck/rulecheck.js --log FILE reads it, red when a rule is broken; the
  * tests themselves stay about their own subject.
  */
 process.env.VMAPGEN_RULES_LOG = process.env.VMAPGEN_RULES_LOG || require('path').join(testTmp(), 'rules.jsonl');
@@ -70,7 +70,7 @@ const spriteRoots = () => [TEST_ROOT, process.env.VMAPGEN_SPRITE_ROOT].filter(Bo
 function needSprites(...animations) {
 	const { spriteOf } = require('../src/biome/pictures'), none = animations.filter(a => !spriteOf(a, spriteRoots()));
 	if (none.length) throw new Error(`No sprite for ${none.join(', ')} in ${spriteRoots().join(' or ')}. Set VMAPGEN_SPRITE_ROOT to a folder that contains the game's Data folder (for the project's layout: `
-		+ `VMAPGEN_SPRITE_ROOT="C:/AI Projects/Heroes 3/.tmp/opus-seeing/kenv-opus") and run the suite again.`);
+		+ `VMAPGEN_SPRITE_ROOT="<project>/.tmp/opus-seeing/kenv-opus") and run the suite again.`);
 }
 
 module.exports = { TEST_ROOT, TEST_USER_DIR, genEnv, useTestRoots, testTmp, spriteRoots, needSprites };

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * neutral_blocks.js - the neutral value of every slider with a Template notch, and the bar range round it, for each template, map size and player count (S434, K, the fourth time: "\"Template\"
+ * neutral_blocks.js - the neutral value of every slider with a Template notch, and the bar range round it, for each template, map size and player count (S434, the player, the fourth time: "\"Template\"
  * setting should be in the middle so the players can adjust up or down"; S386, S401, S402: "it should always start with the template neutral value, and let the player adjust up or down from the
  * middle of the bar slider").
  *
@@ -75,7 +75,7 @@ function build(info) {
 						if (inert[name] || inert['*named']) continue;
 						if (Number.isFinite(Number(base[k.key]))) n[k.key] = Number(base[k.key]);
 					}
-					// Special buildings on a named template: Template is none (S366, K: "Coldshadow none; slide up to add"), not the lever's default of 1
+					// Special buildings on a named template: Template is none (S366, the player: "Coldshadow none; slide up to add"), not the lever's default of 1
 					if (n.specialDensity !== undefined) n.specialDensity = 0;
 				}
 				const r = {};
@@ -86,7 +86,7 @@ function build(info) {
 					if (!rg) (ends[name] = ends[name] || new Set()).add(key);
 				}
 				neutral[s][p] = n; range[s][p] = r;
-				// S444 (K: Biome size and Start biome size tops widen on a named template so the template's own value has room above it): the top is the neutral plus the room it has below the lever's
+				// S444 (the player: Biome size and Start biome size tops widen on a named template so the template's own value has room above it): the top is the neutral plus the room it has below the lever's
 				// minimum (the same room up and down), and never under the lever's own maximum; Start biome size stops at 1 (a start zone cannot be more than the whole map). Checked on the generator:
 				// every named template at 72 wide accepts Biome size up to 6 times its neutral and Start biome size 0.9 and 1 (s444_probe.js, exit 0 and the same zone count on each).
 				if (named) {

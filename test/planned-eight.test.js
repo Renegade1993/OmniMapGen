@@ -23,5 +23,5 @@ for (const [side, players] of [[72, 7], [72, 8], [108, 7], [108, 8]]) test(`${pl
 });
 
 test('the command line asks for a plan with two to eight players', () => {
-	const s = fs.readFileSync(path.join(__dirname, '../src/main/generate-cli.js'), 'utf8'); assert.match(s, /mapColors\.length >= 2 && mapColors\.length <= 8 && Math\.min\(W, H\) >= 72/);
+	const s = fs.readFileSync(path.join(__dirname, '../src/main/generate-cli.js'), 'utf8'); assert.match(s, /mapColors\.length >= 2 && mapColors\.length <= 8 && Math\.min\(W, H\) >= 36/);
 });

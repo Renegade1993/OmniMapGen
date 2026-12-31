@@ -2,7 +2,7 @@
  * phases.js - the generator's real stages, in the order it goes through them,
  * with the words the game's load screen shows for each.
  *
- * K (2026-09-27): the load screen's bar can sit still long enough to look
+ * the player (2026-09-27): the load screen's bar can sit still long enough to look
  * broken while a map is made; he wants flavour text that follows the real
  * work, one line per stage ("Founding Towns", "Sculpting Erathia",
  * "Engineering Roads", "Discovering Resources"). As the generator enters a
@@ -32,7 +32,7 @@ const PHASES = [
 	['ridges', 'Raising the Ridges'],                // the interior masses, grown as the engine grows them
 	// the lower level's own run through the long stages (a stage is announced once, and level 1 meets them after
 	// level 0 has passed, so each has a twin that only level 1 announces: phase() below). One line of them names the underground, the
-	// rest do not (K, 2026-10-24: "too many mentions of the depths in the load screens"); a one-level map announces none of them.
+	// rest do not (the player, 2026-10-24: "too many mentions of the depths in the load screens"); a one-level map announces none of them.
 	['sculptBelow', 'Sculpting the Underworld'],
 	['landsBelow', 'Staining the Stone'],
 	['bordersBelow', 'Setting the Boundary Stones'],

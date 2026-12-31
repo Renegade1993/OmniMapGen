@@ -3,7 +3,7 @@
  * breachguard.js - a guard where the last road passes opened a wall between two zones (S048; the lead, 2026-12-21: "No start walks into another start's zone
  * without a fight").
  *
- * A road step that meets at a corner only is joined whatever the layout (K, 2026-10-22), so the final call of gateroad.js closeDiagonalSteps clears scenery on a
+ * A road step that meets at a corner only is joined whatever the layout (the player, 2026-10-22), so the final call of gateroad.js closeDiagonalSteps clears scenery on a
  * zone line too. That runs in the export, after the zone joins were guarded: on Classic 72x72 eight players seed 3 it took the wall between two starts at
  * (32,8), and each walked through the other's zone with no fight and took twice what the other starts did. closeDiagonalSteps writes the tile to plan.roadBreaches
  * where clearing it opens a walk from one zone into another; here, on the finished objects, each such tile where a step between the two zones is still out of every

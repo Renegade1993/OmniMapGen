@@ -76,7 +76,7 @@ test('Hub on a made-up cut: starts that do not touch the hub get portal pairs, w
 	const { familyConnections, ensureConnected } = require('../src/biome/biomes');
 	const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
 	// 2026-11-07 (the suite's debt; broken by 760c0c7 on 0.3.27): the start-exit pass turns a portal link between biomes joined by a walk under SHORTCUT tiles, at least
-	// 24, into a land link (K, 2026-11-02, the game he and a player abandoned: a monolith pair that only moves a hero round where he can already walk). On the cut of 10 by 10
+	// 24, into a land link (the player, 2026-11-02, the game he and a player abandoned: a monolith pair that only moves a hero round where he can already walk). On the cut of 10 by 10
 	// every walk is shorter than that, so no pair survived. The made-up cut is ten times as wide (100 by 100), where a portal is a shortcut again.
 	const seeds = [{ x: 0, y: 0, player: 1 }, { x: 100, y: 0, player: 2 }, { x: 50, y: 50 }, { x: 50, y: 0 }];
 	const edge = (a, b, n) => ({ a, b, borderCells: new Array(n).fill(0) });
@@ -167,7 +167,7 @@ test('Ring and Chain on a made-up cut: the rim biomes in a circle, Chain one lin
 		assert.deepStrictEqual(pairs, []);
 		assert.strictEqual(missing.length, family === 5 ? 0 : 1, `family ${family} seed ${s}: rim links ${ring}`);
 		if (family === 6) for (const z of [rim[missing[0]], rim[(missing[0] + 1) % 8]]) assert.ok(!seeds[z].player, `Chain left out a link at start ${z}`);
-		// 2026-11-07 (the suite's debt; 760c0c7): the start-exit pass gives every start a land road to the middle (K, 2026-11-02: "it seems like there is only one way in and
+		// 2026-11-07 (the suite's debt; 760c0c7): the start-exit pass gives every start a land road to the middle (the player, 2026-11-02: "it seems like there is only one way in and
 		// out of each start"), so the Ring's inner biome still hangs by one link, and the Chain, whose gap cuts a start from the hanging link, may take one more road in for
 		// that start: at most one link a start, and every start reaches the inner biome by land without passing the other start's biome.
 		const into = [0, 1, 2, 3, 5, 6, 7, 8].filter(z => open(out, z, 4));

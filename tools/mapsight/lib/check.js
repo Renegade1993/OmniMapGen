@@ -1,7 +1,7 @@
 'use strict';
 /**
  * check.js - the hard checks: what must be zero on a map before anyone is shown it, whatever any score says.
- * K, 2026-10-01, after a map that scored 85.8% had broken roads and bubble caves: the suite flagged the roads and
+ * the player, 2026-10-01, after a map that scored 85.8% had broken roads and bubble caves: the suite flagged the roads and
  * nobody looked. The engine's own maps of 72 tiles and up pass every check here.
  *
  *   mapsight check FILE...        one line a map, PASS or FAIL with what failed; exit code 1 if any map fails
@@ -11,15 +11,15 @@
  *                 road (sight.roadEnds; the engine: none on maps wider than 72)
  *   starts        a player town with no open ground at its gate
  *   sealed        a town, mine or dwelling no hero can reach from any start, even fighting through every guard and
- *                 taking every monolith and gate (K, 2026-10-03: a start zone's second town and its sawmill shut in a
+ *                 taking every monolith and gate (the player, 2026-10-03: a start zone's second town and its sawmill shut in a
  *                 five-tile pocket on his medium Coldshadow; every check above passed it). A walk that reaches a
  *                 shipyard or a boat sails: water opens and the walk runs again (islands maps read as sealed before)
- *   empty zones   a zone of the template with under 1 object a hero visits per 100 of its tiles (K's 72x72 seed
+ *   empty zones   a zone of the template with under 1 object a hero visits per 100 of its tiles (the player's 72x72 seed
  *                 1805021841, 2026-10-03, "huge step backwards": 19 of 21 zones empty after a sweep dropped 362 objects;
  *                 the engine's zones carry 5 or more per 100 tiles)
  *   split zones   a zone whose open land falls into walkable pieces, the largest under 70% of it and more than 40 tiles, and a piece
  *                 of 40 tiles or more no start reaches (pieces the starts reach round through other zones are a note; the lead, 2026-10-15)
- *                 elsewhere: a part a hero reaches only by monolith or not at all (K's 36x36 s641954708, 2026-10-04: "top
+ *                 elsewhere: a part a hero reaches only by monolith or not at all (the player's 36x36 s641954708, 2026-10-04: "top
  *                 right biome is half untraversable"; portals are not walking)
  *   own town      a town in a start's own zone that the start reaches only by fighting a guard (the same map: the
  *                 zone's second town lay past a treasure guard whose ring covered the only corridor; the engine never
@@ -67,7 +67,7 @@ function checkMap(file) {
  * Share of land a hero can stand on (not scenery, not an object; water and rock are not land), whole map and per zone
  * of 40 land tiles or more, lowest first. The engine's own maps at the size they were made (2026-10-04, Coldshadow's
  * Fantasy at 144 and 25-zone templates down to 36): 34-44% one level at 72 and 108, 51-62% two levels at 36 and 72,
- * 56-58% at 144; lowest zones 8-47%. K's "top right biome is half untraversable" was a 33% zone on a 43% map.
+ * 56-58% at 144; lowest zones 8-47%. the player's "top right biome is half untraversable" was a 33% zone on a 43% map.
  */
 function openGround(M) {
 	let land = 0, open = 0;
@@ -142,11 +142,15 @@ function reachFromStarts(M) {
 		const q = [], usedKey = new Set();
 		let boat = false;
 		const push = i => { if (!seen[i] && passable[i]) { seen[i] = 1; q.push(i); } };
+		// a border guard or gate opens for a hero who has been in its color's tent, wherever that stands: a land shut by one is a keymaster pocket, no seal (108x108 seed 6033, 0.3.43's map with "23 sealed places"; S956)
+		const tents = new Set(), locks = new Set(), unlock = o => { for (const [x, y] of o.cells) { passable[idx(o.l, x, y)] = 1; push(idx(o.l, x, y)); } };
 		for (const t of starts) for (const [x, y] of t.entr) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inb(x + dx, y + dy)) push(idx(t.l, x + dx, y + dy));
 		for (let h = 0; h < q.length; h++) {
 			const i = q[h], l = Math.floor(i / (W * H)), r = i % (W * H), x = r % W, y = (r / W) | 0;
 			for (const o of touch.get(i) || []) {
 				if (/^(shipyard|boat)$/.test(o.type)) boat = true;
+				if (/^border(Guard|Gate)$/.test(o.type)) { locks.add(o); if (tents.has(o.subtype)) unlock(o); }
+				if (o.type === 'keymasterTent' && !tents.has(o.subtype)) { tents.add(o.subtype); for (const g of locks) if (g.subtype === o.subtype) unlock(g); }
 				const k = portalKey(o);
 				if (!k || usedKey.has(k)) continue;
 				usedKey.add(k);
@@ -173,7 +177,7 @@ function sealedObjects(M) {
 /** Template zones with under 1 visitable object, pickup or guard per 100 of their tiles (zones of 50 tiles or more). */
 /**
  * Subterranean gates and monoliths with no road on or beside their visiting tile while the free ground they open onto
- * holds road (K, 2026-10-04: "portals and subterranean gates are still being missed by roads"; the engine runs the road
+ * holds road (the player, 2026-10-04: "portals and subterranean gates are still being missed by roads"; the engine runs the road
  * onto the visiting tile). One behind a guard ring with no road on its side is not counted.
  */
 function teleportsOffRoad(M) {
@@ -209,7 +213,7 @@ function teleportsOffRoad(M) {
 }
 
 /**
- * The pair rule for roads at portals (S477; K, S046: "its not necessary to put a road to every portal, but every portal to a road should go to a portal
+ * The pair rule for roads at portals (S477; the player, S046: "its not necessary to put a road to every portal, but every portal to a road should go to a portal
  * with a road"). A portal whose door has no road while its partner's door has one: gates pair by their coordinates on the two levels, two-way monoliths
  * and one-way ends by type and colour. The originals' share of doors with a road is about 10 percent (two-way 9.8, gates 9.3, one-way 3.4; the Checker,
  * 2026-11-22), so a door with no road is the rule and the half of a pair is the defect. Replaces teleportsOffRoad as a fail.
@@ -218,7 +222,15 @@ function portalPairKey(o) {
 	if (o.cls === 'gate') return `g${o.x},${o.y}`;
 	return /OneWay/i.test(o.type) ? `ow|${o.subtype}` : `${o.type}|${o.subtype}`;
 }
-function portalDoorRoad(M, o) { return M.road && o.entr.some(([x, y]) => M.inb(x, y) && M.road[M.idx(o.l, x, y)]); }
+/** Whether a portal's door has a road a player sees: a road tile on the door that goes on past the picture and is more than three tiles long. One tile on the door itself, under the picture, is none (the Reviewer, finding 28, December 31st, 2026: 10 doors on 20 Coldshadow maps passed). */
+function portalDoorTile(M, o) { return !!M.road && o.entr.some(([x, y]) => M.inb(x, y) && M.road[M.idx(o.l, x, y)]); }
+function portalDoorRoad(M, o) {
+	return !!M.road && o.entr.some(([x, y]) => {
+		if (!M.inb(x, y) || !M.road[M.idx(o.l, x, y)]) return false; const q = [[x, y]], seen = new Set([`${x},${y}`]);
+		for (let h = 0; h < q.length && q.length <= 3; h++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const u = q[h][0] + a, v = q[h][1] + b; if (M.inb(u, v) && !seen.has(`${u},${v}`) && M.road[M.idx(o.l, u, v)]) { seen.add(`${u},${v}`); q.push([u, v]); } }
+		return q.length > 3;
+	});
+}
 function portalRoadHalves(M) {
 	if (!M.road) return [];
 	const groups = new Map();
@@ -228,11 +240,11 @@ function portalRoadHalves(M) {
 		// a colour used by two pairs (more than two ends) cannot be told apart in the file: left out rather than guessed
 		if (list.length !== 2) continue;
 		const withRoad = list.filter(o => portalDoorRoad(M, o));
-		if (withRoad.length && withRoad.length < list.length) for (const o of list) if (!withRoad.includes(o)) out.push(o);
+		for (const o of list) if (!withRoad.includes(o) && (withRoad.length || portalDoorTile(M, o))) out.push(o);
 	}
 	return out;
 }
-/** Portals with road on a cell of their picture that is not the door (a monolith's mask VV/VA draws four cells and has one door): "the road connects to the monolith's front by running underneath it" (K, S053). */
+/** Portals with road on a cell of their picture that is not the door (a monolith's mask VV/VA draws four cells and has one door): "the road connects to the monolith's front by running underneath it" (the player, S053). */
 function portalPictureRoads(M) {
 	if (!M.road) return [];
 	const out = [];

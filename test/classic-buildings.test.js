@@ -1,5 +1,5 @@
 /**
- * classic-buildings.test.js - the hand of building kinds Classic deals once a map (S052, K: "let's do a full scan for any buildings not placed on my map that should have been (vanilla and mods)"): out of the engine's own
+ * classic-buildings.test.js - the hand of building kinds Classic deals once a map (S052, the player: "let's do a full scan for any buildings not placed on my map that should have been (vanilla and mods)"): out of the engine's own
  * pool, by its own fields, small on an old-school map, within ground, worth and limits (classicBuildings.js); and the base game's own kinds no list had (special.js): which land may have which.
  */
 'use strict';

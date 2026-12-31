@@ -1,5 +1,5 @@
 /**
- * creature_extents.js - how far each core creature's map sprite reaches beyond its own tile (K, 2026-10-04: "multi-grid creatures
+ * creature_extents.js - how far each core creature's map sprite reaches beyond its own tile (the player, 2026-10-04: "multi-grid creatures
  * improperly placed clipping onto loot"). A map object is drawn with its sprite's bottom-right corner on its anchor tile's, so a
  * wide or tall sprite covers tiles to the left and above. Read from the .def header and first frame in the sprite archives:
  * the visible box (frame margins and size inside the sprite's full size), in tiles beyond the anchor, left and up.

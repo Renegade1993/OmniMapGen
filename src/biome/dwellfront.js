@@ -1,6 +1,6 @@
 'use strict';
 /**
- * dwellfront.js - on an open field a dwelling of level 4 or more cannot be entered past its stack (S055, K: "t4 and above usually require guard fights to access and flag", and of taking those guards off: "yes, that's
+ * dwellfront.js - on an open field a dwelling of level 4 or more cannot be entered past its stack (S055, the player: "t4 and above usually require guard fights to access and flag", and of taking those guards off: "yes, that's
  * stock vcmi behavior across all maps, and should have never been removed"; the lead, 2026-12-24, for Open Country too).
  *
  * Every such dwelling had its stack, but the tiles past the stack's ring stayed open: approachclose.js closes them with scenery on ground no way is held on, and on a field most of it is held. 19 of 70 fronts could be

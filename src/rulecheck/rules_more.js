@@ -1,9 +1,9 @@
 'use strict';
 /**
- * rules_more.js - the rest of Kaylan's map rules that one finished map can answer (S781), after the first ones of rules.js; the same form, the same numbers as roster\MAP-RULES.md. The rules one map cannot answer (many seeds, the eye, a
+ * rules_more.js - the rest of the map rules that one finished map can answer (S781), after the first ones of rules.js; the same form, the same numbers as roster\MAP-RULES.md. The rules one map cannot answer (many seeds, the eye, a
  * setting the file does not name) stand in NOT_ASKED at the end, each with its reason, so no rule of the list is left out in silence.
  *
- * A number in a rule is Kaylan's where the list says "(his)", else a lane's; it stands beside the rule it belongs to. A rule that needs a setting reads it from the sidecar (lever). check returns { na: why } for a rule that does not
+ * A number in a rule is the player's where the list says "(his)", else a lane's; it stands beside the rule it belongs to. A rule that needs a setting reads it from the sidecar (lever). check returns { na: why } for a rule that does not
  * concern this map, and a string for one that could not be judged.
  */
 const sight = require('./sight');
@@ -93,6 +93,8 @@ const partners = M => once(M, 'partners', () => {
 /** Rooms of a level's ground by its kind: the size of the patch of one ground a tile lies in. */
 const patchSize = M => once(M, 'patches', () => { const id = new Int32Array(M.terr.length).fill(-1), size = []; for (let s = 0; s < id.length; s++) { if (id[s] >= 0) continue; const q = [s], t = M.terr[s]; id[s] = size.length; let n = 0; while (q.length) { const i = q.pop(), [l, x, y] = xy(M, i); n++; for (const [dx, dy] of N4) if (M.inb(x + dx, y + dy)) { const k = M.idx(l, x + dx, y + dy); if (id[k] < 0 && M.terr[k] === t) { id[k] = size.length; q.push(k); } } } size.push(n); } return i => size[id[i]]; });
 
+// a road at a door is more than three tiles long: one tile on a gate's own door, under its picture, is none a player sees (December 31st, 2026)
+const leads = (M, l, x, y) => { const q = [[x, y]], seen = new Set([`${x},${y}`]); for (let h = 0; h < q.length && q.length < 5; h++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const u = q[h][0] + a, v = q[h][1] + b; if (M.inb(u, v) && !seen.has(`${u},${v}`) && road(M, l, u, v)) { seen.add(`${u},${v}`); q.push([u, v]); } } return q.length > 3; };
 const RULES = [
 	// ---- roads
 	{ r: 'R136', s: 'S796', say: 'no road runs on through the entrance tile of a small building',
@@ -102,7 +104,7 @@ const RULES = [
 	{ r: 'R5', s: 'S477 S053', say: 'no road lies under a portal\'s or a gate\'s picture',
 		check(M, flag) { for (const o of M.objs) if (PORTAL(o)) { const door = new Set(o.entr.map(String)), on = pictured(M, o).filter(([x, y]) => !door.has(`${x},${y}`) && road(M, o.l, x, y)); if (on.length) flag(o.l, on[0][0], on[0][1], `road under the picture of ${name(o)}`); } } },
 	{ r: 'R6', s: 'S046', say: 'a portal with a road leads to a portal with a road',
-		check(M, flag) { const on = o => o.entr.some(([x, y]) => road(M, o.l, x, y)); if (roadless(M)) return { na: 'no roads' }; for (const [a, b] of partners(M)) if (!on(a) && on(b)) flag(a.l, ...a.at, `${name(a)} has no road, its other end at L${b.l} (${b.at}) has one`); } },
+		check(M, flag) { const on = o => o.entr.some(([x, y]) => road(M, o.l, x, y) && leads(M, o.l, x, y)); if (roadless(M)) return { na: 'no roads' }; for (const [a, b] of partners(M)) if (!on(a) && on(b)) flag(a.l, ...a.at, `${name(a)} has no road, its other end at L${b.l} (${b.at}) has one`); } },
 	{ r: 'R8', s: 'S053 S274', say: 'no closed ring of road goes round nothing, or round one object alone',
 		check(M, flag) {
 			for (let l = 0; l < M.NL; l++) { const id = new Int32Array(M.W * M.H).fill(-1); let k = 0; for (let s = 0; s < id.length; s++) { if (id[s] >= 0 || M.road[l * M.W * M.H + s]) continue; const q = [s], t = []; id[s] = k; let edge = false; while (q.length) { const c = q.pop(), x = c % M.W, y = (c / M.W) | 0; t.push(c); if (!x || !y || x === M.W - 1 || y === M.H - 1) edge = true; for (const [dx, dy] of N4) if (M.inb(x + dx, y + dy)) { const n = c + dy * M.W + dx; if (id[n] < 0 && !M.road[l * M.W * M.H + n]) { id[n] = k; q.push(n); } } }
@@ -116,7 +118,7 @@ const RULES = [
 		check(M, flag) { for (let l = 0; l < M.NL; l++) for (const [ax, ay] of [[1, 0], [0, 1]]) for (let b = 0; b < (ax ? M.H : M.W); b++) { let run = 0; for (let a = 0; a <= (ax ? M.W : M.H); a++) { const x = ax ? a : b, y = ax ? b : a; if (road(M, l, x, y)) { run++; continue; } if (run > this.MOST) flag(l, x - ax * run, y - ay * run, `${run} tiles dead straight`); run = 0; } } } },
 	{ r: 'R13', s: 'S610 S654', say: 'a road that passes a gold mine within 4 steps runs to its door', NEAR: 4,
 		check(M, flag) { const P = foot(M); for (const o of M.objs) if (o.cls === 'mine' && /gold/i.test(o.subtype)) { if (o.entr.some(([x, y]) => road(M, o.l, x, y)) || M.approach(o).some(i => M.road[i])) continue; const d = stepsFrom(M, M.approach(o), this.NEAR - 1, P); for (const [i, n] of d) if (M.road[i]) { flag(o.l, ...o.at, `a road passes the gold mine ${n + 1} steps from its door`); break; } } } },
-	// the lead's ruling of December 27th, open to Kaylan's correction (S294, S295, 10-06, S226, S811): a start's town always, but where its way out is a portal; any town a road comes near; any other town where the road plan is ours. On a
+	// the lead's ruling of December 27th, open to the player's correction (S294, S295, 10-06, S226, S811): a start's town always, but where its way out is a portal; any town a road comes near; any other town where the road plan is ours. On a
 	// planned map, which has the roads of the original it follows, such a town is named, and red above that original's own share (or all the originals' where the plan names none)
 	{ r: 'R14', s: '09-30 10-06 S294 S295', say: 'every town has a road at its gate', NEAR: 3,
 		check(M, flag) {
@@ -204,14 +206,14 @@ const RULES = [
 	{ r: 'R65', s: '10-08', say: 'nothing a hero visits crosses the top or the left edge of the map',
 		check(M, flag) { for (const o of M.objs) { const m = o.template.mask || []; if (!STANDS(o) || !m.length) continue; if (o.y - (m.length - 1) < 0 || o.x - (Math.max(...m.map(r => r.length)) - 1) < 0) flag(o.l, ...o.at, `${name(o)} over the edge`); } } },
 	// ---- mines, dwellings, towns
-	// red up to the four tiles between the two labs of Kaylan's report (doors (95,130) and (91,133)); named up to the lanes' nine
+	// red up to the four tiles between the two labs of the player's report (doors (95,130) and (91,133)); named up to the lanes' nine
 	{ r: 'R66', s: 'S433', say: 'no two mines of one kind right next to each other', RED: 4, NEAR: 8,
 		check(M, flag) { pairs(M.objs.filter(o => o.cls === 'mine'), tilesAt, this.NEAR, (a, b, d) => { if (name(a) === name(b)) flag(a.l, ...a.at, `${name(a)} ${d} tiles from another at (${b.at})`, d > this.RED); }); } },
 	{ r: 'R67', s: 'S340', say: 'a Classic map keeps a few gold mines: 3 from 108 on, 2 below',
 		check(M, flag) { if (!templateOf(M)) return NO_TEMPLATE; if (!isT(M, /^Classic$/)) return { na: 'Classic only' }; const n = M.objs.filter(o => o.cls === 'mine' && /gold/i.test(o.subtype)).length, want = M.W >= 108 ? 3 : 2; if (n < want) flag(0, 0, 0, `${n} gold mines, ${want} wanted`); } },
 	{ r: 'R68', s: 'S059', say: 'a mine\'s picture belongs to the ground it stands on',
 		check(M, flag) { for (const b of artFaults(M)) if (b.o.cls === 'mine') flag(b.o.l, ...b.o.at, `${name(b.o)} made for ${b.allowed.slice(0, 3).join(', ')} on ${b.terrain}`); } },
-	// red from 20 percent, as in dwelling-front-guard: Kaylan's "usually", by VCMI's rule (the lead, 2026-12-27)
+	// red from 20 percent, as in dwelling-front-guard: the player's "usually", by VCMI's rule (the lead, 2026-12-27)
 	{ r: 'R69', s: 'S055', kind: 'share', bar: 0.20, say: 'every dwelling of level 4 or more has a guard on its front',
 		check(M, flag) { if (lever(M, 'guardDwellings', 1) === 0) return { na: 'guards on dwellings are off' }; const c = CHECKS['approach-open'](M); if (c.skipped) return { na: c.skipped }; if (!c.nums.levels) return 'the levels of the dwellings are not known here'; for (const o of c.nums.open.dwellings) flag(o.l, ...o.at, `${bare(o.subtype)} can be entered past its guard`); return { of: c.nums.nDwellings }; } },
 	{ r: 'R70', s: '10-08', say: 'in a start\'s land every dwelling is of the start town\'s kind',
@@ -290,14 +292,14 @@ const RULES = [
 	{ r: 'R133', s: 'S350 S364 S371', say: 'with special buildings off there is none',
 		check(M, flag) { if (!M.zones || !M.zones.options) return NO_SETTINGS; const v = lever(M, 'specialMode', NaN); if (v !== 0) return { na: 'they are not off' }; for (const o of M.objs) if (/^(randomDwelling|specialBuilding)/.test(o.type)) flag(o.l, ...o.at, name(o)); } },
 	// ---- borders between grounds
-	// S824 (K, 2026-12-27, on Shadow Valleys: "ours is the only one where biomes aren't completely delineated by decoration/not open on any interfaces"): a border between two grounds is closed by scenery but at its passages.
+	// S824 (the player, 2026-12-27, on Shadow Valleys: "ours is the only one where biomes aren't completely delineated by decoration/not open on any interfaces"): a border between two grounds is closed by scenery but at its passages.
 	// Two neighboring land tiles of the surface (four ways) of different ground, closed where one of the two is blocked, pickups and stacks aside: the count of the lead's seams.py and Map Vision's seamtable.js, so the figures
 	// compare. Red above the open share of the original a planned map follows, else of VCMI's maps (the originals for Classic) of the template (bars.json). The places: the open stretches, the longest first.
 	{ r: 'R138', s: 'S824', kind: 'share', say: 'a border between two grounds is open only at its passages', LEAST: 40, LOOSE: /^(monster|randomMonster|resource|randomResource|treasureChest|artifact|randomArtifact|campfire)/,
 		check(M, flag) {
 			const W = M.W, n = W * M.H, ground = i => (/^(wa|wt|rc|ro)$/.test(M.terr[i]) ? null : M.terr[i]), shut = new Uint8Array(n), open = new Set(); let of = 0, through = 0;
 			for (const o of M.objs) if (!o.l && !this.LOOSE.test(o.type) && o.template && o.template.mask) o.template.mask.forEach((row, j) => [...String(row)].forEach((k, i) => { const x = o.x - (row.length - 1 - i), y = o.y - (o.template.mask.length - 1 - j); if (/[BHX]/.test(k) && M.inb(x, y)) shut[y * W + x] = 1; }));
-			// a guarded road crossing is a passage, no open border (the lead, December 30th: the road's own crossing is not what Kaylan means): where a stack's nine tiles carry a road, a pair of them on or beside that road is
+			// a guarded road crossing is a passage, no open border (the lead, December 30th: the road's own crossing is not what the player means): where a stack's nine tiles carry a road, a pair of them on or beside that road is
 			// left out of the open ones. A road that crosses with no stack still counts. Ours, VCMI's maps and the originals alike
 			const passage = new Set(), by = (a, b) => Math.abs(a % W - b % W) <= 1 && Math.abs(((a / W) | 0) - ((b / W) | 0)) <= 1;
 			for (const m of M.monsters) {
@@ -316,7 +318,7 @@ const RULES = [
 	// S824 (the lead, December 28th; Opus Map Vision's handover: R14 asks only for a road at the gate and passed a torn net): the starts stand on one road net where the original's do. A net is a piece of road joined
 	// corner to corner on the surface; a start town stands on the largest net within a tile of its door. The originals' figures: the Reviewer's nets.py over 35 maps (bars.json R139). Red where the original a planned
 	// map follows has every start on one net; on the others a different number of nets is named only.
-	// K, S781: no start walks into another's country without a fight. Walked from the start's own door over open ground, loot and monolith or gate pairs, never into a stack's ring (a building's door is no way through). Another
+	// the player, S781: no start walks into another's country without a fight. Walked from the start's own door over open ground, loot and monolith or gate pairs, never into a stack's ring (a building's door is no way through). Another
 	// start's town is red. A neutral town is named only: 12 of the 28 originals let a start walk to one (Opus Map Vision, 2026-12-29).
 	{ r: 'R140', s: 'S781', say: 'no start walks to another start\'s town without a fight',
 		check(M, flag) {
@@ -335,6 +337,12 @@ const RULES = [
 				}
 				return { from, q };
 			};
+			// whether the walk still comes to one of `goal` with `ban` shut: ended there, on plain fields (S951: this question took 28 seconds of a 252x252 map)
+			const met = new Int32Array(M.NL * M.W * M.H), line = new Int32Array(M.NL * M.W * M.H), can = new Int8Array(M.NL * M.W * M.H); let turn = 0; const open1 = i => { if (!can[i]) can[i] = open(i) ? 1 : -1; return can[i] > 0; };
+			const comes = (home, ban, goal) => { turn++; let end = 0; const go = k => { if (k !== ban && met[k] !== turn && open1(k)) { met[k] = turn; line[end++] = k; return goal.has(k); } return false; };
+				for (const i of M.approach(home)) if (go(i)) return true;
+				for (let h = 0; h < end; h++) { const i = line[h], [l, x, y] = xy(M, i); for (const [a, b] of N8) if (M.inb(x + a, y + b) && go(M.idx(l, x + a, y + b))) return true; for (const k of hop.get(i) || []) if (go(k)) return true; }
+				return false; };
 			const told = new Set();
 			for (const s of S) {
 				const home = mine(s); if (!home) continue;
@@ -348,7 +356,7 @@ const RULES = [
 					const way = []; for (let c = i; c >= 0; c = from.get(c)) way.push(c);
 					way.reverse();
 					// the narrowest places: the tiles of the way where one shut tile alone parts the two, the ones a stack or a tree would close it at
-					const cuts = way.slice(1, -1).filter(c => !M.approach(t).some(d => walk(home, c).from.has(d)));
+					const goal = new Set(M.approach(t)), cuts = way.slice(1, -1).filter(c => !comes(home, c, goal));
 					const [gl, gx, gy] = xy(M, cuts.length ? cuts[(cuts.length / 2) | 0] : way[(way.length / 2) | 0]);
 					// a player who switched the guards off asked for such a way (a slider rules, S358): guards between lands off for any way, guards at portals off for one through a portal
 					const jumps = way.some((c, k) => k && (([l0, x0, y0], [l1, x1, y1]) => l0 !== l1 || Math.max(Math.abs(x0 - x1), Math.abs(y0 - y1)) > 1)(xy(M, way[k - 1]), xy(M, c)));
@@ -358,7 +366,7 @@ const RULES = [
 			}
 			return { of: S.length };
 		} },
-	// K, S781 (the Reviewer's look at Open Country: as many stacks as there should be, and every gate weak). Of all the ways from one start to another, the one whose hardest stack is easiest counts. Red (the lead, 2026-12-29):
+	// the player, S781 (the Reviewer's look at Open Country: as many stacks as there should be, and every gate weak). Of all the ways from one start to another, the one whose hardest stack is easiest counts. Red (the lead, 2026-12-29):
 	// a way that meets nothing above level 1, unless the reference has such a way itself (6 of 67 originals do); and the map's weakest way, one number a map, held like with like against the reference's weakest (bars.json
 	// R141): below half of the original a planned map follows, or below the lowest of VCMI's own maps of a template (between their lowest and their middle it is named). An original is never held against itself. Ways held
 	// by level 2 or 3 are named. A way with no fight is R140's; monsters or guards turned down are the player's ask (S358).

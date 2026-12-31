@@ -83,7 +83,7 @@ test('templates from active mods are listed and load, zipped or loose; a switche
 	}
 });
 
-// The approved-templates list (K, 2026-10-02: "ONLY THOSE THAT HAVE BEEN APPROVED GO IN"): a module's
+// The approved-templates list (the player, 2026-10-02: "ONLY THOSE THAT HAVE BEEN APPROVED GO IN"): a module's
 // approved-templates.json decides which templates are offered, mod-shipped ones included; an empty list offers none.
 function withApproved(content, run) {
 	const { install, user } = makeInstall();

@@ -1,6 +1,6 @@
 /**
  * picked-heroes.test.js - no prison holds a hero a human picked in the lobby (--heroes red=core:gird,tan=core:solmyr; DMB Dev and the
- * lead, 2026-10-14). On K's first try of seed 693382086 the guest's pick Solmyr stood in a prison (25,29) and the host's Gird in another
+ * lead, 2026-10-14). On the player's first try of seed 693382086 the guest's pick Solmyr stood in a prison (25,29) and the host's Gird in another
  * (24,90); the game drops a pick that a hero on the map already is, and the guest got a random hero.
  */
 'use strict';

@@ -1,5 +1,5 @@
 /**
- * special-buildings.test.js - the special buildings of the open layout (S350, K 2026-11-19: "Special buildings (slider on the Treasure page)"): trading posts, universities,
+ * special-buildings.test.js - the special buildings of the open layout (S350, 2026-11-19: "Special buildings (slider on the Treasure page)"): trading posts, universities,
  * sanctuaries, hill forts, cartographers, signs and one-way portals at the original scenarios' rate (special.js RATES: 127 scenarios, per 1,000 ground tiles), times the slider.
  * 0x writes none; 1x lands near the originals' rate; 3x about three times as many; every building stands where a hero can walk to its door; a named template gets none.
  * The 80-map count behind the rates is in the lane log (.tmp\m1118\sample80_*.jsonl on the day); this is the sample the suite can afford.

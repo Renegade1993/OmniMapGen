@@ -1,6 +1,6 @@
 'use strict';
 /**
- * discover.js - discovery avenues that do not start from a named measure. K, 2026-10-01: "i feel like you still don't have
+ * discover.js - discovery avenues that do not start from a named measure. the player, 2026-10-01: "i feel like you still don't have
  * enough different discovery avenues". All compare ours with the engine's maps of the same template.
  *
  *   mapsight neighbours --ours FILE... --engine FILE... [--r 3]   what stands round each kind of object, ranked by difference

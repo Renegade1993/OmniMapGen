@@ -10,7 +10,7 @@
  * --run DIR reads the layout tools/harness/run_grid.py writes: DIR/engine/<id>_s<seed>.vmap (+ .zones.json) and
  * DIR/ours/<id>_s<seed>.vmap (+ .vmap.zones.json). Maps are grouped by <id> (template, size, levels, players, water,
  * monsters). Each group's engine maps give the range per check; each of ours is PASS or FAIL against it. --maps adds
- * maps from K's own route (his game's RandomMaps folder), judged against the one group --match selects. --orig adds
+ * maps from the player's own route (his game's RandomMaps folder), judged against the one group --match selects. --orig adds
  * converted original maps as an extra column for reference (hand-made maps, so never pass/fail).
  */
 const fs = require('fs');
@@ -19,21 +19,21 @@ const sight = require('./sight');
 
 // name, metric, rule against the engine's [min, max]; "why" is what the check stands for
 const CHECKS = [
-	{ name: 'starts underground', m: 'starts_underground', fail: (v, r) => v > r.max, why: 'K: "players are spawning underground"' },
-	{ name: 'neutral dragon dwellings', m: 'neutral_dragon_dwellings', fail: (v, r) => v < r.min, why: 'K: "no neutral crystal/faerie/azure/rust dragon creature generation buildings"' },
+	{ name: 'starts underground', m: 'starts_underground', fail: (v, r) => v > r.max, why: 'The player: "players are spawning underground"' },
+	{ name: 'neutral dragon dwellings', m: 'neutral_dragon_dwellings', fail: (v, r) => v < r.min, why: 'The player: "no neutral crystal/faerie/azure/rust dragon creature generation buildings"' },
 	{ name: 'dragon zones without a town', m: 'dragon_zones_no_town', fail: (v, r) => v < r.min, why: 'Coldshadow central dragon caches' },
-	{ name: 'high loot reachable past no guard', m: 'high_open', fail: (v, r) => v > r.max + 0.05, pct: true, why: 'K: "the guards have to block access"' },
+	{ name: 'high loot reachable past no guard', m: 'high_open', fail: (v, r) => v > r.max + 0.05, pct: true, why: 'The player: "the guards have to block access"' },
 	{ name: 'relics, majors, Pandoras open', m: 'prize_open', fail: (v, r) => v > r.max + 2 },
 	{ name: 'dwellings reachable past no guard', m: 'dwelling_open', fail: (v, r) => v > r.max + 0.05, pct: true },
 	{ name: 'high loot walkable from a start', m: 'high_walkable', fail: (v, r) => v > r.max + 0.05, pct: true },
-	{ name: 'road tiles reaching no building', m: 'road_orphan_tiles', fail: (v, r) => v > r.max + 10, why: 'K: roads "disconnected nearby"' },
-	{ name: 'road ends short of an entrance', m: 'entrance_near_miss', fail: (v, r) => v > r.max, why: "K's broken-road-connection example" },
-	{ name: 'road ends at nothing', m: 'road_end_at_nothing', fail: (v, r) => v > r.max, why: 'K: roads "T off to nowhere"' },
+	{ name: 'road tiles reaching no building', m: 'road_orphan_tiles', fail: (v, r) => v > r.max + 10, why: 'The player: roads "disconnected nearby"' },
+	{ name: 'road ends short of an entrance', m: 'entrance_near_miss', fail: (v, r) => v > r.max, why: "The player's broken-road-connection example" },
+	{ name: 'road ends at nothing', m: 'road_end_at_nothing', fail: (v, r) => v > r.max, why: 'The player: roads "T off to nowhere"' },
 	{ name: 'road ends at loot, bank, dwelling', m: 'road_end_at_object', fail: (v, r) => v > r.max },
-	{ name: 'road ends just short of a road', m: 'road_gap', fail: (v, r) => v > r.max, why: 'K: "hit towns, only to be disconnected nearby"' },
+	{ name: 'road ends just short of a road', m: 'road_gap', fail: (v, r) => v > r.max, why: 'The player: "hit towns, only to be disconnected nearby"' },
 	{ name: 'road tiles', m: 'road_tiles', fail: (v, r) => v < 0.8 * r.min },
 	{ name: 'towns with road at the entrance', m: 'town_joined', fail: (v, r) => v < r.min - 0.02, pct: true },
-	{ name: 'buildings on the wrong ground', m: 'terrain_illegal', fail: (v, r) => v > r.max + 5, why: "K's wells-on-wasteland example" },
+	{ name: 'buildings on the wrong ground', m: 'terrain_illegal', fail: (v, r) => v > r.max + 5, why: "The player's wells-on-wasteland example" },
 ];
 
 function opt(args, name) { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; }
@@ -108,15 +108,15 @@ function main(cmd, args) {
 			range[c.m] = vs.length ? { min: Math.min(...vs), max: Math.max(...vs) } : null;
 		}
 		const dz = engineDragonZones(side.engine);
-		// K, 2026-10-03: compare with the engine only at the same level count; a one-level map of a template the engine
+		// the player, 2026-10-03: compare with the engine only at the same level count; a one-level map of a template the engine
 		// makes on two levels has no engine reference (one-level Coldshadow against the two-level range failed by design)
 		const levelsOf = f => { try { return sight.load(f).NL; } catch { return null; } };
 		const engLevels = new Set(side.engine.map(levelsOf).filter(v => v));
-		const allJudged = [...side.ours.map(f => ({ f, kind: 'ours' })), ...(usable.length === 1 ? extra.map(f => ({ f, kind: 'K route' })) : [])];
+		const allJudged = [...side.ours.map(f => ({ f, kind: 'ours' })), ...(usable.length === 1 ? extra.map(f => ({ f, kind: 'The player route' })) : [])];
 		const judgedMaps = allJudged.filter(j => engLevels.has(levelsOf(j.f)));
 		for (const j of allJudged.filter(j => !judgedMaps.includes(j)))
 			out.push(`  ${j.kind} ${path.basename(j.f)}: no engine reference (${levelsOf(j.f)} level(s); the engine's maps here have ${[...engLevels].join('/')})`);
-		out.push(`\n== ${g}: engine ${em.length} seeds, ours ${side.ours.length}${judgedMaps.length > side.ours.length ? `, K route ${judgedMaps.length - side.ours.length}` : ''}` +
+		out.push(`\n== ${g}: engine ${em.length} seeds, ours ${side.ours.length}${judgedMaps.length > side.ours.length ? `, the player route ${judgedMaps.length - side.ours.length}` : ''}` +
 			(dz.zones.length ? `; engine dragon zones ${dz.zones.join(',')} (of ${dz.seeds} sidecars)` : ''));
 		const om = origM.length ? CHECKS.map(c => origM.map(o => o.m[c.m]).filter(v => v !== null && v !== undefined)) : null;
 		out.push(`  ${'check'.padEnd(36)} ${'engine range'.padEnd(14)}${om ? ' ' + 'originals p25-75'.padEnd(14) : ''} ${judgedMaps.map((j, i) => `#${i + 1}`.padEnd(9)).join('')}`);

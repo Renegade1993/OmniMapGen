@@ -1,5 +1,5 @@
 /**
- * zones-options.test.js - the .zones.json beside every map carries the command line it was made with (K's playtest of 2026-10-04: his
+ * zones-options.test.js - the .zones.json beside every map carries the command line it was made with (the player's playtest of 2026-10-04: his
  * extmapgen_log.txt keeps only the last run, so the islands map he reported could not be made again). Same options, same map.
  */
 'use strict';

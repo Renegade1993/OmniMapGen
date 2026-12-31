@@ -6,7 +6,7 @@ const { netsOf, keepsNets } = require('./roadswing');
  *
  * spareArms({ W, H, cells, gate(c), piece(c), towns, goal, passes, rng }) -> { cells: Set, off: tiles taken up, was, now: ends at a door that is no town's }
  *   the arms that end at no town are counted; those over `goal` go, up to the fork they leave from: first the ones that run beside another road, last the ones that are a way from one ground to the next while the map has no more than `passes` of those.
- *   gate(c): a castle's gate and the tiles before it; an arm that is a castle's only road stays
+ *   gate(c): a castle's gate and the tiles before it; an arm that is a castle's only road stays. least: the road tiles the map keeps whatever `goal` says (S295: on 108x108 144 of 220 tiles went, for the original has no road to a mine, and the land looked bare)
  * oneOfTwo({ W, H, cells, gate, door(c), piece, towns, open(c), soft(c), goal, passes, rng }) -> { cells: Set, from: Map(new tile -> the old tile it comes from), joined, was, now: percent of the road with an arm beside it }
  *   where two arms run side by side the one goes over to the other by a few tiles and its own way on is taken up, until no more than `goal` percent lie so. No castle and no town leaves the net it stands on
  */
@@ -18,13 +18,13 @@ function sideBySide(W, H, R, reach = 4) {
 		for (let v = Math.max(0, y - reach); v <= Math.min(H - 1, y + reach); v++) for (let u = Math.max(0, x - reach); u <= Math.min(W - 1, x + reach); u++) { const d = v * W + u; if (R.has(d) && !met.has(d)) { if (!out.has(c)) out.set(c, []); out.get(c).push(d); } } }
 	return out;
 }
-function spareArms({ W, H, cells, gate, piece = () => 0, towns = [], goal = 0, passes = 0, rng }) {
+function spareArms({ W, H, cells, gate, piece = () => 0, towns = [], goal = 0, passes = 0, least = 0, rng }) {
 	const R = new Set(cells), near = near4(W, H), on = c => near(c).filter(u => R.has(u)), rim = c => { const x = c % W, y = (c / W) | 0; return !x || !y || x === W - 1 || y === H - 1; }, nets = netsOf({ W, H, cells, towns }), more = (c, less) => { const q = [c], met = new Set(q); for (let h = 0; h < q.length && q.length < 16; h++) for (const u of on(q[h])) if (!less.has(u) && !met.has(u)) { met.add(u); q.push(u); } return q.length >= 16; } /* the castle has another road */, out = { off: 0, was: -1, now: 0 };
 	for (let turn = 0; turn < 400; turn++) {
 		const arms = []; for (const e of R) { if (on(e).length !== 1 || rim(e) || gate(e)) continue; const arm = [e]; let was = e, c = on(e)[0], stop = false; while (!stop) { const n = on(c); if (n.length !== 2 || gate(c) || rim(c)) { stop = true; break; } arm.push(c); const next = n.find(u => u !== was); was = c; c = next; } arms.push({ arm, fork: on(c).length > 2 || (gate(c) && more(c, new Set(arm))) }); }
 		out.now = arms.length; if (out.was < 0) out.was = arms.length; if (arms.length <= goal) break;
 		const side = sideBySide(W, H, R), few = passages(W, H, R, piece) <= passes, list = arms.filter(a => a.fork).map(a => ({ ...a, over: a.arm.some((c, i) => i && piece(c) !== piece(a.arm[i - 1])), v: 3 * a.arm.filter(c => side.has(c)).length / a.arm.length + 0.5 * rng() })).map(a => ({ ...a, v: a.v - (a.over && few ? 100 : 0) })).sort((p, q) => q.v - p.v);
-		let done = false; for (const a of list) { if (a.v < -50) break; const S = new Set(R); for (const c of a.arm) S.delete(c); if (!keepsNets(nets, netsOf({ W, H, cells: S, towns }))) continue; for (const c of a.arm) R.delete(c); out.off += a.arm.length; done = true; break; } if (!done) break;
+		let done = false; for (const a of list) { if (a.v < -50) break; if (R.size - a.arm.length < least) continue; const S = new Set(R); for (const c of a.arm) S.delete(c); if (!keepsNets(nets, netsOf({ W, H, cells: S, towns }))) continue; for (const c of a.arm) R.delete(c); out.off += a.arm.length; done = true; break; } if (!done) break;
 	}
 	return { cells: R, ...out };
 }
@@ -53,7 +53,7 @@ function oneOfTwo({ W, H, cells, gate, door = () => false, piece = () => 0, town
 function throughRoads({ W, H, cells, open, soft = () => false, piece = () => 0, want, passes = Infinity, shy = () => false /* no new passage from ground to ground here */, dear = () => 0, rng, least = 9, most = 12 }) {
 	const N = W * H, near = near4(W, H), R = new Set(cells), from = new Map(), out = { laid: 0, tiles: 0, far: [0, 0] }, grain = Float32Array.from({ length: N }, () => rng()), rim = c => { const x = c % W, y = (c / W) | 0; return x < 2 || y < 2 || x > W - 3 || y > H - 3; };
 	const round = c => { const x = c % W, y = (c / W) | 0, l = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) l.push((y + b) * W + x + a); return l; };
-	const field = seeds => { const d = new Int16Array(N).fill(9999), q = [...seeds]; for (const c of q) d[c] = 0; for (let h = 0; h < q.length; h++) for (const u of round(q[h])) if (d[u] > d[q[h]] + 1) { d[u] = d[q[h]] + 1; q.push(u); } return d; };
+	const line9 = new Int32Array(N), field = (seeds, d = new Int16Array(N).fill(9999), most1 = 9999) => { /* with a field given, the new seeds go into it: the same distances as made anew; none above most1 */ let end = 0; for (const c of seeds) if (d[c]) { d[c] = 0; line9[end++] = c; } for (let h = 0; h < end; h++) { const c = line9[h], x = c % W, y = (c / W) | 0, n = d[c] + 1; if (n > most1) break; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (x + a < 0 || y + b < 0 || x + a >= W || y + b >= H) continue; const u = c + b * W + a; if (d[u] > n) { d[u] = n; line9[end++] = u; } } } return d; };
 	/** The cheapest way from one tile to the road, keeping off `off` (a field of distances to the way laid before); ends(c): a road tile it may end at. */
 	const lead = (s, d, off, ends, pairs) => {
 		const v = new Float64Array(N).fill(Infinity), by = new Int32Array(N).fill(-1), heap = [], push = (k, c) => { let i = heap.push([k, c]) - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; const a = 2 * i + 1, b = a + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
@@ -62,9 +62,9 @@ function throughRoads({ W, H, cells, open, soft = () => false, piece = () => 0, 
 				const line = piece(u) !== piece(c) ? (pairs.has(Math.min(piece(u), piece(c)) + '|' + Math.max(piece(u), piece(c))) ? 60 : 10) : 0, t = k + 0.6 + 0.9 * grain[u] + (road || open(u) ? 0 : 1.6) + dear(u) + line + (road ? 0 : d[u] < 2 ? 6 : d[u] < 4 ? 2 : 0) + (off && off[u] < 5 && off[s] !== 9999 && off[u] >= 0 && Math.max(Math.abs(u % W - s % W), Math.abs(((u / W) | 0) - ((s / W) | 0))) > 5 ? 5 : 0); if (t < v[u]) { v[u] = t; by[u] = c; push(t, u); } } }
 		return null; };
 	// a second round where the first leaves the net well short of the original's: nearer goals, a ring inside one land where the original has such (S882: 649725946 had 355 of 481 tiles and no road in its north snow, and which land went without was chance)
-	const refused = new Set(); let round2 = false;
+	const refused = new Set(), d = field(R); let round2 = false;
 	for (let turn = 0; turn < 160 && out.laid < most && R.size < want; turn++) {
-		const d = field(R); let far = 0; const list = []; for (let c = 0; c < N; c++) if (d[c] < 9999 && open(c) && !rim(c) && piece(c) >= 0) { if (d[c] > far) far = d[c]; if (d[c] >= least && !refused.has(c)) list.push(c); } if (!turn) out.far[0] = far; out.far[1] = far; far = list.reduce((m, c) => Math.max(m, d[c]), 0);
+		let far = 0; const list = []; for (let c = 0; c < N; c++) if (d[c] < 9999 && open(c) && !rim(c) && piece(c) >= 0) { if (d[c] > far) far = d[c]; if (d[c] >= least && !refused.has(c)) list.push(c); } if (!turn) out.far[0] = far; out.far[1] = far; far = list.reduce((m, c) => Math.max(m, d[c]), 0);
 		// one of the farthest tiles that has open ground round it
 		const s = list.filter(c => !refused.has(c) && d[c] >= 0.75 * far && round(c).filter(open).length >= 6).map(c => [d[c] + 3 * rng(), c]).sort((a, b) => b[0] - a[0]).map(v => v[1])[0]; if (s === undefined) { if (!list.length) { if (round2 || R.size >= 0.92 * want) break; round2 = true; refused.clear(); continue; } for (const c of list) if (d[c] >= 0.75 * far) refused.add(c); continue; }
 		const no = () => { for (const u of list) if (Math.max(Math.abs(u % W - s % W), Math.abs(((u / W) | 0) - ((s / W) | 0))) <= (round2 ? 3 : 6)) refused.add(u); };
@@ -72,7 +72,7 @@ function throughRoads({ W, H, cells, open, soft = () => false, piece = () => 0, 
 		const a = lead(s, d, null, () => true, pairs); if (!a) { no(); continue; }
 		// the other end: well away from the first, along the road as well as over land
 		const met = new Map([[a.hit, 0]]), q = [a.hit]; for (let h = 0; h < q.length; h++) for (const u of near(q[h])) if (R.has(u) && !met.has(u)) { met.set(u, met.get(q[h]) + 1); q.push(u); }
-		const own = new Set(a.way), wall = new Set(a.way.slice(0, -1).flatMap(c => [c, ...near(c)]).filter(c => c !== s && !near(s).includes(c))), b = [wall, new Set(a.way.slice(0, -1))].map(w => () => lead2(s, d, field(own), c => (met.get(c) === undefined || met.get(c) >= (round2 ? 14 : 18)) && Math.max(Math.abs(c % W - a.hit % W), Math.abs(((c / W) | 0) - ((a.hit / W) | 0))) >= 8, pairs, w, open, soft)).reduce((v, f) => v || f(), null);
+		const own = new Set(a.way), wall = new Set(a.way.slice(0, -1).flatMap(c => [c, ...near(c)]).filter(c => c !== s && !near(s).includes(c))), b = [wall, new Set(a.way.slice(0, -1))].map(w => () => lead2(s, d, field(own, undefined, 5), c => (met.get(c) === undefined || met.get(c) >= (round2 ? 14 : 18)) && Math.max(Math.abs(c % W - a.hit % W), Math.abs(((c / W) | 0) - ((a.hit / W) | 0))) >= 8, pairs, w, open, soft)).reduce((v, f) => v || f(), null);
 		if (!b) { no(); continue; } // where the way comes back within five tiles of itself the bend between goes: out and back side by side is no road
 		let P = [...a.way, s, ...b.way.slice().reverse()]; const at = (c, u) => Math.max(Math.abs(c % W - u % W), Math.abs(((c / W) | 0) - ((u / W) | 0)));
 		let hook = false; for (let n = 0; n < 12; n++) { const list = []; for (let i = 0; i < P.length; i++) for (let j = i + 12; j < P.length; j++) if (at(P[i], P[j]) <= 5) list.push([i, j]); hook = list.length > 0; if (!hook) break; let done = false;
@@ -81,7 +81,7 @@ function throughRoads({ W, H, cells, open, soft = () => false, piece = () => 0, 
 		// a ring inside one land only where that land is wide and empty: the lead, "no loop inside one land unless two passages need it" (two on Shadow Valleys and two on Daeyan's Ford)
 		if (d[s] < (round2 ? 10 : 14) && P.every(c => piece(c) === piece(s))) { no(); continue; } if (R.size + fresh.size > 1.12 * want) { no(); continue; }
 		const S = new Set([...R, ...fresh]); if (passages(W, H, S, piece) > passes) { no(); continue; }
-		for (const c of fresh) { R.add(c); if (!cells.has(c)) from.set(c, a.hit); } out.laid++; out.tiles += fresh.size; out.far[1] = field(R).reduce((m, v, c) => (v < 9999 && open(c) && !rim(c) && piece(c) >= 0 && v > m ? v : m), 0);
+		for (const c of fresh) { R.add(c); if (!cells.has(c)) from.set(c, a.hit); } out.laid++; out.tiles += fresh.size; out.far[1] = field(fresh, d).reduce((m, v, c) => (v < 9999 && open(c) && !rim(c) && piece(c) >= 0 && v > m ? v : m), 0);
 	}
 	return { cells: R, from, ...out };
 	function lead2(s, d, off, ends, pairs, shutW, o, z) { const open0 = open, soft0 = soft; open = c => !shutW.has(c) && o(c); soft = c => !shutW.has(c) && z(c); const r = lead(s, d, off, ends, pairs); open = open0; soft = soft0; return r; }

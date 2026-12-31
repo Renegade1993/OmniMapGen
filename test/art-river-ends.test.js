@@ -1,5 +1,5 @@
 /**
- * art-river-ends.test.js - Classic's scenery pass (src/biome/artpass.js, S480) leaves a mountain or a lake where a river begins or ends (S679, K 2026-10-12: "strange creek beginning and
+ * art-river-ends.test.js - Classic's scenery pass (src/biome/artpass.js, S480) leaves a mountain or a lake where a river begins or ends (S679, 2026-10-12: "strange creek beginning and
  * ends"; 2026-10-07: "dead-ending out in the open"). The pass runs after the rivers and laid every piece anew: on the 80 lobby cells of 5e3a90fa three to four river ends in ten had lost
  * the mountain or lake they stood by (published 0.3.38: none of 94), and two maps made with the pass off had none. No map is made here.
  */

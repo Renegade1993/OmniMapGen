@@ -1,5 +1,5 @@
 /**
- * spare-start-town.test.js - a start zone no player takes holds a neutral town (S037; K, 2026-11-05: "neutral towns should be what empty starts are"; the lead's order of 2026-11-22).
+ * spare-start-town.test.js - a start zone no player takes holds a neutral town (S037; the player, 2026-11-05: "neutral towns should be what empty starts are"; the lead's order of 2026-11-22).
  * Coldshadow's Fantasy at 72x72 with 3 players has 5 start zones with no player; the smaller-than-the-template's-smallest trim (plan.js keptNeutralTowns) took their stand-in towns first
  * (0 of 5 held one, 3 of 6 at 2 players), and now keeps one in each and trims the other neutral towns instead. The zone data is the sidecar the generator writes beside the map.
  */

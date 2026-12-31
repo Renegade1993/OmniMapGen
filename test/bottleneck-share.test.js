@@ -1,5 +1,5 @@
 /**
- * bottleneck-share.test.js - Bottleneck guard share acts on a template (K, 2026-10-05 14:52: every setting acts on every template; the tooltip
+ * bottleneck-share.test.js - Bottleneck guard share acts on a template (the player, 2026-10-05 14:52: every setting acts on every template; the tooltip
  * said "Free layout only"). The template's own guarded links are 1x (the default share); below it some lose their guard, none keep one at 0
  * but a start's, and the default is exactly as it was.
  */

@@ -1,7 +1,7 @@
 /**
  * classicTypes.js - which of the six layout types a Classic map is.
  *
- * K, 2026-12-03 (S676): "All six, with these names."; the same day (S677): "all these subtemplates are possible in the classic template generator, but
+ * the player, 2026-12-03 (S676): "All six, with these names."; the same day (S677): "all these subtemplates are possible in the classic template generator, but
  * of course which one gets used at any given time can change based on what settings the user has picked. perhaps all of them are available, perhaps
  * not". So the settings are never changed to fit a type: they say which types are allowed, and the map's seed draws one of those.
  *
@@ -21,10 +21,11 @@ const TYPES = [
 	{ name: 'Walled Corners', weight: 4, land: 432 },
 	{ name: 'Open Country', weight: 28, land: 347 },
 ];
-// Open Country is on for players: a map planned from the originals (biome/mapplan.js). Kaylan, December 30th, 2026, on When Dragons Clash (S907): "yes, and be sure not to follow the scenario too closely,
+// Open Country is on for players: a map planned from the originals (biome/mapplan.js). the player, December 30th, 2026, on When Dragons Clash (S907): "yes, and be sure not to follow the scenario too closely,
 // make this the case for the default with the default water template (probably lakes) and be sure the subtemplate allows for plenty of flexibility for all the other settings given to the user".
 // This replaces the refusal of December 24th (S752). A map that cannot be planned, or whose plan fails, is Classic as in 0.3.41 (generate-cli.js).
-const BUILT = ['Open Country'], FALLBACK = 'Open Country';
+// S944, S956 (2026-12-30): out of the draw again: its roads are written after the generator's stub trimmers and end at nothing (road ends on 5 of 20 maps of 0.3.43, all of them planned; 0.3.41 on 1 of 19)
+const BUILT = [], FALLBACK = 'Open Country';
 // layout kinds taken out of the planner's pool as not fit for players (mapplan.js: behind, between, ends, knots, belt, star, leaves, lanes); the originals left out are bodies.js OUT
 const OUT = [];
 // water layouts (water.js WATER_SHAPES ids): those that cut the land into pieces, and those with the sea where the middle is
@@ -67,4 +68,23 @@ function drawType(settings, seed, built = BUILT) {
 	return { type: from[from.length - 1].name, allowed, fallback: false };
 }
 
-module.exports = { drawType, allowedTypes, TYPES, BUILT, OUT };
+// S926, S931, S947: Classic Scenarios, a template of its own in the list: Classic maps that follow an original scenario, one picked in the Subtemplate list ("Random" first: one drawn by the seed).
+// `on` takes a scenario in or out. The list is offered only with two or more on, and then its scenarios' templates leave the Template list (tools/make_mod.js): with one alone nothing moves.
+const SCENARIOS_NAME = 'Classic Scenarios';
+const SCENARIOS = [
+	{ name: 'Golems Aplenty', value: 1, share: 1, template: 'Golems Aplenty', on: true },
+	{ name: 'Open Country', value: 2, share: 1, template: null, on: true },   // every size from 36, one level or two, two to eight players, any water (S951); back in 0.3.45 (the player, 2026-12-31 10:51, S972: "everything presented to me to date")
+];
+const scenariosOn = () => SCENARIOS.filter(s => s.on);
+const scenariosListed = () => scenariosOn().length > 1;
+const isScenarios = name => String(name || '').toLowerCase() === SCENARIOS_NAME.toLowerCase();
+function pickScenario(value, seed) {
+	const on = scenariosOn(), picked = on.find(s => s.value === value);
+	if (picked) return picked;
+	let h = Math.imul((Number(seed) || 1) ^ 0x931, 0x9e3779b1) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0; h = (h ^ (h >>> 13)) >>> 0;
+	let u = (h / 4294967296) * on.reduce((a, s) => a + s.share, 0);
+	for (const s of on) { u -= s.share; if (u < 0) return s; }
+	return on[on.length - 1];
+}
+
+module.exports = { drawType, allowedTypes, TYPES, BUILT, OUT, SCENARIOS, SCENARIOS_NAME, scenariosOn, scenariosListed, isScenarios, pickScenario };

@@ -1,11 +1,11 @@
 /**
- * door-roads.test.js - a link doorway no road crossed gets its road (K, 2026-11-11, row S118: "Green didn't get a middle road").
+ * door-roads.test.js - a link doorway no road crossed gets its road (the player, 2026-11-11, row S118: "Green didn't get a middle road").
  *
- * The roads are planned before the zone beyond a link's door is final. On K's Jebus Cross 108x108 four-player seed 1219140137 the door (36,92) opened on a lobe of the
+ * The roads are planned before the zone beyond a link's door is final. On the player's Jebus Cross 108x108 four-player seed 1219140137 the door (36,92) opened on a lobe of the
  * middle zone that the wall band cut off at road time and that the later scenery passes leave walkable only by a one-tile diagonal arm; the door's road stub was taken back
  * as a road ending at nothing, and Green's road stayed in its own zone. roadplan.js joinDoorRoads joins such a doorway to the roads on both sides, last, on the final scenery.
  *  - unit: a doorway whose two zones are joined only by a diagonal arm gets a road across it; a doorway with no way at all is counted as left and logged;
- *  - K's seed: every pair of zones the template links has a road across its border, and the road net is one piece.
+ *  - the player's seed: every pair of zones the template links has a road across its border, and the road net is one piece.
  */
 'use strict';
 
@@ -64,7 +64,7 @@ test('a doorway that already has a road is left alone', () => {
 	assert.strictEqual(r.added, 0);
 });
 
-// K's options line of the map (his paths left out); the seed reproduces the lobe
+// the player's options line of the map (his paths left out); the seed reproduces the lobe
 const K = { w: '108', h: '108', players: '4', humans: '4', seed: '1219140137', factions: 'core:inferno,core:castle,core:tower,core:dungeon', 'bio.compOnly': '0',
 	teams: 'red,tan;blue,green', humancolors: 'red,tan', heroes: 'red=core:zydar,tan=core:solmyr', declaremods: '0', template: 'Jebus Cross', preset: 'nostalgia',
 	'bio.artifactDensity': '0.006', 'bio.artifactRichness': '0.5', 'bio.biomeWobble': '0.6', 'bio.bonusDensity': '1', 'bio.borderSolidity': '1', 'bio.chokeGuardRatio': '0.7', 'bio.decorDensity': '1',
@@ -76,7 +76,7 @@ const K = { w: '108', h: '108', players: '4', humans: '4', seed: '1219140137', f
 	'bio.starterMines': '1', 'bio.subterraneanGateRatio': '1', 'bio.subterraneanNarrow': '0.6', 'bio.subterraneanOpen': '0.57', 'bio.teams': '1', 'bio.townRatio': '0.1', 'bio.undergroundStarts': '4',
 	'bio.waterAccess': '2', 'bio.waterBuildings': '1', 'bio.waterContent': '0', 'bio.waterCoverage': '0', 'bio.waterShape': '8', 'bio.zoneCap': '300', 'bio.zoneCells': '-1', 'bio.zoneSizeVariety': '0' };
 
-test("K's seed 1219140137: Green's road crosses the link door to the middle, and the road net is one piece", { timeout: 290000 }, () => {
+test("The player's seed 1219140137: Green's road crosses the link door to the middle, and the road net is one piece", { timeout: 290000 }, () => {
 	const out = path.join(testTmp(), 'vmapgen_door_road.vmap');
 	const args = [path.join(__dirname, '../src/main/generate-cli.js'), '--out', out];
 	for (const [k, v] of Object.entries(K)) args.push('--' + k, v);

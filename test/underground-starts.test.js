@@ -1,5 +1,5 @@
 /**
- * underground-starts.test.js - the "Split Spawns Between Overworld and Underground" control (K, 2026-10-03): five choices,
+ * underground-starts.test.js - the "Split Spawns Between Overworld and Underground" control (the player, 2026-10-03): five choices,
  * 0 All Overworld, 1 Mixed, 2 All Underground, 3 Random, 4 Template preference (the default).
  */
 'use strict';

@@ -267,7 +267,7 @@ test('random road options follow the engine on link types and town zones', () =>
 });
 
 test('starts take their level the engine\'s way: picked town up or down, random either, the lever overrides', () => {
-	// K, 2026-09-27: starts underground by default as in the game, and the player's to override
+	// the player, 2026-09-27: starts underground by default as in the game, and the player's to override
 	const { assignLevels } = require('../src/rmg/template');
 	const zones = [
 		{ id: 1, type: 'playerStart', owner: 1 }, { id: 2, type: 'playerStart', owner: 2 },
@@ -295,9 +295,9 @@ test('starts take their level the engine\'s way: picked town up or down, random 
 	assert.strictEqual(below.size, 4, 'every random start lands below on some seed');
 });
 
-test('a template\'s crossroads zone is protected from water, K\'s standing rule (template beats water)',
+test('a template\'s crossroads zone is protected from water, the player\'s standing rule (template beats water)',
 { timeout: 300000 }, () => {
-	// K, 2026-09-28: "Priority: 1. Template 2. water/dungeon 3. other map
+	// the player, 2026-09-28: "Priority: 1. Template 2. water/dungeon 3. other map
 	// preferences." Jebus Cross's zone 5 connects to every player start; under
 	// Mediterranean (sea in the middle, land around the edge) it used to fight
 	// the water for the map's centre with no protection at all, same as any

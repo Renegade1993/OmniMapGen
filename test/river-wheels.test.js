@@ -1,8 +1,8 @@
 /**
  * river-wheels.test.js - one check for the three rules a water wheel's river answers to, so that a change for one cannot break another unseen (the lead, 2026-12-21: S449's rule left 13 of 90 wheels dry on Classic 144):
- *   S058 (K 2026-11-11: "we should determine if the water wheel is usually on a stream in VCMI, and make it so if so"): every wheel has a river where a legal way exists, and one without is named
+ *   S058 (2026-11-11: "we should determine if the water wheel is usually on a stream in VCMI, and make it so if so"): every wheel has a river where a legal way exists, and one without is named
  *   (cells.dryNodes), for wheelswap.js to put another building in its place (the lead, 2026-12-21: "No dry wheel and no parallel river");
- *   S449 (K 2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"): the river tiles on or beside a road stay in groups of two, four round a crossing of one road tile;
+ *   S449 (2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"): the river tiles on or beside a road stay in groups of two, four round a crossing of one road tile;
  *   S614: the river begins at the wheel (a tile of the wheel's own group), whatever stands there.
  * rivernet.js routeRivers alone, on random roads; no map is generated.
  */

@@ -1,7 +1,7 @@
 /**
  * roadplan.js - roads laid before the content fill, and the tails pruned after.
  *
- * K (2026-09-27): "this is why i recommended early on that roads be build off
+ * the player (2026-09-27): "this is why i recommended early on that roads be build off
  * splines early on, not to be broken up by things placed around them." The
  * roads used to go in last (roadnet.js), a shortest path between towns around
  * whatever the fill had put down, so they hugged objects and map edges, and
@@ -76,9 +76,9 @@ function roadCosts(zone, W, H, water) {
 			}
 	}
 	const cost = new Float64Array(N).fill(Infinity);
-	// S190 (K: the roads along beaches, 4 to 7 times the originals; stock's 0.18): the shore term reaches three tiles in. The zone-border discount above already
+	// S190 (the player: the roads along beaches, 4 to 7 times the originals; stock's 0.18): the shore term reaches three tiles in. The zone-border discount above already
 	// makes the tile beside water dear (water counts as outside every zone), but a road still ran the beach where the land is a narrow neck. A land tile one step
-	// from water costs 40 times more, two steps 6 times, three steps 2 times (measured: beach road over coast share 1.15 -> 0.34 on Jebus 108 with water and K's
+	// from water costs 40 times more, two steps 6 times, three steps 2 times (measured: beach road over coast share 1.15 -> 0.34 on Jebus 108 with water and the player's
 	// Headquarters options; stock engine 0.18). Maps with no water have nothing to change.
 	const shore = shoreTerm(water, W, H, [40, 6, 2]);
 	for (let c = 0; c < N; c++) {
@@ -261,7 +261,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 			+ [...nodes].map(([z, list]) => `${z}:${list.length}`).join(' '));
 	}
 	const costs = roadCosts(zone, W, H, l === 0 && plan.p && plan.p.water);
-	// On a spline cave the road rides the tunnels' centre lines (K, 2026-09-27: roads "build off splines early on, not
+	// On a spline cave the road rides the tunnels' centre lines (the player, 2026-09-27: roads "build off splines early on, not
 	// to be broken up by things placed around them"): a step along a spline costs SPINE_COST of an ordinary step.
 	// VMAPGEN_ROAD_SPINE=0 ignores the splines.
 	if (plan.spine && process.env.VMAPGEN_ROAD_SPINE !== '0') {
@@ -338,7 +338,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 			const inner = zc.filter(c => { const x = c % W, y = (c / W) | 0; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || zone[ny * W + nx] !== z) return false; } return true; });
 			const missed = [];
 			const wallRetried = [];
-			// a tile on the line with a zone this one has no land link to (a leak); beside a linked zone it opens nothing new (K's seed: a player's arm runs
+			// a tile on the line with a zone this one has no land link to (a leak); beside a linked zone it opens nothing new (the player's seed: a player's arm runs
 			// along her own link's line, and keeping off every line left her with no road again)
 			const linked = new Set([z]); for (const o of plan.openings || []) if (o.kind !== 'portal') { if (o.a === z) linked.add(o.b); if (o.b === z) linked.add(o.a); }
 			const lineCell = c => { const x = c % W, y = (c / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H && zone[v * W + u] >= 0 && !linked.has(zone[v * W + u])) return true; } return false; };
@@ -483,7 +483,7 @@ function planRoads({ plan, towns, W, H, blocked, l, approach, avoid = null, stan
 			const inZoneHere = c => inZone(c) && (!endRing.has(c) || roads.has(c) || own.has(c)
 				|| (endNodes.has(node) && node.some(d => Math.abs(d % W - c % W) <= 1 && Math.abs(((d / W) | 0) - ((c / W) | 0)) <= 1)));
 			// A road bent through a waypoint to one side of the straight line between its ends, as a spline would run it
-			// (K, 2026-09-27: roads built off splines). The engine's roads, routed between objects already down, are
+			// (the player, 2026-09-27: roads built off splines). The engine's roads, routed between objects already down, are
 			// about 1.7 times ours in its treasure zones (Coldshadow's Fantasy, 2026-10-02). The waypoint is the zone's
 			// open cell nearest the bent midpoint; with none, or no way through it, the road runs straight.
 			// Off by default: at 0.3 it moved Coldshadow's road tiles by +2% on the surface and -13% below (2026-10-02).
@@ -724,7 +724,7 @@ function pruneSpurFrom(roadCells, start, destinations, W, H) {
 
 /**
  * A link's doorway the roads never crossed. The zone's open ground did not reach the doorway when the roads were planned (a thin arm of the zone beyond it, one tile wide, that
- * the later scenery passes leave walkable: K's game 2026-11-08, seed 1219140137, Green's link door (36,92) opened on a lobe of the middle zone the wall band cut off), so the
+ * the later scenery passes leave walkable: the player's game 2026-11-08, seed 1219140137, Green's link door (36,92) opened on a lobe of the middle zone the wall band cut off), so the
  * doorway's road stub stood alone and was taken back as a road ending at nothing: the player had no road to the middle. Called last, when the scenery that stands is final:
  * from the roads of the zone on one side of the doorway to the roads of the zone on the other, eight ways over the two zones' own ground (a guard's or a pickup's tile is
  * crossed, the stack stays); the elbows are filled where a side tile is free and the corner pass after it joins the rest. `blocked` is one byte a tile, a scenery or building tile

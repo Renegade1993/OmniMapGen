@@ -1,6 +1,6 @@
 'use strict';
 /**
- * lakes.test.js (S893, Kaylan 2026-12-29: "i see almost mirrored lakes on the original"): a planned map that follows When Dragons Clash has its two lakes, one on either side of the lanes, each with a river that ends in it (biome/lakes.js, lakeriver.js).
+ * lakes.test.js (S893, the player 2026-12-29: "i see almost mirrored lakes on the original"): a planned map that follows When Dragons Clash has its two lakes, one on either side of the lanes, each with a river that ends in it (biome/lakes.js, lakeriver.js).
  * Plans and the river's way alone, no map is made here.
  */
 const test = require('node:test'), assert = require('node:assert'), { drawPlan, layPlan, laneAt, laneRoads } = require('../src/biome/mapplan'), { drawCharacter } = require('../src/biome/bodies'), { lakeRivers, lakeRocks } = require('../src/biome/lakeriver'), { xorshift } = require('../src/wfc/solver');

@@ -1,5 +1,5 @@
 /**
- * grid-extra.test.js - the October 8th checks of tools/harness/grid_extra.js on hand-built maps: each fails on what K showed and passes on its absence.
+ * grid-extra.test.js - the October 8th checks of tools/harness/grid_extra.js on hand-built maps: each fails on what the player showed and passes on its absence.
  */
 'use strict';
 
@@ -21,7 +21,7 @@ const town = (x, y, type = 'town') => ({ l: 0, cls: 'town', type, at: [x, y], x,
 const players = (...t) => Object.fromEntries(t.map((p, i) => [`p${i}`, { mainTown: { l: 0, x: p[0], y: p[1] } }]));
 const roadRow = (M, y, x0, x1) => { for (let x = x0; x <= x1; x++) M.road[M.idx(0, x, y)] = 1; };
 
-test('start-road: a start town with no road at its front tile fails (K islands, 2026-10-08), a joined road passes, a 3-tile stub fails', () => {
+test('start-road: a start town with no road at its front tile fails (the player islands, 2026-10-08), a joined road passes, a 3-tile stub fails', () => {
 	const objs = [town(10, 10), town(30, 30)];
 	const M = fake(40, 40, objs, { header: { players: players([10, 10], [30, 30]) } });
 	roadRow(M, 31, 25, 39);
@@ -88,7 +88,7 @@ test('road-breaks: a road cut by a two-tile gap near a town fails, the same road
 	assert.strictEqual(CHECKS['road-breaks'](mk(false)).pass, true);
 });
 
-test('road-ends: a road that stops at a tavern door with another piece 5 tiles beyond fails, the same road with nothing beyond passes (K, 2026-10-08 15:0x)', () => {
+test('road-ends: a road that stops at a tavern door with another piece 5 tiles beyond fails, the same road with nothing beyond passes (2026-10-08 15:0x)', () => {
 	const tavern = { l: 0, cls: 'other', type: 'tavern', subtype: 'tavern', x: 20, y: 20, at: [20, 20], entr: [[20, 20]], cells: [[20, 20]], visitable: true, template: { mask: ['A'] } };
 	const mk = beyond => {
 		const M = fake(40, 40, [tavern]);

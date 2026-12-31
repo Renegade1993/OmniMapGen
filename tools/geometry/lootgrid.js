@@ -1,6 +1,6 @@
 'use strict';
 /**
- * lootgrid.js - where on the map the loot lands: K, 2026-10-03, "the bottom right corners are still getting stacked to
+ * lootgrid.js - where on the map the loot lands: the player, 2026-10-03, "the bottom right corners are still getting stacked to
  * the gills with loot". Each level cut into an N x N grid of blocks; per block, pickups and treasure (sight classes
  * high, low) per 100 open tiles, averaged over the maps given; ours against the engine's, block by block. A pass that
  * walks the map in index order and dumps what is left at the end shows as a hot bottom-right block.

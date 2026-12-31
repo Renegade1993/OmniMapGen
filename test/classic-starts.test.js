@@ -1,5 +1,5 @@
 /**
- * classic-starts.test.js - S042 (K, 2026-11-05: "are we so sure that notalgia and other classic templates always start in corners"): the free layout's
+ * classic-starts.test.js - S042 (the player, 2026-11-05: "are we so sure that notalgia and other classic templates always start in corners"): the free layout's
  * starts are drawn from the map's seed where the original scenarios' and stock Nostalgia's stand (src/rmg/classicStarts.js). The numbers are the
  * spec's (! LLM Files\2026-12-21_S042-spec-classic-starts.md). No map is generated here.
  */

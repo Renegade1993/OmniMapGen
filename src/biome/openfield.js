@@ -1,5 +1,5 @@
 /**
- * openfield.js - Classic's Open Country as the originals have it: one field, its woods scattered in it (S728, S676; K, 2026-12-22, on the first try: "I don't see much of a difference").
+ * openfield.js - Classic's Open Country as the originals have it: one field, its woods scattered in it (S728, S676; the player, 2026-12-22, on the first try: "I don't see much of a difference").
  *
  * The originals of the type (Warmongers, Golems Aplenty, Elbow Room, And One for All) are one ground from edge to edge, other grounds lie at the rim in wide lands, and no walls part the lands: woods and ranges stand in clumps
  * all over. Ours were lands of a color each behind walls. So a map of the type has one leading ground (leadground.js), two to four wide lands of another ground (wideLands), no walls where the player left Border
@@ -10,7 +10,7 @@
 const { staysJoined } = require('./townwoods');
 
 /**
- * The second grounds of a field (S746; K, 2026-12-24, on the strip beside And One for All: "THERE'S A COUPLE CASTLES IN MICROBIOMES, AND THE CAUSE OF THAT NEEDS TO BE ASSESSED"; S484: "the middle biomes always being tiny, and for
+ * The second grounds of a field (S746; the player, 2026-12-24, on the strip beside And One for All: "THERE'S A COUPLE CASTLES IN MICROBIOMES, AND THE CAUSE OF THAT NEEDS TO BE ASSESSED"; S484: "the middle biomes always being tiny, and for
  * that to be always where the towns are"). Until then every town of another ground got a patch of about 170 tiles round it: 51 percent of our starts stood in a land under 250 tiles, 9 percent of the originals'.
  * Read on the eleven of the 28 originals whose leading ground takes more than half the land (lands28.js): three have no other land of any width, the others two to four, nearly all of them at the map's edge. Each row is one original's:
  * the ground, the share of the land in thousandths, and whether it lies at the edge.

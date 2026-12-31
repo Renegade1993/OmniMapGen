@@ -1,5 +1,5 @@
 // Pickups another object's picture hides half or more of, as a rate (tools/harness/overlap_scan.js; the lead, 2026-10-18: "add the
-// pickup-hidden gate to the suite as a rate"). The engine's own maps hide 4% to 11% of their pickups that way; K's three open maps hid 5.6% to
+// pickup-hidden gate to the suite as a rate"). The engine's own maps hide 4% to 11% of their pickups that way; the player's three open maps hid 5.6% to
 // 6.7% before declipPictures and the written zIndex, 2.0% to 3.8% after. Each sprite is read from the suite's install, so a run whose sprites cannot be read skips.
 'use strict';
 

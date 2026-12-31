@@ -2,7 +2,7 @@
 /**
  * splinecave.js - an underground level carved as a network of curved tunnels.
  *
- * K, 2026-10-01, on our Coldshadow's Fantasy underground (a round open chamber per zone, loot scattered over the
+ * the player, 2026-10-01, on our Coldshadow's Fantasy underground (a round open chamber per zone, loot scattered over the
  * middle): "I TOLD THE MAPGEN TO USE SPLINES FROM THE BEGINNING" and "make the map look like this" (the engine's map,
  * a branching web of tunnels with rock between). The engine's underground is about half open (Coldshadow's Fantasy
  * 144x144: 0.49 to 0.55 of the level), the same share as ours was; the difference is shape: its floor runs in bands
@@ -23,7 +23,7 @@
 // Every passage two tiles wide at least, no floor that meets the rest of the floor only at a corner, no rock speck with floor on two
 // opposite sides: the terrain table (config/terrainViewPatterns.json) has no picture for a floor tile with rock on two opposite sides,
 // nor for floor touching floor at a corner only, nor for such a speck, so those tiles drew as flat squares however the smoothing went
-// (it may not turn floor into rock, which could seal a cave). K, 2026-10-18, on his large open maps: "single-with underground branches",
+// (it may not turn floor into rock, which could seal a cave). the player, 2026-10-18, on his large open maps: "single-with underground branches",
 // "two lava tiles with absolutely no border", "STILL HAVE MORE MISSING ROCK TILES"; level 1 of seed 440782210 had 82 such tiles in
 // one-tile corridors, a diagonal staircase and a diagonal lava strip. With doorways (a template) a tile opens only inside its own zone,
 // never beside another zone's floor (zoneLineSafe, the carve's own rule), and only where every floor tile round it is its zone's; on a free
@@ -108,9 +108,9 @@ function carveSplines(W, H, zone, seeds, edges, connections, p, rng, doors, help
 	const INLET = num('CAVE_INLET', 0.04), BEND = num('CAVE_BEND', 0.14);
 	const SPUR_AREA = num('CAVE_SPUR_AREA', 180), SPUR_MIN = num('CAVE_SPUR_MIN', 4), SPUR_MAX = num('CAVE_SPUR_MAX', 8);
 	// each zone's own tunnel width (p.caveZoneScale, from its type, plan.js): the engine's underground is rock but where
-	// its objects and paths stand, so a zone's floor follows what it holds (Coldshadow's Fantasy, engine with K's mods:
+	// its objects and paths stand, so a zone's floor follows what it holds (Coldshadow's Fantasy, engine with the player's mods:
 	// start zones 0.48 of their tiles open, treasure 0.42, junctions 0.25; ours were 0.29, 0.34, 0.34, and an underground
-	// start's loot packed into its tunnels, K, 2026-10-03: "the bottom right corners are still getting stacked")
+	// start's loot packed into its tunnels, the player, 2026-10-03: "the bottom right corners are still getting stacked")
 	const zs = z => (p.caveZoneScale && z >= 0 && p.caveZoneScale[z] > 0 ? p.caveZoneScale[z] : 1);
 	const doorCell = doors ? new Uint8Array(W * H) : null;
 	if (doors) for (const o of doors) if (o.kind !== 'portal' && o.hole.length) for (const c of doorCells(o, zone, W, H)) doorCell[c] = 1;
@@ -201,7 +201,7 @@ function carveSplines(W, H, zone, seeds, edges, connections, p, rng, doors, help
 			const x = c % W, y = (c / W) | 0;
 			if (!inside(c, 2)) continue;
 			if (nodes.some(n => (n.x - x) ** 2 + (n.y - y) ** 2 < spacing * spacing)) continue;
-			// open ground along the tunnels: some waypoints open into a clearing (K, 2026-10-01: "we also need some open
+			// open ground along the tunnels: some waypoints open into a clearing (the player, 2026-10-01: "we also need some open
 			// biomes along the tunnels")
 			nodes.push({ x, y, r: rng() < CLEARING ? (CLEAR_LO + rng() * (CLEAR_HI - CLEAR_LO)) * Math.sqrt(zs(z)) : 0 });
 		}

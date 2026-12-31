@@ -1,5 +1,5 @@
 /**
- * teleport-road-side.test.js - a monolith's road arrives from a side its template lets a hero step in from (K, November 2nd 2026: "the
+ * teleport-road-side.test.js - a monolith's road arrives from a side its template lets a hero step in from (November 2nd 2026: "the
  * road connects to the monolith's front by running underneath it"). The two-way monolith's visitableFrom is ['---', '+-+', '+++']:
  * nothing from the row above.
  */

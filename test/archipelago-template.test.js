@@ -1,6 +1,6 @@
 /**
  * archipelago-template.test.js - on a template map the Archipelago layout makes islands with the water content at Normal (the lead's
- * ruling, 2026-10-14, after MapGen Dev's gap table: Archipelago with K's default content Normal made ONE land mass on 18 of 18 Coldshadow
+ * ruling, 2026-10-14, after MapGen Dev's gap table: Archipelago with the player's default content Normal made ONE land mass on 18 of 18 Coldshadow
  * maps; only content Islands made islands). The layout button makes its layout; the content and the amount change how much water.
  * buildAdoptedPlan: an island layout gives the zone-edge sea, no dry slice and an island plan (shipyards and boats) whatever the content.
  */
@@ -67,7 +67,7 @@ const roundness = m => {
 	return out.filter(v => v !== null);
 };
 
-test('the Island shape lever: ragged islands are less round than round ones, every start still on its own (K, 2026-10-14: "islands should be way less strictly circular")', () => {
+test('the Island shape lever: ragged islands are less round than round ones, every start still on its own (2026-10-14: "islands should be way less strictly circular")', () => {
 	const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
 	let r0 = 0, r1 = 0;
 	for (const seed of [1, 2, 3]) {
@@ -81,7 +81,7 @@ test('the Island shape lever: ragged islands are less round than round ones, eve
 
 // every zone keeps its share of land: Voronoi zones at 144 (narrow middle zones, as the template's are), ragged islands. Cut by the distance
 // alone, the strait and the inlets left zones 33 to 40% land, and the islet rule drowned the whole island of a zone of 272 to 364 cells (the
-// Opus Reviewer, passes 69 and 71: K's 144 six-player options, Archipelago, seed 2042393646, 6 zones under 40% with ragged islands)
+// Opus Reviewer, passes 69 and 71: the player's 144 six-player options, Archipelago, seed 2042393646, 6 zones under 40% with ragged islands)
 test('Archipelago, ragged islands on narrow zones: every zone keeps 45% land or more, none drowned (VMAPGEN_ISLE_GROW=0: the old cut)', () => {
 	const VW = 144, VH = 144;
 	let s = 7; const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);

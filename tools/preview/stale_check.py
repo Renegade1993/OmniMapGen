@@ -1,6 +1,6 @@
 """stale_check.py: are the module's template previews still the maps the generator makes? (MapGen Dev, 2026-11-04)
 
-K, 2026-11-04 (item 31): "Lets make sure that any update that changes maps also gets a check to update the map previews (i imagine a lot of this
+2026-11-04 (item 31): "Lets make sure that any update that changes maps also gets a check to update the map previews (i imagine a lot of this
 geometry will be shifting)".
 
     py stale_check.py [--gen DIR] [--mod DIR] [--userdir DIR] [--out DIR] [--frames first|all] [--workers 3]

@@ -1,11 +1,11 @@
 /**
- * never-refuse.test.js - K's rule (2026-09-27): "IT SHOULD ALWAYS ACCOMMODATE
+ * never-refuse.test.js - the player's rule (2026-09-27): "IT SHOULD ALWAYS ACCOMMODATE
  * THE PLAYER'S WISHES....IF THE PLAYER GETS SOMETHING WEIRD AND THE
  * PARAMETERS ALL BEHAVED REASONABLY, THAT'S ON THEM." A template runs at any
- * size, level count and player count (K had "template Jebus Cross cannot run:
+ * size, level count and player count (the player had "template Jebus Cross cannot run:
  * map size 36x36x1 outside template range L..XL" on screen); --strict 1 keeps
  * the old refusal for tools that want it. And the map leaves each player's
- * faction to the lobby unless a pick was passed (--factions), where K found
+ * faction to the lobby unless a pick was passed (--factions), where the player found
  * it "PREDETERMINED".
  */
 'use strict';

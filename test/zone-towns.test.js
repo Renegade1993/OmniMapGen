@@ -122,7 +122,7 @@ test('every town a template asks for gets placed: 8XM8 for seven has its 16', { 
 });
 
 test('Neutral town biomes at 0 suppresses a fixed template\'s own neutral towns too', { timeout: 300000 }, () => {
-	// K, 2026-09-28, live testing: Jebus Cross at 2 players with the slider at
+	// the player, 2026-09-28, live testing: Jebus Cross at 2 players with the slider at
 	// 0 still placed its authored neutral towns, the setting silently ignored
 	// outside free layout. 4 players gives every start zone its own player,
 	// isolating the fix from the unrelated "spare start becomes a neutral
@@ -196,7 +196,7 @@ test('the same fix, verified live on every other template that authors neutral t
 });
 
 test('a spare start\'s own castle, substituted neutral, follows the slider too', { timeout: 300000 }, () => {
-	// K, 2026-09-28, live testing: Jebus Cross at 2 players Large (108) still
+	// the player, 2026-09-28, live testing: Jebus Cross at 2 players Large (108) still
 	// showed 2 neutral towns at both 0% and 25%, unmoved either way. Real,
 	// different gap from the one above: a start zone past the player count
 	// has no owner, so its own playerTowns castle becomes a neutral one

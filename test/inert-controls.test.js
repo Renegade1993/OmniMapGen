@@ -1,5 +1,5 @@
 /**
- * inert-controls.test.js - the controls the lobby greys because the generator does not act on them yet (S414, K: "instead of having sliders that don't do anything, we should grey
+ * inert-controls.test.js - the controls the lobby greys because the generator does not act on them yet (S414, the player: "instead of having sliders that don't do anything, we should grey
  * out the ones that don't do anything yet"). The list is src/biome/inert.json; the pages carry it as mapGenTab.json "inert" (DMB Dev's shape) and the sentences as strings.
  */
 'use strict';
@@ -28,7 +28,8 @@ test('every inert entry names a lever, a layout that exists and a plain one-line
 			assert.ok(kind.startsWith('*') ? ['*named', '*classic', '*random'].includes(kind) : APPROVED.includes(kind), `${key}: ${kind} is a layout`);
 			assert.ok(typeof text === 'string' && text.length > 20 && !/\n/.test(text), `${key} ${kind}: a line of text`);
 			assert.ok(!/[—–]/.test(text), `${key} ${kind}: no dash`);
-			assert.ok(/once built/i.test(text), `${key} ${kind}: says what it will do once built`);
+			// the Subtemplate is one template's own setting (S947): nothing is waiting to be built on the others
+			if (key !== 'scenario') assert.ok(/once built/i.test(text), `${key} ${kind}: says what it will do once built`);
 		}
 	}
 });
@@ -40,6 +41,8 @@ test('the pages carry the inert block and its sentences', () => {
 	const tab = JSON.parse(fs.readFileSync(path.join(dir, 'config', 'widgets', 'mapGen', 'mapGenTab.json'), 'utf8'));
 	const eng = JSON.parse(fs.readFileSync(path.join(dir, 'config', 'omnimapgen', 'english.json'), 'utf8'));
 	for (const [key, kinds] of entries) {
+		// the Subtemplate row is built only with Classic Scenarios in the template list (S947)
+		if (key === 'scenario' && !require('../src/rmg/classicTypes').scenariosListed()) { assert.ok(!tab.inert[key] && !JSON.stringify(tab).includes('choose_scenario'), 'no Subtemplate row'); continue; }
 		assert.ok(tab.inert[key], `${key} is in the inert block`);
 		for (const [kind, text] of Object.entries(kinds)) {
 			const id = tab.inert[key][kind];

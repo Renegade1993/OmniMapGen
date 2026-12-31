@@ -1,7 +1,7 @@
 'use strict';
 /**
  * terrainspecks.js - small patches of one walkable terrain inside another: clusters of up to MAX tiles (8-way) of a
- * terrain, wholly ringed by one other walkable terrain. K, 2026-10-03, on an underground: "lava square standing out on
+ * terrain, wholly ringed by one other walkable terrain. the player, 2026-10-03, on an underground: "lava square standing out on
  * its own". Per level: patches of 1, 2, 3-4 tiles and the first few, with their terrain and the one around them.
  *
  *   node tools/geometry/terrainspecks.js MAP... [--max 4]

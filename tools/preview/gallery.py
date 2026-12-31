@@ -1,8 +1,8 @@
 """Preview pictures and a gif per template, every frame a real generator run (MapGen Dev, 2026-11-04).
 
-K, 2026-11-03: "preview images for all templates need to be: 1. Consistent look/aesthetic across previews for different templates 2. Be easy to read 3. Have clear
+2026-11-03: "preview images for all templates need to be: 1. Consistent look/aesthetic across previews for different templates 2. Be easy to read 3. Have clear
 major symbology, like start positions (little castles, colored for player starts, grey for non) 4. Have a gif of various settings, with as much variability as possible
-for each template". K, 2026-11-02: the gif shows every size; the pictures use the template's preferred setup; captions name player count and levels.
+for each template". 2026-11-02: the gif shows every size; the pictures use the template's preferred setup; captions name player count and levels.
 Spec table: roster\\SPEC-MapGenDev-previews-1104.md.
 
     py gallery.py --out DIR [--gen DIR] [--only SLUG] [--seconds 3] [--workers 3]
@@ -17,6 +17,7 @@ import concurrent.futures as cf
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,7 +47,7 @@ SIZES = (36, 72, 108, 144, 180, 216, 252)   # every size the lobby offers (Rando
 
 
 def plan(first, preferred, varied):
-    """the panel cycles the frames: the preferred setup at every size from the original's first size up and round (item 6, K: "the images should show the different
+    """the panel cycles the frames: the preferred setup at every size from the original's first size up and round (item 6, the player: "the images should show the different
     sizes, but generally under template preferred criteria"), then the varied frames (item 30: "a gif of various settings, with as much variability as possible")"""
     order = [s for s in SIZES if s >= first] + [s for s in SIZES if s < first]
     return [dict(preferred(s), preferred=True) for s in order] + [dict(v, preferred=False) for v in varied]
@@ -86,6 +87,10 @@ PLANS = {
         [F(36, 2, 2, 2), F(72, 6, 1, 3, "coastal"), F(108, 3, 2, 4), F(144, 8, 1, 5, "islands"), F(180, 5, 2, 6), F(252, 4, 1, 7, "archipelago"),
          F(72, 2, 1, 8, "continental"), F(108, 4, 1, 9, "mediterranean")]), {}),
 }
+# S972 (December 31st 2026):Classic Scenarios and Open Country have sets of their own, eight frames each: every size once, two levels and water among them (the lead; more after the release)
+for _slug, _name, _lv in (("classic_scenarios", "Classic Scenarios", {}), ("open_country", "Open Country", {"scenario": 2})):
+    PLANS[_slug] = (_name, "Classic Scenarios", plan(108, lambda s: F(s, CLASSIC_P[s], 2 if s == 144 else 1, 1, "coastal" if s == 180 else None),
+        [F(72, 4, 2, 2)]), _lv)
 # the water layouts (template panel, item 18): the open layout with the layout's own water; Highland waits for its fix (item 20, Opus Reviewer 2026-11-04)
 for _id in ("lakes", "coastal", "continental", "mediterranean", "islands", "archipelago"):
     PLANS["water_" + _id] = (WATER[_id][1], None, plan(72, lambda s, w=_id: F(s, CLASSIC_P[s], 1, 11, w),
@@ -94,7 +99,7 @@ for _id in ("lakes", "coastal", "continental", "mediterranean", "islands", "arch
 
 def draw_hash(dump):
     """sha256 of what a preview picture is drawn from (zones, links, starts, towns, water, gates of the map's dump): a change in the generator that
-    moves any of them changes the hash, and stale_check.py then fails the release gate until the previews are made again (K, 2026-11-04, item 31:
+    moves any of them changes the hash, and stale_check.py then fails the release gate until the previews are made again (2026-11-04, item 31:
     "any update that changes maps also gets a check to update the map previews")"""
     d = json.load(open(dump, encoding="utf-8")) if isinstance(dump, str) else dump
     keep = {k: d.get(k) for k in ("W", "H", "NL", "grid", "water", "lanes", "starts", "towns", "gatePairs")}
@@ -148,9 +153,9 @@ def work(slug, name, template, levers, n, f, out, gen, env):
         info = render(dump, png, caption(name, f, split))
         layer_files = render_layers(dump, prefix)
         render_legend(dump, prefix + "-legend.png")
-    # a water layout is drawn like every template preview: biome colours and borders on the land, the sea over them, the borders not carried into the water (K S129, 2026-11-11: the water
+    # a water layout is drawn like every template preview: biome colours and borders on the land, the sea over them, the borders not carried into the water (S129, 2026-11-11: the water
     # layouts show an example land biome layout too, all alike)
-    # one square map-only picture per level and the frame's legend as its own picture (K 2026-11-05: "stack underground preview vertically", "the entire width of the sidebar";
+    # one square map-only picture per level and the frame's legend as its own picture (2026-11-05: "stack underground preview vertically", "the entire width of the sidebar";
     # DMB Dev's S025 ask 2026-11-11); ship.py names them NN-surface.png, NN-underground.png and NN-legend.png
     layers = [{"file": fn, "label": ("Surface", "Underground")[i]} for i, fn in enumerate(layer_files)]
     return n, {"order": n, "file": os.path.basename(png), **f, "map": os.path.basename(vm), "caption": caption(name, f, split), "drawHash": draw_hash(dump), **info,
@@ -158,9 +163,10 @@ def work(slug, name, template, levers, n, f, out, gen, env):
 
 
 def broken_rules(vm, gen, env):
-    """The map rules a finished map breaks (tools/rulecheck, S781), or None: no picture is shown of a map with a broken rule (the lead, 2026-12-26, for Kaylan's S781)."""
+    """The broken rules a zone diagram would show (a shut start, a land or town missing; S781, the lead 2026-12-30 S906), or None. Other faults are on objects the diagram does not draw; refusing on any broken
+    rule left a set with one picture or none (0.3.43)."""
     r = subprocess.run(["node", os.path.join("tools", "rulecheck", "rulecheck.js"), "--places", "2", vm], cwd=gen, env=env, capture_output=True, text=True, timeout=300, creationflags=NO_WINDOW)
-    if r.returncode == 0:
+    if r.returncode in (0, 1, 3) and not re.search(r"BROKEN R(15|38|78|79|84|93|94) ", r.stdout):
         return None
     return " | ".join(x.strip()[:160] for x in r.stdout.splitlines() if "BROKEN" in x or "NOT JUDGED" in x) or "the map rules could not be checked: " + (r.stderr or r.stdout)[-200:]
 

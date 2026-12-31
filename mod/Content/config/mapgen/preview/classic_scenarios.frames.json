@@ -1,0 +1,195 @@
+{
+ "schemaVersion": 1,
+ "loop": true,
+ "frames": [
+  {
+   "order": 1,
+   "file": "01.png",
+   "size": 108,
+   "players": 4,
+   "levels": 1,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Classic Scenarios, Large 108x108: 4 players, 1 level",
+   "drawHash": "8a6127b61eca312a44e1ad14570215e28ef44f4d28e5e18d132daf1cb0149fa6",
+   "zones": 9,
+   "lanes": 8,
+   "portals": 0,
+   "starts": 4,
+   "towns": 8,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "01-surface.png",
+     "label": "Surface",
+     "contentSha256": "329abe0bd9327a5eb8fb9ce09e4f38ac66a04387c3c75a26b932b208deb41005"
+    }
+   ],
+   "legendFile": "01-legend.png",
+   "path": "mapgen/preview/classic_scenarios/01",
+   "seconds": 3.0,
+   "contentSha256": "aef54f1b1e1b03b1f1d03f595ee18e535ba8157576a5a4ec6733510b068efa77",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
+  },
+  {
+   "order": 2,
+   "file": "02.png",
+   "size": 144,
+   "players": 6,
+   "levels": 2,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Classic Scenarios, Extra Large 144x144: 6 players, 2 levels",
+   "drawHash": "391ef87472835f4b0b06a9cf2655b8c8ea391a3e9551bf2d0d5e39a405cca56e",
+   "zones": 29,
+   "lanes": 41,
+   "portals": 1,
+   "starts": 6,
+   "towns": 16,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "02-surface.png",
+     "label": "Surface",
+     "contentSha256": "5fa2c7497a7508f4985f80405d32ccc54ca09788b3e5315f3edbf69688e1ce56"
+    },
+    {
+     "file": "02-underground.png",
+     "label": "Underground",
+     "contentSha256": "44cbe30e0c6d0f8d16cf446db4ce6f683d92e2000d790c86687f10221a6f5488"
+    }
+   ],
+   "legendFile": "02-legend.png",
+   "path": "mapgen/preview/classic_scenarios/02",
+   "seconds": 3.0,
+   "contentSha256": "768ab4b69b9f4a6abd2388182528bd16225fcb696631a17936916629dc28035a",
+   "legendSha256": "43d89b750409ae9f538c836148e3f38f0733771e3e62be5a5f8a1325febd679a"
+  },
+  {
+   "order": 3,
+   "file": "03.png",
+   "size": 180,
+   "players": 8,
+   "levels": 1,
+   "seed": 1,
+   "water": "coastal",
+   "preferred": true,
+   "caption": "Classic Scenarios, Huge 180x180: 8 players, 1 level, Coastal water",
+   "drawHash": "ba94f87d90c3f39fbbb478a03877712a3fe4125becb57db7716129bd27ef897f",
+   "zones": 13,
+   "lanes": 19,
+   "portals": 2,
+   "starts": 8,
+   "towns": 13,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone",
+    "Water"
+   ],
+   "layers": [
+    {
+     "file": "03-surface.png",
+     "label": "Surface",
+     "contentSha256": "c438b264130877f33accfddb7ead42988663f47e569cf7fdb9c4f07d8f0df944"
+    }
+   ],
+   "legendFile": "03-legend.png",
+   "path": "mapgen/preview/classic_scenarios/03",
+   "seconds": 3.0,
+   "contentSha256": "aede56d29ebd5930f18894fd00415d98da306f1474903c05748de5d61b4d1762",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
+  },
+  {
+   "order": 5,
+   "file": "05.png",
+   "size": 72,
+   "players": 4,
+   "levels": 1,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Classic Scenarios, Medium 72x72: 4 players, 1 level",
+   "drawHash": "8f6810b6306e665c4c51767b7c1e29099838727e37926880b7ce9fab1c330c08",
+   "zones": 9,
+   "lanes": 8,
+   "portals": 0,
+   "starts": 4,
+   "towns": 4,
+   "legend": [
+    "Player start",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "05-surface.png",
+     "label": "Surface",
+     "contentSha256": "e2b26c5037662e946919b8b8d184d7112db8104a9545ddd703e2d80d6f7250d4"
+    }
+   ],
+   "legendFile": "05-legend.png",
+   "path": "mapgen/preview/classic_scenarios/05",
+   "seconds": 3.0,
+   "contentSha256": "3c72e9baf8e1d553bb138a37920ee66f991daf0626318d95eda0ff18adc247a8",
+   "legendSha256": "2cdc4d4ec655efec1ad640f71e45d13c723a265fbb03c90206bef5ccd5a1ed5d"
+  },
+  {
+   "order": 6,
+   "file": "06.png",
+   "size": 72,
+   "players": 4,
+   "levels": 2,
+   "seed": 2,
+   "water": null,
+   "preferred": false,
+   "caption": "Classic Scenarios, Medium 72x72: 4 players, 2 levels",
+   "drawHash": "699bcbdc6439f83250688746db352f03d3e8cc37d4aebdd4cee3d4c68f7eccf9",
+   "zones": 7,
+   "lanes": 8,
+   "portals": 0,
+   "starts": 4,
+   "towns": 5,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Subterranean Gate",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "06-surface.png",
+     "label": "Surface",
+     "contentSha256": "250826bfa8fac5bfa6506b28d13265d4c7eae2dd748aed924715493bb77b872c"
+    },
+    {
+     "file": "06-underground.png",
+     "label": "Underground",
+     "contentSha256": "889afc8c5e73118c95ac2709ce29b79ffb127c1d52571ae00bcb9c6b09584afc"
+    }
+   ],
+   "legendFile": "06-legend.png",
+   "path": "mapgen/preview/classic_scenarios/06",
+   "seconds": 3.0,
+   "contentSha256": "65c87d3158b52ae7312ca18a95752177384bb6cef4c8be056e5e3226cc4bd223",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
+  }
+ ],
+ "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"
+}

@@ -1,5 +1,5 @@
 /**
- * prison-spacing.test.js - no prison stacking (K, 2026-10-04: two pairs of prisons side by side
+ * prison-spacing.test.js - no prison stacking (the player, 2026-10-04: two pairs of prisons side by side
  * on a 108x108 one-level map, 13 of them, 1.11 a 1000 tiles against the engine's 0.6 to 0.77). A prison keeps eight tiles from every
  * other prison on its level, and a level holds at most 0.77 of them to a 1000 tiles.
  */

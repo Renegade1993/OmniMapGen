@@ -1,7 +1,7 @@
 /**
  * k0930.test.js
  *
- * Pins what K's playtest of 2026-09-30 found (his words in the log, SID-20261001-m5q216), each
+ * Pins what the player's playtest of 2026-09-30 found (his words in the log, SID-20261001-m5q216), each
  * measured the way tools/map_metrics.js measures it against the 71 real maps:
  *   - roads run onto the entrance tile of a town (the real maps do for 1076 of 1078) and are
  *     one tile wide (none of the real maps has a 2x2 block of road)
@@ -46,7 +46,7 @@ test('the art a building has follows the ground: the lean-to is snow only, the w
 	assert.strictEqual(artFor('magicWell', 'magicWell', well, 'sn', rng), well, 'the frost well stays on snow');
 	for (const g of ['gr', 'dt', 'lv', 'sb'])
 		assert.notStrictEqual(artFor('magicWell', 'magicWell', well, g, rng).animation.toLowerCase(), 'avxwlsn0', `no frost well on ${g}`);
-	assert.notStrictEqual(artFor('magicWell', 'magicWell', well, 'zz', rng).animation.toLowerCase(), 'avxwlsn0', 'a mod terrain gets no frost well either (K, 2026-10-04)');
+	assert.notStrictEqual(artFor('magicWell', 'magicWell', well, 'zz', rng).animation.toLowerCase(), 'avxwlsn0', 'a mod terrain gets no frost well either (2026-10-04)');
 	assert.ok(violates('magicWell', 'magicWell', 'AVXwlsn0', 'gr'));
 	assert.ok(!violates('magicWell', 'magicWell', 'AVXwlsn0', 'sn'));
 });
@@ -86,7 +86,7 @@ test('72x72 free layout, seeds 1 to 8: roads reach the town gates and are one ti
 	}
 	t.diagnostic(`towns with road on the gate ${onGate} of ${towns}; 2x2 road blocks ${blocks}; prisons against a building ${near} of ${prisonsAll}`);
 	assert.ok(towns >= 4 * ROAD_SEEDS.length && onGate >= 0.8 * towns, `${onGate} of ${towns} towns have road on the gate`);
-	// bar 4 since the last corner closure may take a 2x2 block (gateroad.js closeDiagonalSteps allowBlock, K, 2026-10-16: a patch two tiles wide is drawn as
+	// bar 4 since the last corner closure may take a 2x2 block (gateroad.js closeDiagonalSteps allowBlock, the player, 2026-10-16: a patch two tiles wide is drawn as
 	// joined road, a corner step as two dead ends); the count over seeds 1 to 8 read 0 on 305b6a6, 1, 2, then 3 on the head with the newest closures
 	assert.ok(blocks <= 4, `${blocks} 2x2 blocks of road over ${ROAD_SEEDS.length} maps, bar 4`);
 	assert.ok(near <= 0.25 * prisonsAll, `${near} of ${prisonsAll} prisons stand against a building`);

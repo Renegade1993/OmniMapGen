@@ -1,5 +1,5 @@
 /**
- * lever-states.test.js - a slider's three states (S358, K 2026-11-19: "the sliders always dominate and rule. The exception is "random" or "Template" those
+ * lever-states.test.js - a slider's three states (S358, 2026-11-19: "the sliders always dominate and rule. The exception is "random" or "Template" those
  * defer, and allow the template to "lean""). A value the player set is law; Template, a number below the range and Random on a lever the lean draws hand
  * the lever to the lean on Classic (as if it were left out); Random on a lever the lean does not draw rolls. One case each for set, Random and Template.
  */

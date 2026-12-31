@@ -1,6 +1,6 @@
 'use strict';
 /**
- * town_gaps.js - how towns thin out with walking distance (K, 2026-10-09 10:3x: "Town spacing (15 walking tiles): we should get eyes on the falloff that
+ * town_gaps.js - how towns thin out with walking distance (the player, 2026-10-09 10:3x: "Town spacing (15 walking tiles): we should get eyes on the falloff that
  * takes place beyond 15 tiles too"). For every town, the walking distance (the town-spacing rule of grid_extra.js: 8-connected steps over open ground from
  * its visiting tiles to another town's, up to 60) to its nearest other town on the same level, in 5-tile bins from 0 to 59 and one bin for 60 or more or none.
  * A start town's neighbour is the nearest town of any kind; a neutral town's is the nearest neutral town.

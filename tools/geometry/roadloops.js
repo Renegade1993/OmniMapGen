@@ -1,7 +1,7 @@
 'use strict';
 /**
  * roadloops.js - independent loops in each level's road (4-neighbour graph: edges - tiles + pieces), with the
- * bounding box of each loop's piece, so a ring road (K, 2026-10-02: "busted road logic....look at that loop") is a
+ * bounding box of each loop's piece, so a ring road (the player, 2026-10-02: "busted road logic....look at that loop") is a
  * number and a place. 2x2 road blocks count as a loop too (real roads have none).
  *   node tools/geometry/roadloops.js MAP...
  */

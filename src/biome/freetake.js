@@ -1,5 +1,5 @@
 /**
- * freetake.js - what a start takes without a fight: the one count and the one price list (S829, S881; Kaylan, 2026-12-29, on the free loot of a start: "looks like this is where one of our main divergences is. We need to work on that").
+ * freetake.js - what a start takes without a fight: the one count and the one price list (S829, S881; the player, 2026-12-29, on the free loot of a start: "looks like this is where one of our main divergences is. We need to work on that").
  * The generator (startwatch.js), its settings (starttake.json) and every table (tools/freetake.js) count by it, so that ours, VCMI's maps and the originals are laid beside each other in one measure.
  *
  * A start walks from the tile before its castle's gate over dry open ground, eight ways, and stops at every tile beside a stack. It takes a pile, a chest or a campfire it can step on, and a mine or a sawmill whose door it reaches. Artifacts, scrolls and

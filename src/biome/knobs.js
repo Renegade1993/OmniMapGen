@@ -24,7 +24,7 @@ const { BIOME_DEFAULTS } = require('./biomes');
 const { WATER_SHAPES, MAX_COVERAGE } = require('./water');
 
 const PAGES = [
-	// "Biomes" is K's word for what the generator calls zones (2026-09-27: every
+	// "Biomes" is the player's word for what the generator calls zones (2026-09-27: every
 	// "zone" a player reads); the ids and setting keys stay, so saved settings hold
 	{ id: 'zones', label: 'Biomes' },
 	{ id: 'borders', label: 'Borders' },
@@ -40,7 +40,7 @@ const KNOBS = [
 	{ key: 'zoneCells', page: 'zones', label: 'Biome size',
 		help: 'Map cells per biome (a 20 by 20 patch is 400). Bigger biomes mean fewer of them. Player starts are sized on their own: together they take about half the land. A template keeps its zones; at 400 they are its own sizes, bigger biomes give its neutral zones more of the land and the starts less, smaller biomes the other way.',
 		min: 150, max: 3000, step: 50 },   // 1500 until 2026-10-20: the engine's Nostalgia (24 zones on 144x144, two levels) sat at the top of the slider with no margin
-	// K, 2026-09-25, on the old flat 12-zone default binding on every map
+	// the player, 2026-09-25, on the old flat 12-zone default binding on every map
 	// bigger than about 72x72 at the default zone size: "bigger means
 	// density parameters stay the same, you just get more of them." The
 	// range now covers what Zone size actually implies at the largest map
@@ -77,7 +77,7 @@ const KNOBS = [
 		// stops sit on the generator's own thresholds (biomes.js rimModeOf,
 		// rimLobeScale, bordersOff) so the label names the mode you get
 		stops: [[0, 'None'], [0.25, 'Porous'], [0.5, 'Band'], [0.75, 'Mixed'], [1, 'Solid']] },
-	// on the Borders page, with its tooltip in K's words (2026-09-27)
+	// on the Borders page, with its tooltip in the player's words (2026-09-27)
 	{ key: 'biomeWobble', page: 'borders', label: 'Border wobble',
 		help: 'How much the borders between biomes bend. 0 gives straight lines; higher values make the borders meander, which changes the shape of every biome and the ground beside each border.',
 		min: 0, max: 1.5, step: 0.05 },
@@ -129,8 +129,8 @@ const KNOBS = [
 	{ key: 'bonusDensity', page: 'treasure', label: 'Shrines and bonuses',
 		help: 'How many shrines, schools and buildings that raise a skill, luck or morale: 1x is the usual amount, 0 none.',
 		min: 0, max: 3, step: 0.1, unit: 'x' },
-	// S350 (K, 2026-11-19: "Special buildings (slider on the Treasure page)"): the buildings the original scenarios have and no shrine slider covers
-	// S388 (K: "the old school buildings need a multi-button setting like the water has. Template, Random, Off and On/Forced"): the mode, with the amount slider beside it as Water content has Amount of water
+	// S350 (the player, 2026-11-19: "Special buildings (slider on the Treasure page)"): the buildings the original scenarios have and no shrine slider covers
+	// S388 (the player: "the old school buildings need a multi-button setting like the water has. Template, Random, Off and On/Forced"): the mode, with the amount slider beside it as Water content has Amount of water
 	{ key: 'specialMode', page: 'treasure', label: 'Special buildings',
 		help: 'Trading posts, universities, sanctuaries, hill forts, cartographers, signs and one-way portals, as the original scenarios have them. Template (the default): the layout decides. Classic draws the amount from its feel, none on a map that feels like the game\'s Nostalgia, and a template map has none of its own; moving the amount below counts as On. Random: the map decides from its seed, none on three maps in ten, else an amount between 0.5x and 2x. Off: none, on every layout. On: always, on every layout; on a template they stand in its neutral zones, never in a start zone.',
 		min: 0, max: 3, step: 1, stops: [[0, 'Template'], [1, 'Random'], [2, 'Off'], [3, 'On']], default: 0 },
@@ -138,7 +138,7 @@ const KNOBS = [
 		help: 'How many special buildings stand on the map: 1x is the amount the original scenarios have, 0 none, up to 3x. Left on Template it follows the choice above; set by hand it counts as On at that amount, on a template map too, unless the choice above is Off.',
 		min: 0, max: 3, step: 0.1, unit: 'x' },   // S365: a value below the range (the lobby sends -1) is Template; so is the lever left out (every slider has the notch since S385, tools/gen_vcmi_ui.js)
 
-	// ---- monsters (K, 2026-09-24: a tier control, one stack-size scale that
+	// ---- monsters (the player, 2026-09-24: a tier control, one stack-size scale that
 	// moves the whole curve, and a guard switch per placement context)
 	{ key: 'monsterStrength', page: 'monsters', label: 'Monster tier',
 		help: 'Shifts every monster by whole creature levels: Weak puts a level 2 creature where a level 3 one would stand, Strong a level 4 one.',
@@ -190,7 +190,7 @@ const KNOBS = [
 	{ key: 'subterraneanNarrow', page: 'underground', label: 'Narrow tunnels',
 		help: 'How the underground is carved: 0 gives wide caverns, 1 narrow tunnels between small chambers.',
 		min: 0, max: 1, step: 0.05 },
-	// K (2026-09-27): starts underground by default, as in the game, inferred
+	// the player (2026-09-27): starts underground by default, as in the game, inferred
 	// from the template, and the player's to override
 	{ key: 'undergroundStarts', page: 'underground', label: 'Starting levels',
 		help: 'Split Spawns Between Overworld and Underground: decides which level each player starts on, on a two-level map.\nAll Overworld: every start on the surface.\nMixed: some starts on the surface and some underground, spread as far apart as possible.\nAll Underground: every start underground; needs a two-level map.\nRandom: each seed picks one of the other three.\nTemplate preference: {templatePreference}\nOn a one-level map every start is on the surface, whatever is chosen.',
@@ -198,7 +198,7 @@ const KNOBS = [
 	{ key: 'subterraneanOpen', page: 'underground', label: 'Open cave floor',
 		help: 'How much of the underground is open floor rather than solid rock. Real two-level maps leave about 57% open.',
 		min: 0.2, max: 0.9, step: 0.05 },
-	// S341 (K, 2026-11-19: "a map generation tick option somewhere to set the subterranean layer to mimic the overworld")
+	// S341 (the player, 2026-11-19: "a map generation tick option somewhere to set the subterranean layer to mimic the overworld")
 	{ key: 'mirrorLevels', page: 'underground', label: 'Subterranean Like Overworld',
 		help: 'Makes the underground a second map like the overworld: its own starting positions and its own centre, joined to the top level by portals, with no cave floor or rock. Which level each player starts on still follows Starting levels (on Mixed, only a player whose town belongs underground, a Dungeon, starts down there). Narrow tunnels and Open cave floor do nothing while it is on. It does nothing on a one-level map, or on a template that is one fixed map.',
 		min: 0, max: 1, step: 1, stops: [[0, 'Off'], [1, 'On']] },
@@ -239,9 +239,13 @@ const KNOBS = [
 	{ key: 'roadCobblestone', page: 'map', stock: true, label: 'Cobblestone road',
 		help: 'Allows cobblestone roads. Roads take the best type allowed, cobblestone first, as in the game\'s own generator; with none allowed there are no roads.',
 		min: 0, max: 1, step: 1, stops: [[0, 'Off'], [1, 'On']], default: 1 },
+	// S926, S931 (the player, December 30th: "pick from subtemplates in a secondary dropdown"): the scenarios of Classic Scenarios that are on (rmg/classicTypes.js SCENARIOS)
+	{ key: 'scenario', page: 'map', stock: true, label: 'Subtemplate',
+		help: 'Classic Scenarios only. Random draws one of the scenarios by the map number. Golems Aplenty: Golem Factories to take, as in the original scenario. Open Country: countries with long lanes and wild belts between the players.',
+		min: 0, max: Math.max(...require('../rmg/classicTypes').scenariosOn().map(s => s.value)), step: 1, stops: [[0, 'Random'], ...require('../rmg/classicTypes').scenariosOn().map(s => [s.value, s.name])], default: 0 },
 	{ key: 'waterContent', page: 'map', stock: true, label: 'Water content',
 		help: 'None makes a dry map. Normal lays the water as this page sets it, Islands as islands; with Amount of water at 0%, either one uses 20% water. Random rolls one of the three. Template places the water as the template does.',
-		min: -1, max: 3, step: 1, stops: [[0, 'None'], [1, 'Normal'], [2, 'Islands'], [-1, 'Random'], [3, 'Template']], default: 3 },   // rests on Template (K, S385, S387); a lobby without the button sends nothing, which is dry
+		min: -1, max: 3, step: 1, stops: [[0, 'None'], [1, 'Normal'], [2, 'Islands'], [-1, 'Random'], [3, 'Template']], default: 3 },   // rests on Template (the player, S385, S387); a lobby without the button sends nothing, which is dry
 
 	// ---- water
 	{ key: 'waterCoverage', page: 'water', label: 'Amount of water',
@@ -251,11 +255,11 @@ const KNOBS = [
 		help: 'Where the water goes. ' + WATER_SHAPES.map(s => `${s.label}: ${s.help}`).join(' ') + ' Random: one of the land layouts, picked from the seed. Template: as the template places its water.',
 		min: 0, max: WATER_SHAPES.length + 1, step: 1, default: WATER_SHAPES.length + 1,
 		stops: [...WATER_SHAPES.map((s, i) => [i, s.label]), [WATER_SHAPES.length, 'Random'], [WATER_SHAPES.length + 1, 'Template']] },
-	// K, 2026-10-14, on the Archipelago picture: "islands should be way less strictly circular"; every rule a control
+	// the player, 2026-10-14, on the Archipelago picture: "islands should be way less strictly circular"; every rule a control
 	{ key: 'islandShape', page: 'water', label: 'Island shape',
 		help: 'How islands are drawn on Islands and Archipelago: 0 round; higher stretches, bends and lobes each island its own way, with ragged coasts, and a few stay near round.',
 		min: 0, max: 1.5, step: 0.05 },
-	// K, 2026-10-15: the dragon dwellings on several small islands or all on one large one, varying by seed
+	// the player, 2026-10-15: the dragon dwellings on several small islands or all on one large one, varying by seed
 	{ key: 'dragonIslandLayout', page: 'water', label: 'Dragon islands',
 		help: 'On island maps, where the template\'s dragon dwellings go: Auto picks one of the two by seed (one large only on maps of 108 or more a side, and only where every start keeps a roomy island); Several small puts each dragon zone on an island of its own; One large puts them all on one island in the middle.',
 		min: 0, max: 2, step: 1, stops: [[0, 'Auto'], [1, 'Several small'], [2, 'One large']] },
@@ -265,7 +269,7 @@ const KNOBS = [
 	{ key: 'waterTreasure', page: 'water', label: 'Treasure on the water',
 		help: 'How much treasure lies on the water: flotsam, sea chests, survivors, shipwrecks and derelict ships. 1x is the usual amount, 0 none.',
 		min: 0, max: 3, step: 0.1, unit: 'x' },
-	// K (2026-09-27): a density lever for the buildings on the water, as the
+	// the player (2026-09-27): a density lever for the buildings on the water, as the
 	// land's biomes have theirs
 	{ key: 'waterBuildings', page: 'water', label: 'Buildings on the water',
 		help: 'How many sites a boat can visit: mermaids and buoys for luck and morale, sirens, and whirlpools, which come in pairs and throw a ship from one to the other. 1x is the usual number.',

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * declip.js - no pickup under a monster's sprite (K, 2026-10-04: "multi-grid creatures improperly placed clipping onto loot": a fire
+ * declip.js - no pickup under a monster's sprite (the player, 2026-10-04: "multi-grid creatures improperly placed clipping onto loot": a fire
  * horse drawn over a chest).
  *
  * A creature's map sprite is 64x64 with its bottom-right corner on its tile (tools/harness/creature_extents.js: 130 of 141 core
@@ -76,7 +76,7 @@ function declipMonsters(plan, W, H, l, blocked, blockingCells, footprintCells) {
 		if (!PICKUP.test(p.type) || p.__walled || !one(p) || !cellsOf(p, p.x, p.y).some(c => shadow.has(c))) continue;
 		let done = false; const may = fits(p);
 		// every stack whose ring holds it now still does where it goes, as declipPictures keeps it: a relic moved two tiles below its only
-		// guard stood in no ring, open to a flyer (K's map seed 1479105351, (75,68) under the overseer (75,66), 2026-10-23). VMAPGEN_DECLIP_RING=0 off.
+		// guard stood in no ring, open to a flyer (the player's map seed 1479105351, (75,68) under the overseer (75,66), 2026-10-23). VMAPGEN_DECLIP_RING=0 off.
 		const ring = (x, y) => monsters.filter(m => Math.max(Math.abs(m.x - x), Math.abs(m.y - y)) <= 1);
 		// (artifacts, Pandora's boxes, scrolls and prisons; a resource, a chest or a campfire may still go two tiles off, as before)
 		const watched = process.env.VMAPGEN_DECLIP_RING !== '0' && /^(randomArtifact|artifact|pandoraBox|spellScroll|prison)/.test(p.type) ? ring(p.x, p.y) : [];
@@ -107,7 +107,7 @@ function declipMonsters(plan, W, H, l, blocked, blockingCells, footprintCells) {
 			}
 		}
 		// no free tile for a dear one: it trades places with a cheap pickup in sight that every stack watching it also watches, so the same tiles
-		// stay taken and the guards keep the same ground; the cheap one goes under the picture (K, 2026-10-22: "Hellsteed standing on a tome
+		// stay taken and the guards keep the same ground; the cheap one goes under the picture (the player, 2026-10-22: "Hellsteed standing on a tome
 		// of water"; the dear piles under a monster were 80 a map on his options). VMAPGEN_DECLIP_SWAP=0 off.
 		if (!done && watched.length && process.env.VMAPGEN_DECLIP_SWAP !== '0') {
 			const own = cellsOf(p, p.x, p.y);
@@ -120,7 +120,7 @@ function declipMonsters(plan, W, H, l, blocked, blockingCells, footprintCells) {
 				// hounds at (1,105), open from below)
 				if (free(q.y * W + q.x) && !free(p.y * W + p.x)) continue;
 				// visited from the same sides, so neither lands where its own way in is shut (a lost wagon, visited from below only, swapped onto a
-				// relic's tile whose lower side was taken sealed a Goblin Tower behind it: K's October 18th seed 1244039256)
+				// relic's tile whose lower side was taken sealed a Goblin Tower behind it: the player's October 18th seed 1244039256)
 				const vf = o => JSON.stringify(o.template.visitableFrom || ['+++', '+-+', '+++']);
 				if (vf(q) !== vf(p)) continue;
 				const qo = cellsOf(q, q.x, q.y);
@@ -148,9 +148,9 @@ function townCover(pics, x, y, roots) {
 }
 
 /**
- * No pickup half hidden under another object's picture (K, 2026-10-18 via the lead: "crawling grids around instances of the shield and finding
+ * No pickup half hidden under another object's picture (the player, 2026-10-18 via the lead: "crawling grids around instances of the shield and finding
  * cases where the art could be overlapped"). The placers leave a template's 'V' cells (drawn, walkable) free for walking (content.js
- * blockingCells), so a pickup could stand where a building, a bank, a mine, a tree or a monster drawn after it covers it: on K's map seed
+ * blockingCells), so a pickup could stand where a building, a bank, a mine, a tree or a monster drawn after it covers it: on the player's map seed
  * 1244039256 a crystal (23,36) wholly under the crystal cavern (24,37), a major artifact (106,45) half under a building, 41 pickups half hidden
  * or more (tools/harness/overlap_scan.js). Judged by the pixels the game draws (pictures.js: each sprite decoded and placed as the game places
  * it, in its draw order; an object the engine draws under everything, a lake or a crater, covers nothing), not by mask cells: a 'V' cell is
@@ -195,7 +195,7 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 		}
 		return own ? [under / own, under2 / own] : [0, 0];
 	};
-	// S616 (K, 2026-11-28: "a player is griping that some loot items are too close to other objects and thus are too difficult to see"; round 2, the lead 2026-11-29): a pickup on a
+	// S616 (the player, 2026-11-28: "a player is griping that some loot items are too close to other objects and thus are too difficult to see"; round 2, the lead 2026-11-29): a pickup on a
 	// tile where a building's picture has an eighth of a tile (128 opaque pixels) or more, whichever is drawn over the other, moves like a half-hidden one. The placers refuse
 	// such a tile (content.js artStacks); the passes that put or move pickups afterwards did not all ask, so this last pass does. Stacks are no building here (their own pass).
 	const isBld = require('./content').isBuilding, ART_PX = 32;
@@ -213,7 +213,7 @@ function declipPictures(plan, W, H, l, blocked, blockingCells, footprintCells, r
 	const solid = new Set();
 	for (const o of objs) for (const [a, b] of blockingCells(o.template, o.x, o.y)) if (inMap([a, b])) solid.add(b * W + a);
 	// the ways in to every building, mine, bank and other non-pickup object: no pickup moves onto one (the APPROACH marks can not tell this,
-	// a pickup's own placement marks its eight neighbours too, which left 37 of 43 half-hidden pickups unmoved on K's map seed 1244039256)
+	// a pickup's own placement marks its eight neighbours too, which left 37 of 43 half-hidden pickups unmoved on the player's map seed 1244039256)
 	const doors = new Set();
 	for (const o of objs) {
 		if (PICKUP.test(o.type) || MON.test(o.type)) continue;

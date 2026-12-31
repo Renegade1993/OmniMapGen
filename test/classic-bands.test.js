@@ -1,5 +1,5 @@
 /**
- * classic-bands.test.js - Classic follows the map size (S320, K 2026-11-17: Nostalgia and Mini Nostalgia "are all supposed to merge and combine in the classic template").
+ * classic-bands.test.js - Classic follows the map size (S320, 2026-11-17: Nostalgia and Mini Nostalgia "are all supposed to merge and combine in the classic template").
  * The lever values come from mod/template-info.json (Classic, originalPreferences.bands) through src/biome/classicBands.js: the anchors at 108, 144 and 180,
  * a straight line between them, no cliff at any size, the fade under 108, and a lever the player moved is left alone.
  */

@@ -1,5 +1,5 @@
 /**
- * colors-seats.test.js - --colors (S303, K: "swap any color out for any player seat, regardless of how many seats are present ... purple vs teal only").
+ * colors-seats.test.js - --colors (S303, the player: "swap any color out for any player seat, regardless of how many seats are present ... purple vs teal only").
  * The map's seats are exactly the colours asked for, in that order; its start towns and start zones take those colours and no other; two seats never
  * share a colour; --humanColors stays the seated humans' subset of --colors.
  */

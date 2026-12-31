@@ -1,5 +1,5 @@
 /**
- * start-towns-final.test.js - every start zone holds the same number of towns once the fill is done (K, 2026-10-06 14:57, his 36x36 two-level
+ * start-towns-final.test.js - every start zone holds the same number of towns once the fill is done (the player, 2026-10-06 14:57, his 36x36 two-level
  * Coldshadow's Fantasy: red 2 towns, blue 1). The plan's own parity counted town spots; a town the fill then found no room for broke it again.
  * Six of ten small seeds read 1 against 2 before the final pass; none after.
  */

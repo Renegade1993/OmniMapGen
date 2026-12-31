@@ -1,5 +1,5 @@
 /**
- * nearloot.js - the loose treasure of a start lies as near its castle as on the template's own maps (S881; Kaylan, 2026-12-29: "looks like this is where one of our main divergences is. We need to work on that"; template-settings.json `freeTake`).
+ * nearloot.js - the loose treasure of a start lies as near its castle as on the template's own maps (S881; the player, 2026-12-29: "looks like this is where one of our main divergences is. We need to work on that"; template-settings.json `freeTake`).
  *
  * On Jebus Cross a start of ours takes nearly as much without a fight as one of VCMI's own maps (155,000 against 176,000), but within thirty steps of the castle, two days' ride, it is 61,000 against 117,000: ours is strewn over the whole land. So pieces
  * from the far end of the start's own peaceful ground come nearer, into nooks in twos and threes. Nothing is added and nothing is taken off, the sum of a start stays, and with it how even the starts are.

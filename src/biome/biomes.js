@@ -95,16 +95,16 @@ const BIOME_DEFAULTS = {
 	// that make one look real. Measured with `vmap_thickness.js --corpus`.
 	subterraneanOpen: 0.57,
 	// which starts go below on a two-level map (template.js assignLevels): 0
-	// none, 1 the game's rule, 2 all of them. 0 by default (K, 2026-10-03, on a huge two-level map:
+	// none, 1 the game's rule, 2 all of them. 0 by default (the player, 2026-10-03, on a huge two-level map:
 	// "4 players apparently spawned underground which should not be allowed by default on templates")
 	// 0 All Overworld, 1 Mixed, 2 All Underground, 3 Random, 4 Template preference (stockChoices.js resolveUndergroundStarts).
-	// 4 by default; the tab sends it like any default, so a Reset replaces whatever an earlier run stored (K, 2026-10-03)
+	// 4 by default; the tab sends it like any default, so a Reset replaces whatever an earlier run stored (the player, 2026-10-03)
 	undergroundStarts: 4,
 	mineDensity: 1.0,
 	resourceDensity: 1.0,
 	pickupDensity: 1.0,
 	starterMines: true,
-	// Obelisks and Grail (K, 2026-11-03): 0 as the template places them, 1 on any map, 2 none (and no Grail); applied after placement (generate.js)
+	// Obelisks and Grail (the player, 2026-11-03): 0 as the template places them, 1 on any map, 2 none (and no Grail); applied after placement (generate.js)
 	obelisks: 0,
 	dwellingDensity: 1.0,
 	guardDensity: 1.0,
@@ -119,7 +119,7 @@ const BIOME_DEFAULTS = {
 	// turn values that used to be constants into things a player can move.
 	// Zone layout: one zone per zoneCells cells of the level, at most zoneCap
 	// zones per level (player starts included). zoneCap's default (queue
-	// item 39, K, 2026-09-25) sits above what any map wants at the default
+	// item 39, the player, 2026-09-25) sits above what any map wants at the default
 	// zoneCells (a 252x252 map wants 159), so density alone decides the
 	// count on every map size unless a player deliberately pulls zoneCap
 	// down for fewer, bigger zones. It used to be a flat 12, which bound on
@@ -130,11 +130,11 @@ const BIOME_DEFAULTS = {
 	zoneCap: 300,
 	// The free layout's start zones, together, as a share of the map's land,
 	// split evenly between the players (at most MAX_START_SHARE each). Real
-	// maps give their starts about half of it: over K's seven templates, 0.31
+	// maps give their starts about half of it: over the player's seven templates, 0.31
 	// to 0.85 at each one's own player count, 0.56 on average (a zone's area
 	// going with its size squared, CZonePlacer). A start zone used to be one
 	// more Voronoi cell among the rest, 1 to 2% of the map in a corner, and
-	// the smallest a twelfth of the largest: K found one "about 3 times bigger
+	// the smallest a twelfth of the largest: the player found one "about 3 times bigger
 	// than the castle" holding nothing but its town and a guard at the exit.
 	startZoneShare: 0.5,
 	// Biome size variety: 0 every zone that is not a start the same size weight; up to 1 they draw unequal ones (partitionBiomes, and on a
@@ -186,7 +186,7 @@ const BIOME_DEFAULTS = {
 	// waterBuildings the sites a boat visits (mermaids, buoys, sirens,
 	// whirlpools), as the land's own levers split pickups from buildings.
 	waterAccess: 2,
-	// Island shape (water.js adoptWater): 0 round islands, 1 ragged (K, 2026-10-14)
+	// Island shape (water.js adoptWater): 0 round islands, 1 ragged (the player, 2026-10-14)
 	islandShape: 1,
 	dragonIslandLayout: 0,
 	waterTreasure: 1,
@@ -211,7 +211,7 @@ function rimLobeScale(p) {
 	return Math.max(0, Math.min(1, (s - 0.5) / 0.5));
 }
 /**
- * S442 (K: Classic modelled on the originals; the lead: the lever's three ends map to the originals' blocked share of land, None 0.53 (10th percentile), Band 0.66 (median), Solid 0.72 (90th)): how much
+ * S442 (the player: Classic modelled on the originals; the lead: the lever's three ends map to the originals' blocked share of land, None 0.53 (10th percentile), Band 0.66 (median), Solid 0.72 (90th)): how much
  * blocking mass a free-layout map carries, from Border solidity. decor multiplies the Scenery slider's reach inside a zone (plan.js rimBlockD), rim multiplies the corpus shares of the rim lobes
  * (rimfill.js). A template map is unchanged.
  */
@@ -258,7 +258,7 @@ function valueNoise(seed, cellSize) {
  * (W + H) / 10 and (W + H) / 28, which suits zones that grow with it; a free
  * layout's zones keep one size (Biome size), so on a giant map a border saw
  * less than half a coarse wave and ran straight, and the minimap read as
- * facets (K, 2026-09-27, a 252x252: "geodesic"). Each is capped at what the
+ * facets (the player, 2026-09-27, a 252x252: "geodesic"). Each is capped at what the
  * zones' own spacing gives: about 20 cells between free-layout seeds, waves
  * of 22 and 8, which is where the two rules agree, at 108x108. So nothing
  * changes up to that size, and above it the bends keep the zones' scale.
@@ -480,7 +480,7 @@ function partitionBiomes(W, H, playerStarts, targetCount, rng, params, water = n
 	// out (partitionSeeded), so each start's weight is nudged toward the
 	// area it is owed until every start holds it to within a tenth. Equal
 	// areas are the point: they are what keeps one player from starting in
-	// a closet beside another's field (K, 2026-09-27).
+	// a closet beside another's field (the player, 2026-09-27).
 	// The steps get gentler after the first few and the closest layout seen is kept: with each zone made whole inside
 	// the loop, a piece changing hands could swing the areas back and forth past the tenth (144x144, 8 starts, seed 3,
 	// 2026-10-02).
@@ -556,7 +556,7 @@ function partitionBiomes(W, H, playerStarts, targetCount, rng, params, water = n
 }
 
 // One start's zone at most, as a share of the land: a two-player map would
-// otherwise hand each start a quarter of it; the largest start in K's
+// otherwise hand each start a quarter of it; the largest start in the player's
 // templates holds about a fifth (Vortex, 0.21).
 const MAX_START_SHARE = 0.2;
 
@@ -728,7 +728,7 @@ function partitionSeeded(W, H, seeds, weights, rng, params) {
 	const zone = new Int16Array(W * H).fill(-1);
 	const wfl = wobbleFloor();
 	// Domain warp: each tile's position is pushed by a two-scale noise field before the distances are compared, so the
-	// borders wander and zones take uneven outlines. Without it every zone was a straight-sided polygon (K, 2026-10-01,
+	// borders wander and zones take uneven outlines. Without it every zone was a straight-sided polygon (the player, 2026-10-01,
 	// on overworld biomes that were all pentagons; mapsight shape: zone ragged 1.00 against the engine's
 	// 1.07 to 1.17). VMAPGEN_ZONE_WARP=0 turns it off; the number scales its strength (default 1).
 	// The Border wobble slider scales it too (it read the same at 0, 0.6 and 1.5 on templates: the warp is most of what bends a
@@ -1205,7 +1205,7 @@ function biomeEdges(zone, W, H, count, water = null) {
 
 // Portal/gate fidelity was tuned (interconnectPortal, subterraneanGateRatio)
 // back when zoneCap capped every big map at 12 zones. The zoneCap fix (queue
-// item 39, K, 2026-09-25: "density stays the same, you just get more zones")
+// item 39, the player, 2026-09-25: "density stays the same, you just get more zones")
 // lets big maps carry far more zones and therefore far more zone-border
 // edges, and both interconnectPortal and the gate-count formula are a flat
 // share OF edges/openings, so absolute portal and gate counts scaled up with
@@ -1246,7 +1246,7 @@ function assignConnections(edges, params, rng, zoneCount) {
 /**
  * The middle of a level, as startExits and openEnclosedStarts both mean it: the zone of the land cell nearest the map's centre that is no
  * start's and touches another zone (`bordered`), or -1 (the seed nearest the centre picked a zone whose land lay off to one side on 5 of 12
- * seeds at K's 108 settings).
+ * seeds at the player's 108 settings).
  */
 function middleBiome(zone, W, H, water, bordered, isStart) {
 	let mid = -1, bd = Infinity;
@@ -1260,7 +1260,7 @@ function middleBiome(zone, W, H, water, bordered, isStart) {
 }
 
 /**
- * No start is shut in by the other starts' zones (K, S638: "I swore the only path through to the rest of the map was through another player's
+ * No start is shut in by the other starts' zones (the player, S638: "I swore the only path through to the rest of the map was through another player's
  * area"). A start is shut in when it cannot get from its zone to the middle (middleBiome) over the borders that exist without entering another
  * start's zone. Its pocket is its zone and the zones it does reach, dead ends all. A corridor of a neighbouring start's cells, five wide, from
  * anywhere along the pocket to a zone that itself reaches the middle, then goes to that zone, so a border is there for startExits to open.
@@ -1369,10 +1369,10 @@ function openEnclosedStarts(zone, W, H, seeds, water) {
 }
 
 /**
- * Every start leaves for the middle by land on a road, and a portal pair is a real shortcut (K, 2026-11-02, the game he and
+ * Every start leaves for the middle by land on a road, and a portal pair is a real shortcut (the player, 2026-11-02, the game he and
  * a player abandoned, mapgen_108x108_p4_s430478304: a player's only link toward the middle had no road, her one road led to two monolith
  * pairs whose four ends all stood in pockets beside her own zone, and blue's only way to the middle ran through green's start
- * zone; roster\FEEDBACK-K-1102 items 11, 12, 15). Acts on a free layout's chosen links (`out`, key a*100000+b -> kind), after
+ * zone; roster\FEEDBACK-1102 items 11, 12, 15). Acts on a free layout's chosen links (`out`, key a*100000+b -> kind), after
  * the family and Portal share have drawn them, with no draw of its own, so the rest of the map draws what it drew before:
  *   1. the middle is the non-start biome of the land cell nearest the map's centre;
  *   2. a start that cannot reach the middle without entering another start's biome (land links, portal links and the family's
@@ -1471,12 +1471,12 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 			roads.add(k);
 		}
 	}
-	// 3b. no start left far from the middle (K, 2026-11-16, S277, his 108x108 four players seed 125077493: tan's way to the middle ran through three
+	// 3b. no start left far from the middle (the player, 2026-11-16, S277, his 108x108 four players seed 125077493: tan's way to the middle ran through three
 	// biomes and four stacks of its own, red's, blue's and green's through one, "an extremely unfair disadvantage"). The walk is counted in biome
 	// hops over land links, not through another start's biome; a start more than one hop beyond the nearest start's opens the border that
 	// shortens its way most (a border no link crosses, between biomes neither of which is another start's), as a road link, and is roaded
 	// again along its new shortest way. OFF by default since 2026-11-17 (paired on the Checker's 60 maps it cut the spread of stacks to the middle from 110 to 94 and
-	// took 1.3 percent of the piles, t -2.5: K's rule is that a fix may not lose loot); VMAPGEN_START_EQUAL=1 runs it.
+	// took 1.3 percent of the piles, t -2.5: the player's rule is that a fix may not lose loot); VMAPGEN_START_EQUAL=1 runs it.
 	let equalised = 0;
 	if (process.env.VMAPGEN_START_EQUAL === '1') {
 		const hopsFrom = (from, adj, banned) => {
@@ -1520,7 +1520,7 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 			}
 		}
 	}
-	// 3c. every start reaches half of the ground that is no start's without another start's biome (K, S638: "I swore the only path through to the rest of the
+	// 3c. every start reaches half of the ground that is no start's without another start's biome (the player, S638: "I swore the only path through to the rest of the
 	// map was through another player's area"; the lead, 2026-12-21). A way to the middle alone left the large biomes behind the other starts: Classic 72x72
 	// six players seed 4, three of nine neutral biomes opened to other starts only. For a start under half, the widest shut border between the neutral
 	// ground it reaches and the neutral ground it does not is opened as a road, and the next, until it holds; then a border of its own biome. Never a border
@@ -1563,7 +1563,7 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 		if ((hops < Infinity && walk < SHORTCUT) || pocket) { out.set(k, 'openNoRoad'); landed++; } else out.set(k, 'portal');
 	}
 	// the family's own pairs (Hub, Pairs: biomes that share no border) under the same rule; one that is no shortcut is left out,
-	// its biomes already joined within two steps (Pairs at K's 108 settings, seed 4: two starts two steps apart joined by monoliths)
+	// its biomes already joined within two steps (Pairs at the player's 108 settings, seed 4: two starts two steps apart joined by monoliths)
 	let dropped = 0;
 	for (let i = pairs.length - 1; i >= 0; i--) {
 		const [a, b] = pairs[i];
@@ -1599,9 +1599,9 @@ function startExits(out, edges, seeds, pairs, ctx, isStart) {
 }
 
 /**
- * Portal pairs that carry a hero far (K, 2026-11-13, S189, S156, S163, S046; the Reviewer's rule of 2026-10-31, roster\REVIEW-portal-placement-1031.md).
- * K: "the portals still lead way too close to each other/generally don't have very good randomization in terms of distance between each pair".
- * On K's own free layouts (252x252 seed 1802033766, 180x180 seed 1988871107) all eight pairs joined zones that touch, at a median of 0.125 and
+ * Portal pairs that carry a hero far (the player, 2026-11-13, S189, S156, S163, S046; the Reviewer's rule of 2026-10-31, roster\REVIEW-portal-placement-1031.md).
+ * the player: "the portals still lead way too close to each other/generally don't have very good randomization in terms of distance between each pair".
+ * On the player's own free layouts (252x252 seed 1802033766, 180x180 seed 1988871107) all eight pairs joined zones that touch, at a median of 0.125 and
  * 0.178 of the map's side, four of the eight under a tenth of it; stock's pairs join zones two or more apart, median 0.54 to 0.62 of the side
  * (roster\NOTE-s046-portals-1111.md). Acts on a free layout's chosen links after the family, startExits and Portal share have drawn them, with a
  * stream of its own so the rest of the map draws what it drew before. Every link drawn as a portal over a shared border keeps a way: it

@@ -1,5 +1,5 @@
 /**
- * roaddoors.js - a road that ends beside a door goes on to it (K, 2026-11-16, S281, "still seeing improper road terminations": a cobbled road
+ * roaddoors.js - a road that ends beside a door goes on to it (the player, 2026-11-16, S281, "still seeing improper road terminations": a cobbled road
  * climbs to a stack that stands in front of a house and stops one or two tiles short of the door; mapsight called it proper because an approach tile
  * of the door lay in the 3x3 round the end).
  *

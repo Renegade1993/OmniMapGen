@@ -2,7 +2,7 @@
 /**
  * values.js - each creature's AI value (the game's power rating that VCMI's generator sizes guards with), for every
  * creature a map can hold: the 150 core creatures from src/biome/creature_values.json (CRTRAITS), the mods' creatures
- * from their own config files ("aiValue", 209 in K's mods on 2026-10-01), and for a creature with neither (HotA's carry
+ * from their own config files ("aiValue", 209 in the player's mods on 2026-10-01), and for a creature with neither (HotA's carry
  * none in their files) the median value of the known creatures of its level, marked estimated.
  *
  *   const { valueOf } = require('./values'); valueOf('nagaQueen') -> { value: 2840, level: 6, estimated: false }

@@ -1,5 +1,5 @@
 /**
- * portal-guards.test.js - Guards at portals is three states (K, 2026-10-05: "with this setting off, there should be no guards in front
+ * portal-guards.test.js - Guards at portals is three states (the player, 2026-10-05: "with this setting off, there should be no guards in front
  * of portals ... it should be a definitive toggle one way or the other, and ... default to template preference"): 0 Off, no monster
  * beside any portal end whatever placed it; 1 On, a monster in front of every end; 2 Template, the template's link guards. Guards at
  * bottlenecks no longer touches portals.
@@ -49,7 +49,7 @@ test('Guards at portals: Off leaves no monolith end guarded, On and Template gua
 	assert.ok(offOpen >= 0.9 * offN, `Off: ${offOpen} of ${offN} monolith ends can be entered with no fight over seeds 1 to 8 (${offRows.join(' ')})`);
 	// 2026-11-07 (the suite's debt; the same on 0.3.28, 0.3.29 and 0.3.30; the Opus Reviewer: test the rule, not a radius): the old line counted any stack within a
 	// tile of any approach tile, which on this map (seed 2) takes the guard of a Pandora's box that stands on an approach tile of the monolith at (42,23): the stack is at
-	// (44,22), two tiles off, and a hero enters the monolith from other sides without a fight. K's words are 'no guards in front of portals': Off means every portal end can
+	// (44,22), two tiles off, and a hero enters the monolith from other sides without a fight. the player's words are 'no guards in front of portals': Off means every portal end can
 	// be entered with no fight, an approach tile of it in free ground (outside every guard's ring) of more than a pocket (sight.openAccess). On and Template keep the wide count.
 	assert.strictEqual(on.g, on.n, `On: ${on.g} of ${on.n} ends guarded`);
 	assert.strictEqual(tpl.g, tpl.n, `Template: ${tpl.g} of ${tpl.n} ends guarded`);

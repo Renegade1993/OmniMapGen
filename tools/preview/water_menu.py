@@ -1,4 +1,4 @@
-"""water_menu_v2.py: the water menu mockup, version 2 (K item 32): land and water only, castles, one line each, one shared legend of three entries.
+"""water_menu_v2.py: the water menu mockup, version 2 (item 32): land and water only, castles, one line each, one shared legend of three entries.
 MapGen Dev, 2026-11-04. Reads the gallery dumps (.tmp\\m1104\\gal\\maps) and template-info.json's waterLayouts one lines."""
 import json
 import os
@@ -6,11 +6,12 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, r"C:\AI Projects\Heroes 3\.tmp\m1104\previews\tools\preview")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import layout_render as lr  # noqa: E402
 
 MAPS = sys.argv[1] if len(sys.argv) > 1 else "maps"
-INFO = r"C:\AI Projects\Heroes 3\.tmp\m1104\previews\mod\template-info.json"
+INFO = os.path.join(os.path.dirname(os.path.dirname(HERE)), "mod", "template-info.json")
 OUT = sys.argv[2] if len(sys.argv) > 2 else "water_menu"
 TH = os.path.join(OUT, "v2")
 os.makedirs(TH, exist_ok=True)

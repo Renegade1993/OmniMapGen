@@ -1,5 +1,5 @@
 /**
- * old-defaults.test.js - numbers a lobby stored by itself are no choice of the player's (S358, S385; the lead 2026-12-22). K's lobby of November 21st held 58 sliders, 55 of them written by
+ * old-defaults.test.js - numbers a lobby stored by itself are no choice of the player's (S358, S385; the lead 2026-12-22). the player's lobby of November 21st held 58 sliders, 55 of them written by
  * the lobby's old Reset at their plain default; the generator took all 58 as set by hand, and Classic's bands and draws skipped them. mod/old-defaults.json lists the defaults of the
  * published versions; without --settingsVersion 2 such a number is Template, with it every number is law. The maps here are plans (--layout 1): no map is written.
  */
@@ -13,7 +13,7 @@ const { genEnv } = require('./_vcmi');
 
 const ROOT = path.join(__dirname, '..'), CLI = path.join(ROOT, 'src', 'main', 'generate-cli.js');
 const { KNOBS } = require('../src/biome/knobs'), { defer } = require('../src/main/leverStates'), LIST = require('../mod/old-defaults.json');
-// what K's lobby sent on 2026-11-21 (live map 1709038892); layoutFamily, richPlacement and compOnly are K's own
+// what the player's lobby sent on 2026-11-21 (live map 1709038892); layoutFamily, richPlacement and compOnly are the player's own
 const K58 = { compOnly: 0, artifactDensity: 0.006, artifactRichness: 0.5, biomeWobble: 0.6, bonusDensity: 1, borderSolidity: 1, chokeGuardRatio: 0.7, decorDensity: 1, dragonIslandLayout: 0, dwellingDensity: 1,
 	guardBottlenecks: 1, guardDensity: 1, guardDistance: 0, guardDwellings: 1, guardGradient: 0, guardMines: 1, guardPortals: 2, guardShare: 1, guardTreasure: 1, highLootRatio: 0.25, interconnectPortal: 0.2,
 	interconnectivity: 0.6, islandShape: 1, layoutFamily: 7, lootGuardWeight: 1, lowLootRatio: 0.25, mineDensity: 1, mineGuardWeight: 1, monsterStrength: 0, objectGuardShare: 0.75, openPathNoRoad: 0.55,
@@ -37,10 +37,10 @@ test('the list has every slider but the game\'s own choices, and no value that i
 	for (const k of KNOBS) if (k.stock) assert.ok(!(k.key in LIST.params), `${k.key} is an answer the player sees`);
 	assert.deepStrictEqual(LIST.params.guardPortals, [2], 'Off on Guards at portals is a player\'s choice');
 	const st = defer(Object.fromEntries(Object.entries(K58).map(([k, v]) => [k, String(v)])), KNOBS, true, new Set(), LIST.params);
-	assert.deepStrictEqual(Object.keys(st.opt).filter(k => !KNOBS.find(q => q.key === k && q.stock)).sort(), ['layoutFamily', 'richPlacement'], 'of the sliders K\'s own two are left');
+	assert.deepStrictEqual(Object.keys(st.opt).filter(k => !KNOBS.find(q => q.key === k && q.stock)).sort(), ['layoutFamily', 'richPlacement'], 'of the sliders the player\'s own two are left');
 });
 
-test('K\'s 58 stored numbers plan the map that K\'s own three plan', { timeout: 600000 }, () => {
+test('The player\'s 58 stored numbers plan the map that the player\'s own three plan', { timeout: 600000 }, () => {
 	const all = plan(K58), own = plan(OWN);
 	assert.ok(Number(own.zones) > 800, `the size band speaks: ${own.settings}`);
 	assert.strictEqual(all.layout, own.layout);

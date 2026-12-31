@@ -1,5 +1,5 @@
 /**
- * artifact-art.test.js - a concrete artifact wears its own art (C6: K found a
+ * artifact-art.test.js - a concrete artifact wears its own art (C6: the player found a
  * Helm of the Alabaster Unicorn drawn as the random artifact's "ART" token).
  * H3's templates as OBJECTS.TXT gives them (h3data.js h3ObjectTemplates), and
  * the pass that puts them on the map's concrete artifacts (artifactArt.js).

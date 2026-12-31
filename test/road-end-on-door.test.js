@@ -1,6 +1,6 @@
 /**
  * road-end-on-door.test.js - a road that ends beside a town, mine, monolith or gate ends on its door: on its visiting tile or a tile it
- * is entered from, never a tile short of one or a tile past one (K, 2026-10-12, his small Coldshadow seed 1099575901, two of the three
+ * is entered from, never a tile short of one or a tile past one (the player, 2026-10-12, his small Coldshadow seed 1099575901, two of the three
  * circled ends on level 1: (19,27) a diagonal step short of the gold mine's door (20,27), and (31,2) one tile past the mine's door
  * (32,2); 42 such ends on the 80 grid maps of check62). gateroad.js trimRoadStubs on a hand-made level: a gold mine at (6,5), its
  * visiting tile (5,5), entered from (4,6), (5,6), (6,6) and the sides; a road up column 3 whose far end (3,11) is a kept end.

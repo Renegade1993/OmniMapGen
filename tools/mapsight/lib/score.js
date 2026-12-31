@@ -1,7 +1,7 @@
 'use strict';
 /**
  * score.js - one number for "does ours match the engine on this template", from everything mapsight measures.
- * K, 2026-10-01: "I want you to be able to take a 95%+ 'one-shot, one-kill' on this coldshadows template generator".
+ * the player, 2026-10-01: "I want you to be able to take a 95%+ 'one-shot, one-kill' on this coldshadows template generator".
  *
  *   mapsight score --ours FILE... --engine FILE... [--show 40]
  *

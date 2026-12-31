@@ -1,5 +1,5 @@
 /**
- * riverdelta.js - where a river may meet the sea (S060; K, 2026-11-02: "still have this issue of streams incorrectly interfacing with the beach"). The game draws a mouth with an object, the river delta, laid across
+ * riverdelta.js - where a river may meet the sea (S060; the player, 2026-11-02: "still have this issue of streams incorrectly interfacing with the beach"). The game draws a mouth with an object, the river delta, laid across
  * the beach into the water. The engine finds the places it fits before it lays a river, and only those are ends (RiverPlacer.cpp calculate delta positions, deltaTemplates); ours let a river stop on any sand tile beside
  * the water, 214 of 311 of them bare on 20 water maps. The place is found here, rivernet.js ends a river at it, generate.js puts the object down. The art is the player's own (OBJECTS.TXT, class 143).
  */

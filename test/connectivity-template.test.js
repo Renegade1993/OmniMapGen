@@ -1,5 +1,5 @@
 /**
- * connectivity-template.test.js - Biome connections acts on a template (K, 2026-10-15: "all levers should measurably affect the map output with
+ * connectivity-template.test.js - Biome connections acts on a template (the player, 2026-10-15: "all levers should measurably affect the map output with
  * any given combination of levers and settings"; the tooltip said "Free layout only"). plan.js planLevel: the default is the template's own
  * links; above it zones that touch gain passages, below it some of its doorway links close, a start's never, the level always in one piece.
  */

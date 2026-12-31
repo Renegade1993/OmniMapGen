@@ -290,7 +290,7 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 			Object.defineProperty(set, 'raw', { value: e, enumerable: false }); index.obstacleSets.push(set);
 		}
 	};
-	// S744 (K: "IF A MOD OVERRIDES A BIOME, IT SHOULD RETAIN THE ABILITY TO DO THAT"): the patches laid on their sets as the engine lays them, in load order; one for a set nobody defines is dropped, as there. A set changed so
+	// S744 (the player: "IF A MOD OVERRIDES A BIOME, IT SHOULD RETAIN THE ABILITY TO DO THAT"): the patches laid on their sets as the engine lays them, in load order; one for a set nobody defines is dropped, as there. A set changed so
 	// carries the mods that changed it (patchedBy); generate.js puts it in place of the snapshot's set of that name
 	const patchBiomes = () => {
 		for (const [scope, name, patch, by] of biomePatches) {
@@ -554,7 +554,8 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 				const id = key.includes(':') ? key : `${scope}:${key}`;
 				const acc = factionAcc.get(id) || {};
 				if (val.name !== undefined && acc.name === undefined) acc.name = val.name;
-				if (val.nativeTerrain !== undefined) acc.nativeTerrain = val.nativeTerrain;
+				// (a mod may write a town's native ground as a list, and another add to it, {"append": "dunes"}: read as it came, the Pavilion's was "[object Object]" and its land kept the drawn ground, S954)
+				if (val.nativeTerrain !== undefined) { const v = val.nativeTerrain; acc.nativeTerrain = v && typeof v === 'object' && !Array.isArray(v) ? [].concat(acc.nativeTerrain || [], v.append !== undefined ? v.append : Object.values(v)) : v; }
 				// the boat its shipyards build (factions/*.json "boat"): a harbour's boat beside a town of it takes it (item 19a)
 				if (val.boat !== undefined) acc.boat = String(val.boat);
 				// TownPlacer::getRandomTownType prefers these on underground zones
@@ -665,7 +666,8 @@ function buildAssetIndex(coreConfigDir, orderedMods) {
 	for (const [id, f] of factionAcc) {
 		if (!f.town || f.special || f.index === -1) continue;
 		index.factions.set(id, { name: f.name !== undefined ? f.name : f.fallbackName,
-			nativeTerrain: f.nativeTerrain, preferUnderground: !!f.preferUnderground,
+			nativeTerrain: Array.isArray(f.nativeTerrain) ? (f.nativeTerrain.length ? String(f.nativeTerrain[f.nativeTerrain.length - 1]) : undefined) : f.nativeTerrain,   // of a list the ground added last
+			preferUnderground: !!f.preferUnderground,
 			townMap: f.townMap || null, townMapCore: f.townMapCore || null,
 			townMapScope: f.townMapScope || null, boat: f.boat || null });
 	}

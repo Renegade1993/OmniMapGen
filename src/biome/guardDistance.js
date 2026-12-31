@@ -41,7 +41,7 @@ function guardsByDistance(objects, { picked = null, starts = [], g = 0, perCreat
 		// how many stacks the knob wants a level weaker (near ranks) and a level stronger (far ranks): round(g x 2.4 x (rank - 0.5)) reaches 1 at the ranks
 		// past 0.5 - 0.5 / (2.4 g) either side. A stack that cannot move that way (level 1 weaker, level 7 stronger) no longer takes its place away: the next
 		// stack of that half that can move takes it, so the knob moves as many stacks as it asks for (48x48 four players seed 1: the nearest stacks are level 1,
-		// and 0.5 moved none of 26 with the old rule; K, 2026-10-15: "all levers should measurably affect the map output"). Near stacks move only from the
+		// and 0.5 moved none of 26 with the old rule; the player, 2026-10-15: "all levers should measurably affect the map output"). Near stacks move only from the
 		// nearer half and far ones from the farther half, so a level where no near stack can weaken still keeps its far ones (the mean holds).
 		const want = s => Math.round(g * 2.4 * (s.rank - 0.5));
 		let askWeaker = list.filter(s => want(s) < 0).length, askStronger = list.filter(s => want(s) > 0).length;

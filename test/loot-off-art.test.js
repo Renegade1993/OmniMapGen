@@ -1,7 +1,7 @@
 /**
  * loot-off-art.test.js
  *
- * S616 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine with piles of gold on its roof and against its ore cart:
+ * S616 (the player, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine with piles of gold on its roof and against its ore cart:
  * "a player is griping that some loot items are too close to other objects and thus are too difficult to see"). The placers kept a building's 'V' cells
  * (drawn, walkable) free for walking, so a pickup could stand where a building's picture is drawn. artStacks (content.js) now refuses a pickup on a
  * tile where a building's picture has an eighth of a tile of opaque pixels or more, and a building whose picture would have that on a placed pickup's tile.

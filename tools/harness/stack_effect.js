@@ -1,11 +1,11 @@
 'use strict';
 /**
- * stack_effect.js - which stacks actually close something (K, 2026-10-08: "there are loads of monsters in ours that might be close to loot, but they
+ * stack_effect.js - which stacks actually close something (the player, 2026-10-08: "there are loads of monsters in ours that might be close to loot, but they
  * aren't affectively guarding the loot, so they are essentially freestanding").
  *
  *   node tools/harness/stack_effect.js MAP|DIR... [--pics N --out PREFIX]
  *
- * K's rule (10-05): an object is guarded when every tile it is visited from is blocked (rock, water, an object that is not a pickup), holds other
+ * the player's rule (10-05): an object is guarded when every tile it is visited from is blocked (rock, water, an object that is not a pickup), holds other
  * loot, or lies in a monster's 3x3 ring; a dear pile (relic, major, artifact, Pandora's box) or a prison of 90000+ also needs a monster beside its
  * visit tile (a flyer lands on it). Objects: pickups, prisons, dwellings, banks, mines, gates and monoliths.
  * A stack is effective when it closes something alone: an object that is guarded with it and not without it (an approach tile only its ring

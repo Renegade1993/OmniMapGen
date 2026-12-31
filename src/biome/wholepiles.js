@@ -1,7 +1,7 @@
 /**
- * wholepiles.js - a template zone's treasure as the engine lays it (S654, S166; K: "still lots of apparently unintentionally open loot around monsters seemingly placed to protect it"; TreasurePlacer.cpp
+ * wholepiles.js - a template zone's treasure as the engine lays it (S654, S166; the player: "still lots of apparently unintentionally open loot around monsters seemingly placed to protect it"; TreasurePlacer.cpp
  * createTreasures). Band by band, the richest first, every pile the density asks for is drawn, built as one block with its guard (pileblock.js) and put down whole on the farthest tile that takes it; a pile no
- * tile takes is not made. No count of room: the ground decides, but in a treasure zone, where a pile no tile took is drawn again until the share K asked for is down (S654, K 2026-10-12: "larger coldshadow
+ * tile takes is not made. No count of room: the ground decides, but in a treasure zone, where a pile no tile took is drawn again until the share the player asked for is down (S654, the player 2026-10-12: "larger coldshadow
  * templates are looking loot sparse in a lot of the middle biomes"). Spec: ! LLM Files\2026-12-21_S654-spec-whole-piles.md, step 2.
  *
  * content.js fillBiome gives what only it knows: what an object looks like here (partFor), the player's levers, the guard of a worth, and how an object and a stack are written.
@@ -131,8 +131,8 @@ function shutAgain(plan, W, H, l, blocked, rng, entry) {
 	const soften = o => { if (!REMOVABLE_TYPES.has(o.type)) return; if (!dirsOf.has(o.template)) dirsOf.set(o.template, MON.test(o.type) ? all8 : new Set(allowedDirs(o.template).map(([a, b]) => a + ',' + b))); for (const [x, y] of visitableCells(o.template, o.x, o.y)) if (inb(x, y)) softAt.set(y * W + x, o); };   // a prison's other tile stays a wall
 	const hardAt = new Uint8Array(W * H); for (const o of here) { soften(o); if (!REMOVABLE_TYPES.has(o.type)) for (const [x, y] of [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)]) if (inb(x, y)) hardAt[y * W + x] = 1; }
 	const goes = (c, calmly, mine) => land(c) && !hardAt[c] && (softAt.has(c) ? !(calmly && mine !== undefined && softAt.get(c).__pile === mine) : !(blocked[base + c] & OCCUPIED)) && !(calmly && ring.has(c));
-	const by = (from, to) => { const o = softAt.get(to); return !o || dirsOf.get(o.template).has(((from % W) - (to % W)) + ',' + (((from / W) | 0) - ((to / W) | 0))); };
-	const nexts = (c, calmly, mine) => { const x = c % W, y = (c / W) | 0, r = []; for (const [dx, dy] of D8) if (inb(x + dx, y + dy)) { const n = (y + dy) * W + x + dx; if (goes(n, calmly, mine) && by(c, n)) r.push(n); } return r; };   // a pickup is entered by its own sides and left by any
+	const by = (from, to) => { const o = softAt.get(to), on = softAt.get(from); if (on && on.type !== 'prison' && dirsOf.get(on.template).size < 8 && !dirsOf.get(on.template).has(((to % W) - (from % W)) + ',' + (((to / W) | 0) - ((from / W) | 0)))) return false; return !o || dirsOf.get(o.template).has(((from % W) - (to % W)) + ',' + (((from / W) | 0) - ((to / W) | 0))); };
+	const nexts = (c, calmly, mine) => { const x = c % W, y = (c / W) | 0, r = []; for (const [dx, dy] of D8) if (inb(x + dx, y + dy)) { const n = (y + dy) * W + x + dx; if (goes(n, calmly, mine) && by(c, n)) r.push(n); } return r; };   // a pickup is entered by its own sides, and left by them too where it has fewer than eight: a lost wagon stays (heroways.js, R63)
 	// whether tile c, shut, parts what stands round it: the grounds beside it no longer meet, but for a dead end of a few empty tiles that nobody wants
 	const cuts = (c, calmly, mine) => {
 		const beside = D8.map(([dx, dy]) => [c % W + dx, ((c / W) | 0) + dy]).filter(([x, y]) => inb(x, y)).map(([x, y]) => y * W + x).filter(n => goes(n, calmly, mine)), of = new Map(); let wanted = 0;

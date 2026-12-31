@@ -1,6 +1,6 @@
 /**
  * settings-line.test.js - the .zones.json sidecar names the template, the base set (the preset) and the levers that differ from the base with their
- * values (K 2026-10-07, via the lead), and the mapsight card prints it: "Coldshadow's Fantasy; base: nostalgia; changed: waterContent 2, ...".
+ * values (2026-10-07, via the lead), and the mapsight card prints it: "Coldshadow's Fantasy; base: nostalgia; changed: waterContent 2, ...".
  */
 'use strict';
 

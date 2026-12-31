@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const sight = require('./mapsight/lib/sight');
-const SRC = process.argv[2] || path.join('C:/AI Projects/Heroes 3/.tmp/mapsight/h3m');
+const SRC = process.argv[2] || path.join((function up(d) { return fs.existsSync(path.join(d, 'TemplateFactory')) || path.dirname(d) === d ? d : up(path.dirname(d)); })(__dirname), '.tmp/mapsight/h3m');
 const CORE = { dt: 'dirt', sa: 'sand', gr: 'grass', sn: 'snow', sw: 'swamp', rg: 'rough', sb: 'subterra', lv: 'lava' };
 // the kinds written by special.js; university, sanctuary and the trading posts have their art in objectTerrains.json already
 // and so do the swan pond and the pillar of fire; from cover of darkness on: S052, the kinds the original maps have and no generated map ever had (neverlaid.js, 2026-12-25)

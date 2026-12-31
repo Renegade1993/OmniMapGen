@@ -1,7 +1,7 @@
 /**
  * road-visit-corner.test.js - no road step that touches at a corner only has an end on a building's visiting tile (a mine's, a bank's; towns,
  * gates and monoliths keep the road their own passes run onto that tile). The game draws both tiles of such a step as dead ends, so the road
- * shows a gap at the entrance (K's road map seed 670084743: the mine at (103,100) beside a town's road). closeDiagonalSteps (gateroad.js)
+ * shows a gap at the entrance (the player's road map seed 670084743: the mine at (103,100) beside a town's road). closeDiagonalSteps (gateroad.js)
  * takes the road off the visiting tile when no side of it touches road and the road beside it stays one piece. 108x108 four players: seeds 2
  * and 8 had one each.
  */

@@ -186,9 +186,9 @@ const anchorFits = (o, shift, W, H) => o.x + shift.dx < W && o.y + shift.dy < H;
  * Whether a creature's wider picture would lie under a crater drawn after it. A HotA-styled creature (mask ["VVV","VAV"]) moves its anchor
  * one right of the placeholder's, so its picture reaches a column the planner never checked; a crater blocking a tile there and drawn
  * after the stack (a lower row, or the same row further right) covers it. Craters only: any object drawn after it over that column is
- * 455 of 906 three-wide stacks on four maps of K's settings (mountains 69, dirt hills 36, banks 30, craters 28: .tmpopus-seeingi4\
- * covertally.js), a stack beside a mountain or a tree is what every map with HotA's creatures shows, and K named the crater; MapGen Dev's
- * guard-blocked check counts craters for the same reason (0.1 a thousand stacks on the engine's maps, 0.2 to 0.4 on ours). K, 2026-10-14, his 144x144 Coldshadow map seed 2042393645:
+ * 455 of 906 three-wide stacks on four maps of the player's settings (mountains 69, dirt hills 36, banks 30, craters 28: .tmpopus-seeingi4\
+ * covertally.js), a stack beside a mountain or a tree is what every map with HotA's creatures shows, and the player named the crater; MapGen Dev's
+ * guard-blocked check counts craters for the same reason (0.1 a thousand stacks on the engine's maps, 0.2 to 0.4 on ours). the player, 2026-10-14, his 144x144 Coldshadow map seed 2042393645:
  * "enchanter got placed behind a crater (decorative blocker) again", the Enchanter (20,46) under the crater (21,46), which blocks (20,46).
  * Built once from the objects; test(o, look) for a placeholder o and a look {tpl, shift}. VMAPGEN_GUARD_CRATER=0 never refuses a look.
  */
@@ -230,10 +230,10 @@ function coverTest(objects) {
 }
 
 /**
- * Where a creature's FIGURE stands against the tile it blocks (K, 2026-11-02, "SEVERE FAILURE": a Diamond Golem drawn in the water beside a
+ * Where a creature's FIGURE stands against the tile it blocks (the player, 2026-11-02, "SEVERE FAILURE": a Diamond Golem drawn in the water beside a
  * monolith on snow, seed 1320854187, the golem blocking (59,72) on land). The client draws a creature's picture with its bottom right on the
  * anchor tile and the creature blocks the mask's 'A' tile; for most HotA-styled creatures (mask ["VVV","VAV"]) the picture's feet land on the
- * 'A' tile, but a narrow sprite (a 64 or 32 wide one, e.g. RFGCA-L5U 64x48) puts them one tile east or west of it. Counted on K's 48 maps
+ * 'A' tile, but a narrow sprite (a 64 or 32 wide one, e.g. RFGCA-L5U 64x48) puts them one tile east or west of it. Counted on the player's 48 maps
  * (13,722 stacks): -1 for 281, 0 for 11,074, +1 for 294; the blocked tile never stands on water, the figure did 16 times, on rock 16, and on
  * another object's blocked tile 289. Neither the mask (it is what the game writes: 368 of 368 corpus kinds) nor the shift (it keeps the blocked
  * tile where the planner checked it) is wrong, so a guard is written as a creature whose figure tile is land and free (this test), as the crater
@@ -309,7 +309,7 @@ function concretizeGuards(objects, picked, { registry, h3, useMods, W = Infinity
 		// another creature of its level whose picture is clear, of its faction where one is (HotA restyles a whole faction three wide, so mostly
 		// another's), nearest in value, at the same strength
 		const underCrater = covered(o, look), badFigure = !figOk(o, look);
-		// S586 (K, 2026-11-28: "no wide creature on a narrow one"): a doorway's guard on a way one tile wide is never a creature two hexes wide in battle:
+		// S586 (the player, 2026-11-28: "no wide creature on a narrow one"): a doorway's guard on a way one tile wide is never a creature two hexes wide in battle:
 		// another creature of its level, own faction first, nearest in value, at the same strength (its amount scaled by the values)
 		const needNarrow = !!(o.doorway && figure && typeof figure.narrow === 'function' && figure.narrow(o)), wideBad = needNarrow && !!rec.doubleWide;
 		if (underCrater || badFigure || wideBad) {
@@ -392,7 +392,7 @@ function rollPlaceholders(objects, picked, { registry, h3, useMods, W = Infinity
 			if (ids.some(c => fig.known(lookOf(c)))) ids = ids.filter(c => fig.known(lookOf(c)));
 			if (ids.length) { id = ids[(u * ids.length) | 0]; figRestricted++; } else figLeft++;
 		}
-		// S586 (K, 2026-11-28: "no wide creature on a narrow one"): a doorway's guard on a way one tile wide is never two hexes wide in battle; the same
+		// S586 (the player, 2026-11-28: "no wide creature on a narrow one"): a doorway's guard on a way one tile wide is never two hexes wide in battle; the same
 		// random number picks again among the other creatures of its level (the stream is untouched)
 		if (o.doorway && figure && typeof figure.narrow === 'function' && registry.get(id).doubleWide && figure.narrow(o)) {
 			const ok = fit.filter(c => !registry.get(c).doubleWide && figOk(o, lookOf(c)));
@@ -418,10 +418,12 @@ function swapper(objects, { registry, h3, useMods, W, H, poolAt = null, figure =
 	const fig = figureTest(figure), covered = coverTest(objects), recOf = o => (o.type === 'monster' && byName.get(String(o.subtype).replace(/^.*:/, ''))) || null;
 	const swap = (o, x, y, good = null, { narrow = false } = {}) => {
 		const rec = recOf(o); if (!rec) return null; const at = { x, y, l: o.l || 0 }, allowed = poolAt ? new Set(poolAt(o).map(c => c.id)) : null;
-		const pool = [...registry.values()].filter(c => c !== rec && !(c.doubleWide && (narrow || !rec.doubleWide)) && !c.special && !c.noRandom && (c.level === rec.level || (o.options && o.options.amount && Math.abs(c.level - rec.level) <= 2)) && c.aiValue > 0 && (!allowed || allowed.has(c.id))).filter(c => lookOf(c) && anchorFits(at, lookOf(c).shift, W, H) && fig.ok(at, lookOf(c)));
 		// a land that takes few kinds of creature (Headquarters) may have none of the level that will do: then one a level or two off, as many as make up its strength
-		const rank = c => 8 * Math.abs(c.level - rec.level) + (covered(at, lookOf(c)) ? 4 : 0) + (fig.known(lookOf(c)) ? 0 : 2) + (c.faction === rec.faction ? 0 : 1); pool.sort((a, b) => rank(a) - rank(b) || Math.abs(a.aiValue - rec.aiValue) - Math.abs(b.aiValue - rec.aiValue));
-		const to = pool.find(c => !good || good(lookOf(c).tpl, x + lookOf(c).shift.dx, y + lookOf(c).shift.dy)); if (!to) return null; const n = o.options && o.options.amount;
+		const rank = c => 8 * Math.abs(c.level - rec.level) + (covered(at, lookOf(c)) ? 4 : 0) + (fig.known(lookOf(c)) ? 0 : 2) + (c.faction === rec.faction ? 0 : 1);
+		const pick = (off, anyLand) => [...registry.values()].filter(c => c !== rec && !(c.doubleWide && (narrow || !rec.doubleWide)) && !c.special && !c.noRandom && (c.level === rec.level || (off && Math.abs(c.level - rec.level) <= 2)) && c.aiValue > 0 && (anyLand || !allowed || allowed.has(c.id)))
+			.filter(c => lookOf(c) && anchorFits(at, lookOf(c).shift, W, H) && fig.ok(at, lookOf(c))).sort((a, b) => rank(a) - rank(b) || Math.abs(a.aiValue - rec.aiValue) - Math.abs(b.aiValue - rec.aiValue)).find(c => !good || good(lookOf(c).tpl, x + lookOf(c).shift.dx, y + lookOf(c).shift.dy));
+		// on a way one tile wide no wide creature stays (the player, December 31st 2026, S974): where its level has no narrow one, a level or two off serves, and then one of a kind the land does not list
+		const n = o.options && o.options.amount, to = pick(!!n, false) || (narrow && (pick(true, false) || pick(true, true))); if (!to) return null;
 		o.x = x; o.y = y; becomeCreature(o, to.name, lookOf(to), n && rec.aiValue > 0 ? Math.max(1, Math.round(n * rec.aiValue / to.aiValue)) : n); return { mods: lookOf(to).mods };
 	};
 	/** The stack `o`, whose creature is written by name, as a creature of another level: of its own faction where that has one, scale times what the game would put there (stacksown.js). null where the map can write none. */
@@ -434,7 +436,7 @@ function swapper(objects, { registry, h3, useMods, W, H, poolAt = null, figure =
 }
 
 /**
- * Kaylan's "no wide creature on a narrow one" (S586, his picture S578: "2-tile creature placed on 1-tile pathway") on the map as it stands at the end. The two picks above ask it of a doorway between two lands alone, and
+ * the player's "no wide creature on a narrow one" (S586, his picture S578: "2-tile creature placed on 1-tile pathway") on the map as it stands at the end. The two picks above ask it of a doorway between two lands alone, and
  * the way inside a land, at a pile, a bank or a portal, was never asked: 26 stacks on 21 Classic maps (rulecheck R50, 2026-12-27). A stack two hexes wide in battle whose tile is a way one tile wide becomes another creature of its level: of its faction first, nearest in value, at the same strength. walk(l, x, y): whether a hero can stand there once stacks and pickups are gone.
  * Such a way, straight, bent or aslant (the Reviewer, the same day: 20 of 37 were no straight ones): the open tiles round the stack's fall into two groups or more that do not touch, and two of them lead to 30 tiles or more without it.
  * stand(o): the tile a stack stands on. Nothing else of the map changes, and no random number is drawn.

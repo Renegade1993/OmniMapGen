@@ -86,55 +86,55 @@ function zoneLineDistance(zone, W, H) {
  * 8-connected group (it splits nothing). Ring cells are keyed on a grid padded
  * by one so off-map neighbours take part, as blocked.
  */
+// a single tile, which is most of what is asked: its ring as eight bits, and for every ring whether the scenery in it is one group by sides and the open ground one group by sides and corners
+const RING1 = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]], ringOne = corners => Uint8Array.from({ length: 256 }, (_, m) => { let first = -1, n = 0; for (let k = 0; k < 8; k++) if (m >> k & 1) { n++; if (first < 0) first = k; } if (n < 2) return 1; let met = 1 << first; for (let go = true; go;) { go = false; for (let k = 0; k < 8; k++) if (met >> k & 1) for (let q = 0; q < 8; q++) { if (!(m >> q & 1) || met >> q & 1) continue; const a = Math.abs(RING1[k][0] - RING1[q][0]), b = Math.abs(RING1[k][1] - RING1[q][1]); if (corners ? a <= 1 && b <= 1 : a + b === 1) { met |= 1 << q; go = true; } } } return met === m ? 1 : 0; });
+const SCEN1 = ringOne(false), FREE1 = ringOne(true);
+let GRID = new Int32Array(0), TURN = 0;
 function pieceGrowsOneMass(cells, W, H, isScen, isB, float = false) {
-	const P = W + 2;
-	const inSet = new Set(cells);
-	const scen = new Set(), free = new Set();
+	if (cells.length === 1 && !float) { const x = cells[0] % W, y = (cells[0] / W) | 0; let scen = 0, free = 0; for (let k = 0; k < 8; k++) { const nx = x + RING1[k][0], ny = y + RING1[k][1]; if (isScen(nx, ny)) scen |= 1 << k; else if (!isB(nx, ny)) free |= 1 << k; } return scen !== 0 && SCEN1[scen] === 1 && FREE1[free] === 1; }
+	// asked for every try of every piece, so what a tile is stands as a number of this call in one field kept for the run (S951): IN the piece, SC scenery round it, FR open ground round it, GO walked
+	const P = W + 2; if (GRID.length < P * (H + 2)) GRID = new Int32Array(P * (H + 2)); if (TURN > 2e9) { GRID.fill(0); TURN = 0; }
+	const G = GRID, IN = TURN += 4, SC = IN + 1, FR = IN + 2, GO = IN + 3, scen = [], free = [];
+	for (const c of cells) G[(((c / W) | 0) + 1) * P + (c % W) + 1] = IN;
 	for (const c of cells) {
 		const x = c % W, y = (c / W) | 0;
 		for (const [dx, dy] of RING) {
-			const nx = x + dx, ny = y + dy;
-			if (nx >= 0 && ny >= 0 && nx < W && ny < H && inSet.has(ny * W + nx)) continue;
-			const k = (ny + 1) * P + (nx + 1);
-			if (isScen(nx, ny)) scen.add(k);
-			else if (!isB(nx, ny)) free.add(k);
+			const nx = x + dx, ny = y + dy, k = (ny + 1) * P + (nx + 1);
+			if (G[k] >= IN) continue;
+			if (isScen(nx, ny)) { G[k] = SC; scen.push(k); }
+			else if (!isB(nx, ny)) { G[k] = FR; free.push(k); }
 		}
 	}
-	const oneGroup = (set, dirs) => {
-		if (set.size <= 1) return true;
-		const first = set.values().next().value;
-		const seen = new Set([first]), st = [first];
+	const oneGroup = (l, kind, dirs) => {
+		if (l.length <= 1) return true;
+		const st = [l[0]]; let n = 1; G[l[0]] = GO;
 		while (st.length) {
-			const k = st.pop(), x = k % P, y = (k / P) | 0;
-			for (const [dx, dy] of dirs) {
-				const n = (y + dy) * P + (x + dx);
-				if (set.has(n) && !seen.has(n)) { seen.add(n); st.push(n); }
-			}
+			const k = st.pop();
+			for (const [dx, dy] of dirs) { const u = k + dy * P + dx; if (G[u] === kind) { G[u] = GO; n++; st.push(u); } }
 		}
-		return seen.size === set.size;
+		return n === l.length;
 	};
 	// float (S442, the interior row): a piece may also stand clear of every mass, as a loose outcrop does in open ground
-	if (!float) return scen.size > 0 && oneGroup(scen, DIRS4) && oneGroup(free, RING);
+	if (!float) return scen.length > 0 && oneGroup(scen, SC, DIRS4) && oneGroup(free, FR, RING);
 	// the interior row (S442): the piece may stand clear of a mass or join several, and the open ground round it may be more than one group ring-wise as long as it stays one group by going round the
 	// piece through open ground within WINDOW tiles: then no path through the piece's cells is lost (every way in or out of them is by a ring cell, and the ring cells are joined without them)
-	if (free.size <= 1) return true;
+	if (free.length <= 1) return true;
 	const WINDOW = 6;
 	let x0 = W, y0 = H, x1 = -1, y1 = -1;
 	for (const c of cells) { const x = c % W, y = (c / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-	const open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && x >= x0 - WINDOW && x <= x1 + WINDOW && y >= y0 - WINDOW && y <= y1 + WINDOW && !inSet.has(y * W + x) && !isScen(x, y) && !isB(x, y);
-	const first = free.values().next().value;
-	const seenW = new Set([first]), stW = [first];
+	const open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && x >= x0 - WINDOW && x <= x1 + WINDOW && y >= y0 - WINDOW && y <= y1 + WINDOW && G[(y + 1) * P + x + 1] !== IN && !isScen(x, y) && !isB(x, y);
+	const stW = [free[0]]; let toMeet = free.length - 1; G[free[0]] = GO;   // it ends when the last of them is met
 	while (stW.length) {
 		const k = stW.pop(), x = (k % P) - 1, y = ((k / P) | 0) - 1;
 		for (const [dx, dy] of RING) {
 			const nx = x + dx, ny = y + dy;
-			if (!open(nx, ny)) continue;
 			const n = (ny + 1) * P + (nx + 1);
-			if (!seenW.has(n)) { seenW.add(n); stW.push(n); }
+			if (G[n] === GO || !open(nx, ny)) continue;
+			if (G[n] === FR && --toMeet === 0) return true;
+			G[n] = GO; stW.push(n);
 		}
 	}
-	for (const k of free) if (!seenW.has(k)) return false;
-	return true;
+	return false;
 }
 
 function shuffle(a, rng) {

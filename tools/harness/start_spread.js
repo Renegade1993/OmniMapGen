@@ -1,5 +1,5 @@
 /**
- * start_spread.js - how far apart the players' towns stand, ours against the engine's (K, 2026-10-02: all four of ours
+ * start_spread.js - how far apart the players' towns stand, ours against the engine's (the player, 2026-10-02: all four of ours
  * sat along the left edge of an Islands map, the engine spreads them over the whole map).
  *
  * node tools/harness/start_spread.js <engine dir> <ours dir> [--match REGEX]
@@ -52,10 +52,10 @@ for (const [g, o] of [...O].sort()) {
 	const e = E.get(g);
 	if (!e) continue;
 	// the engine's maps are two-level (it adds the underground to a template that has one); a one-level map of ours has the underground's
-	// zones on its surface, so it is compared with nothing (K, 2026-10-03: apples to apples, same level count only)
+	// zones on its surface, so it is compared with nothing (the player, 2026-10-03: apples to apples, same level count only)
 	if (o.every(m => m.levels < 2)) {
 		const q1 = k => `${f(rng(o, k)[0])}-${f(rng(o, k)[1])}`;
-		console.log(`${g} | ${o[0].n} | no engine reference (one level) | ours min / mean / x span / y span ${q1('min')} / ${q1('mean')} / ${q1('xspan')} / ${q1('yspan')} | judged by K's description`);
+		console.log(`${g} | ${o[0].n} | no engine reference (one level) | ours min / mean / x span / y span ${q1('min')} / ${q1('mean')} / ${q1('xspan')} / ${q1('yspan')} | judged by the player's description`);
 		continue;
 	}
 	const r = k => `${f(rng(e, k)[0])}-${f(rng(e, k)[1])}`, q = k => `${f(rng(o, k)[0])}-${f(rng(o, k)[1])}`;

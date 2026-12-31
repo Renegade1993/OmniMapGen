@@ -1,14 +1,14 @@
 'use strict';
 /**
- * classicBuildings.js - which buildings Classic places beside its own lists (S052, K: "let's do a full scan for any buildings not placed on my map that should have been (vanilla and mods) and come up with a systemic
- * diagnosis"). The free layout drew its buildings that are no bank from fixed lists of the base game's kinds, so of K's mods' 60 such buildings not one ever stood on a Classic map; stock's Nostalgia has 26 to 45 percent of
+ * classicBuildings.js - which buildings Classic places beside its own lists (S052, the player: "let's do a full scan for any buildings not placed on my map that should have been (vanilla and mods) and come up with a systemic
+ * diagnosis"). The free layout drew its buildings that are no bank from fixed lists of the base game's kinds, so of the player's mods' 60 such buildings not one ever stood on a Classic map; stock's Nostalgia has 26 to 45 percent of
  * them from mods. How MANY buildings a map has stays Classic's own; only which kinds widens. Target and bars: 2026-12-22_S052-target-classic-buildings.md. The base game's own kinds that no list had are in special.js.
  *
  * Once a map, before any zone is filled, a hand of kinds is dealt out of the engine's own treasure pool (piles.js commonPool: every active mod's buildings, by the fields the engine goes by, no list of names), small on
  * an old-school map and large on a Nostalgia one (the feel's economy group, classicFeel.js). Then each building Classic draws gives its place to a kind of the hand with the chance SHARE x feel, by the engine's weights,
  * where the ground, the zone's worth and the limits a zone and a map allow it. A map with no mods, or of the oldest feel, keeps Classic's own kinds.
  */
-const SHARE = 0.45;                 // stock Nostalgia 144 with K's mods: 45 percent of the buildings that are no bank come from mods
+const SHARE = 0.45;                 // stock Nostalgia 144 with the player's mods: 45 percent of the buildings that are no bank come from mods
 const HAND = [4, 22];               // kinds in the hand from the oldest feel to the newest
 const RICH = 20000;                 // from this value on only in a rich zone, and behind a guard
 const GUARDED = 10000;              // from this value on behind a guard

@@ -1,5 +1,5 @@
 /**
- * teleport-road-prison.test.js - no road to a gate or monolith lies under a prison (Kaylan, 2026-10-31): where a prison closes the only way out of a pocket, it steps off the road.
+ * teleport-road-prison.test.js - no road to a gate or monolith lies under a prison (the player, 2026-10-31): where a prison closes the only way out of a pocket, it steps off the road.
  * 72x72 two levels, interconnectivity 1 and decorDensity 2 (seed 1): the monolith (50,2,L1) and the gate (57,24,L1) stood in such pockets, and mapsight reported "teleport off road".
  */
 'use strict';
@@ -28,7 +28,7 @@ const walled = () => {
 	return wall;
 };
 
-// K, 2026-10-31: no road under a prison. The pocket is still joined: the prison steps off the run (gateroad.js movePrison)
+// the player, 2026-10-31: no road under a prison. The pocket is still joined: the prison steps off the run (gateroad.js movePrison)
 test('a pocket closed by a prison is joined, the prison moved off the road', () => {
 	const prison = { type: 'prison', l: 0, x: 8, y: 7, template: { mask: ['A'] } };
 	const m = level([gate(8, 8), prison], [[4, 6], [3, 6]], walled());

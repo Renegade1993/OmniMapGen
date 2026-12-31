@@ -1,5 +1,5 @@
 /**
- * stacksown.js - the stacks of a planned map as strong and as well placed as on the one original it follows (S881, S824; Kaylan, 2026-12-29, on the free loot of a start: "looks like this is where one of our main divergences is. We need to work on that").
+ * stacksown.js - the stacks of a planned map as strong and as well placed as on the one original it follows (S881, S824; the player, 2026-12-29, on the free loot of a start: "looks like this is where one of our main divergences is. We need to work on that").
  *
  * On Shadow Valleys half the stacks are of level 4 and up and every way out of a start's land is held by one of level 4 to 6; a start takes its sawmill and its ore pit without a fight and nothing else. Ours had as many stacks, 13 percent of level 4 and up, levels 1 and 2 at 13 of 14 ways,
  * and a start took twice as much. So, once everything else of the map stands and without moving anything but stacks:

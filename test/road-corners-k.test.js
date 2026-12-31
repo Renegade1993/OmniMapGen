@@ -1,5 +1,5 @@
 /**
- * road-corners-k.test.js - K, 2026-10-16, his 144x144 six players seed 2042393645: "roads still ending randomly" (the Template Factory's
+ * road-corners-k.test.js - the player, 2026-10-16, his 144x144 six players seed 2042393645: "roads still ending randomly" (the Template Factory's
  * TICKET-003: road tiles that touch only at a corner, drawn by the game as two dead ends; 222 of 346 frozen maps had one). gateroad.js:
  * the last closeDiagonalSteps (allowBlock) joins a step even where only a 2x2 patch can, and takes up a short arm past a step no tile can
  * join; roadNubs takes up a one-tile stub beside a road that runs on past it, and leaves a plain road end alone.
@@ -15,7 +15,7 @@ const W = 12, H = 8;
 const idx = (x, y) => y * W + x;
 const corners = R => { let n = 0; for (const c of R) { const x = c % W, y = (c / W) | 0; for (const [dx, dy] of [[1, 1], [1, -1]]) { const m = idx(x + dx, y + dy); if (x + dx < W && y + dy >= 0 && y + dy < H && R.has(m) && !R.has(idx(x + dx, y)) && !R.has(idx(x, y + dy))) n++; } } return n; };
 
-test('the last diagonal pass joins a step that only a 2x2 patch can join (the road past the guard of K\'s monolith)', () => {
+test('the last diagonal pass joins a step that only a 2x2 patch can join (the road past the guard of the player\'s monolith)', () => {
 	// two straight roads, row 3 x 0..3 and row 4 x 5..11, joined by a dip at (4,5): (3,4) and (5,4) are free, but each makes a 2x2 with
 	// the parallel row 3 road (row 3 x 2..3 above, as round the monolith's door)
 	const R = new Set();
@@ -103,8 +103,8 @@ test('a one-tile road on a portal\'s side door beside a road past its bottom doo
 	const { sideDoorStubs } = require('../src/biome/gateroad');
 	const mono = { type: 'monolithTwoWay', x: 5, y: 3, l: 0, template: { mask: ['B', 'A'], visitableFrom: ['---', '+-+', '+++'] } };
 	const R = new Set(); for (let x = 0; x <= 11; x++) R.add(idx(x, 4));
-	R.add(idx(4, 3));                                   // K's (44,98): up from the road onto the portal's left door
-	R.add(idx(5, 3));                                   // and the portal's own tile carries road, as on K's map
+	R.add(idx(4, 3));                                   // the player's (44,98): up from the road onto the portal's left door
+	R.add(idx(5, 3));                                   // and the portal's own tile carries road, as on the player's map
 	const out = sideDoorStubs({ roadCells: R, objects: [mono] }, W, H, 0, visitableCells, allowedDirs);
 	assert.strictEqual(out.cut, 1);
 	assert.ok(!R.has(idx(4, 3)) && R.has(idx(4, 4)), 'the side-door stub went, the road past the bottom door stayed');

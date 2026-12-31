@@ -1,0 +1,195 @@
+{
+ "schemaVersion": 1,
+ "loop": true,
+ "frames": [
+  {
+   "order": 1,
+   "file": "01.png",
+   "size": 108,
+   "players": 4,
+   "levels": 1,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Open Country, Large 108x108: 4 players, 1 level",
+   "drawHash": "8a6127b61eca312a44e1ad14570215e28ef44f4d28e5e18d132daf1cb0149fa6",
+   "zones": 9,
+   "lanes": 8,
+   "portals": 0,
+   "starts": 4,
+   "towns": 8,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "01-surface.png",
+     "label": "Surface",
+     "contentSha256": "329abe0bd9327a5eb8fb9ce09e4f38ac66a04387c3c75a26b932b208deb41005"
+    }
+   ],
+   "legendFile": "01-legend.png",
+   "path": "mapgen/preview/open_country/01",
+   "seconds": 3.0,
+   "contentSha256": "0077280e08ced1440508ca59a133011aa99dc7386d992bc982d269540355a82c",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
+  },
+  {
+   "order": 2,
+   "file": "02.png",
+   "size": 144,
+   "players": 6,
+   "levels": 2,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Open Country, Extra Large 144x144: 6 players, 2 levels",
+   "drawHash": "391ef87472835f4b0b06a9cf2655b8c8ea391a3e9551bf2d0d5e39a405cca56e",
+   "zones": 29,
+   "lanes": 41,
+   "portals": 1,
+   "starts": 6,
+   "towns": 16,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "02-surface.png",
+     "label": "Surface",
+     "contentSha256": "5fa2c7497a7508f4985f80405d32ccc54ca09788b3e5315f3edbf69688e1ce56"
+    },
+    {
+     "file": "02-underground.png",
+     "label": "Underground",
+     "contentSha256": "44cbe30e0c6d0f8d16cf446db4ce6f683d92e2000d790c86687f10221a6f5488"
+    }
+   ],
+   "legendFile": "02-legend.png",
+   "path": "mapgen/preview/open_country/02",
+   "seconds": 3.0,
+   "contentSha256": "4f318d363b73ef103a104bc9f83c4ef69c99db228f77f5b9dad8bb9efb0295bc",
+   "legendSha256": "43d89b750409ae9f538c836148e3f38f0733771e3e62be5a5f8a1325febd679a"
+  },
+  {
+   "order": 3,
+   "file": "03.png",
+   "size": 180,
+   "players": 8,
+   "levels": 1,
+   "seed": 1,
+   "water": "coastal",
+   "preferred": true,
+   "caption": "Open Country, Huge 180x180: 8 players, 1 level, Coastal water",
+   "drawHash": "ba94f87d90c3f39fbbb478a03877712a3fe4125becb57db7716129bd27ef897f",
+   "zones": 13,
+   "lanes": 19,
+   "portals": 2,
+   "starts": 8,
+   "towns": 13,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone",
+    "Water"
+   ],
+   "layers": [
+    {
+     "file": "03-surface.png",
+     "label": "Surface",
+     "contentSha256": "c438b264130877f33accfddb7ead42988663f47e569cf7fdb9c4f07d8f0df944"
+    }
+   ],
+   "legendFile": "03-legend.png",
+   "path": "mapgen/preview/open_country/03",
+   "seconds": 3.0,
+   "contentSha256": "b1212ac76e6e0d651e193c3a9957e6bbd0cbed9a60a65eb9719f58577a2a646d",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
+  },
+  {
+   "order": 5,
+   "file": "05.png",
+   "size": 72,
+   "players": 4,
+   "levels": 1,
+   "seed": 1,
+   "water": null,
+   "preferred": true,
+   "caption": "Open Country, Medium 72x72: 4 players, 1 level",
+   "drawHash": "8f6810b6306e665c4c51767b7c1e29099838727e37926880b7ce9fab1c330c08",
+   "zones": 9,
+   "lanes": 8,
+   "portals": 0,
+   "starts": 4,
+   "towns": 4,
+   "legend": [
+    "Player start",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "05-surface.png",
+     "label": "Surface",
+     "contentSha256": "e2b26c5037662e946919b8b8d184d7112db8104a9545ddd703e2d80d6f7250d4"
+    }
+   ],
+   "legendFile": "05-legend.png",
+   "path": "mapgen/preview/open_country/05",
+   "seconds": 3.0,
+   "contentSha256": "c774dca97db927b90fabe6a0d6c1be4f0683794bde262b1aabbc5c57b3c2b285",
+   "legendSha256": "2cdc4d4ec655efec1ad640f71e45d13c723a265fbb03c90206bef5ccd5a1ed5d"
+  },
+  {
+   "order": 6,
+   "file": "06.png",
+   "size": 72,
+   "players": 4,
+   "levels": 2,
+   "seed": 2,
+   "water": null,
+   "preferred": false,
+   "caption": "Open Country, Medium 72x72: 4 players, 2 levels",
+   "drawHash": "b7f69d105dd28d4a060e88a3d33cff9492d53d7eb71922aebad81ba860c3bda1",
+   "zones": 12,
+   "lanes": 14,
+   "portals": 2,
+   "starts": 4,
+   "towns": 9,
+   "legend": [
+    "Player start",
+    "Neutral town",
+    "Portal pair (same number)",
+    "Start zone",
+    "Treasure zone"
+   ],
+   "layers": [
+    {
+     "file": "06-surface.png",
+     "label": "Surface",
+     "contentSha256": "0954e5031b744f3164c632a8574516e91193ee2bf182779ba337c6f00d062170"
+    },
+    {
+     "file": "06-underground.png",
+     "label": "Underground",
+     "contentSha256": "6f3b148adb24336fce9e8e0c8cd581df99446f98ec1ed6e58fdb60e013c8733d"
+    }
+   ],
+   "legendFile": "06-legend.png",
+   "path": "mapgen/preview/open_country/06",
+   "seconds": 3.0,
+   "contentSha256": "05de9a67f27ff56e33a97e7531c94b8bca3e91c1b1a6f9d614fa43189d28d4f6",
+   "legendSha256": "43d89b750409ae9f538c836148e3f38f0733771e3e62be5a5f8a1325febd679a"
+  }
+ ],
+ "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"
+}

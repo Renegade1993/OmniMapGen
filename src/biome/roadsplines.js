@@ -39,10 +39,10 @@ const TURN = Number(process.env.VMAPGEN_ROAD_TURN ?? 0.3);
 // tiles at the median and 18 to 21 at the 90th percentile at every map size, 8 to 16 percent of maps have a run of 20 or more; ours had 17 to 23 at the median and 27 to 75 percent.
 // S428 second measure (72 wide x30, 108 two-level x10, run limit 13 and 0.4 a tile): the longest run's median stayed 16 and 21 against the originals' 12 and 13, because two edges that each end under 13 meet in
 // line (a zone's link edge and the tree edge it joins) and the run limit counts each alone; limit 5 at 0.8 a tile gave 12 and 14, 90th percentile 18 and 17, runs of 20 or more 3 and 0 percent (originals 8 and 11).
-// S428 at K's live settings (2026-11-26; Classic, Nostalgia preset, 144x144 four players one level, his sidecar's options, 25 seeds, direct generation, 83a99b6): the limit 5 at 0.8 left
+// S428 at the player's live settings (2026-11-26; Classic, Nostalgia preset, 144x144 four players one level, his sidecar's options, 25 seeds, direct generation, 83a99b6): the limit 5 at 0.8 left
 // 1.08 runs of 15 or more a road level (originals 0.49) and a 23-tile dead-straight road on his own seed (30 on 0.3.37). Limit 3 at 1.6 gives 0.48 a level, longest run median 13 (15 before), bends
 // 41.9 per 100 road tiles (37.6 before; originals 42 to 45), road tiles +2.1 percent, piles +0.8, guards +0.5, mines -0.5. The two numbers are constants now (no switch; VMAPGEN_ROAD_RUN and
-// VMAPGEN_ROAD_RUN_PEN are gone): K's ask ships on.
+// VMAPGEN_ROAD_RUN_PEN are gone): the player's ask ships on.
 const RUN = 3, RUNPEN = 1.6;
 // S428 applies to the free layout only (opts.free, set by roadplan.js where the plan has no template zones): a named template keeps the routing 0.3.37 drew
 /**
@@ -97,7 +97,7 @@ function routeEdge(from, to, opts) {
 		}
 		const mk = s => [[fx + (tx - fx) / 3 + nx * s * m1, fy + (ty - fy) / 3 + ny * s * m1], [fx + 2 * (tx - fx) / 3 + nx * s * m2, fy + 2 * (ty - fy) / 3 + ny * s * m2]];
 		ctrl = mk(side);
-		// S428 (K, 2026-11-21: "long straight narrow roads like this are [not] supposed to be normal"; the 30-tile run on his 144 map): the bow was drawn with no look at the
+		// S428 (the player, 2026-11-21: "long straight narrow roads like this are [not] supposed to be normal"; the 30-tile run on his 144 map): the bow was drawn with no look at the
 		// zone's ground, so an arc that left the open ground (a start in a map corner, the arc pushed past the rim) was followed to the edge of the open ground and ran there
 		// dead straight for the whole overshoot. The drawn side stands when its arc leaves no more of the curve off open ground than the straight line does; else the other
 		// side; else no bow. The draws are taken as before, so no later draw moves. VMAPGEN_ROAD_FIT=0 gives the earlier routing.
@@ -112,7 +112,7 @@ function routeEdge(from, to, opts) {
 		}
 	}
 	const curve = bezier([fx, fy], ctrl[0], ctrl[1], [tx, ty]);
-	// S654 (K; template maps only, opts.free === false): the engine's roads are one-tile stairs and long straights. Per 100 road tiles the straight runs of 2, 3 and 4 tiles are 26.6, 7.2 and 2.5 on its
+	// S654 (the player; template maps only, opts.free === false): the engine's roads are one-tile stairs and long straights. Per 100 road tiles the straight runs of 2, 3 and 4 tiles are 26.6, 7.2 and 2.5 on its
 	// Coldshadow (20 maps) and 20.8 to 28.4, 4.7 to 8.5 and 3.0 to 3.5 on its Golems, Headquarters and Jebus (12 maps each); ours read 16.7, 8.9 and 8.3, and where runs of 3 and 4 meet the road turns
 	// sharp: 14.4 tiles per 100 against 5.2 to 7.3 (measure-019, 2026-12-21). TURN had been set to the engine's mean run (2.6 to 2.8), which runs of 3 and 4 give as well as stairs with straights between.
 	// So on a template: no turn cost, no stair penalty, and the curve costs nothing within 2 tiles, which leaves room for the straights.
@@ -241,7 +241,7 @@ function zoneTree(opts) {
 	for (const e of ends) {
 		let p = null;
 		for (const st of (Array.isArray(e) ? e : [e])) { p = routeEdge(st, roads.size ? roads : new Set([T]), { ...opts, ...((process.env.VMAPGEN_ROAD_BEND === 'pick' ? null : Number(process.env.VMAPGEN_ROAD_BEND || 0.2)) === null ? { ctrl: [pick(), pick()] } : { ctrl: null, bend: (process.env.VMAPGEN_ROAD_BEND === 'pick' ? null : Number(process.env.VMAPGEN_ROAD_BEND || 0.2)) }) }); if (p) break; }
-		// an end the zone's open ground does not reach (a doorway at the tip of a thin arm whose whole width is wall band, K's and a player's
+		// an end the zone's open ground does not reach (a doorway at the tip of a thin arm whose whole width is wall band, the player's and a player's
 		// game 2026-11-02: the start's one road toward the middle was never laid) is routed once more through the zone's own wall band
 		// (opts.openLoose: the zone's cells nothing occupies); the neighbour's band beside it still stands. VMAPGEN_ROAD_WALL_RETRY=0 off.
 		if (!p && opts.openLoose && process.env.VMAPGEN_ROAD_WALL_RETRY !== '0') for (const st of (Array.isArray(e) ? e : [e])) { p = routeEdge(st, roads.size ? roads : new Set([T]), { ...opts, open: opts.openLoose, ctrl: null }); if (p) { if (opts.wallRetried) opts.wallRetried.push(p.length); if (process.env.VMAPGEN_LINK_DUMP) (global.__wallRetriedCells || (global.__wallRetriedCells = [])).push(...p); break; } }
@@ -290,7 +290,7 @@ function thinSafe(roads, W, H, keep = null) {
 }
 
 /**
- * Small loops go (K, 2026-10-02: "busted road logic....look at that loop on the left....makes no sense"). A road
+ * Small loops go (the player, 2026-10-02: "busted road logic....look at that loop on the left....makes no sense"). A road
  * tile with two road neighbours that are joined to each other by another road path of at most MAXLOOP steps sits on
  * a small loop; it goes, and the dangling ends left by it are cut back unless they are in `keep` (town gates, link
  * ends). The engine's roads are trees between their nodes. Returns tiles removed.
@@ -299,15 +299,21 @@ function thinSafe(roads, W, H, keep = null) {
 // straightFirst: tiles whose two road neighbours lie opposite each other are cut first, so the cut leaves no two tiles meeting at a corner only
 // (the last loop pass in generate.js runs after the corner joins; MapGen Dev, 2026-10-31)
 function breakLoops(roads, W, H, keep = null, MAXLOOP = 30, zoneOf = null, straightFirst = false) {
-	let cut = 0;
+	let cut = 0, mark = 0;
+	const N = W * H, met = new Int32Array(N), line = new Int32Array(N), far = new Int16Array(N);   // the search below runs for every road tile, round after round: plain fields, no sets (S951)
 	const nb = c => { const x = c % W, y = (c / W) | 0; return DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < H && roads.has(b * W + a)).map(([a, b]) => b * W + a); };
 	const reach = (from, to, skip, z = null) => {
-		const seen = new Set([from, skip]), q = [[from, 0]], lim = z === null ? MAXLOOP : 400;
-		for (let h = 0; h < q.length; h++) {
-			const [c, d] = q[h];
+		const lim = z === null ? MAXLOOP : 400; let end = 1; mark++; met[from] = met[skip] = mark; line[0] = from; far[0] = 0;
+		for (let h = 0; h < end; h++) {
+			const c = line[h], d = far[h];
 			if (c === to) return true;
 			if (d >= lim) continue;
-			for (const m of nb(c)) if (!seen.has(m) && (z === null || zoneOf(m) === z)) { seen.add(m); q.push([m, d + 1]); }
+			const x = c % W;
+			for (let k = 0; k < 4; k++) {
+				const m = k === 0 ? (x < W - 1 ? c + 1 : -1) : k === 1 ? c + W : k === 2 ? (x ? c - 1 : -1) : c - W;
+				if (m < 0 || m >= N || met[m] === mark || !roads.has(m) || (z !== null && zoneOf(m) !== z)) continue;
+				met[m] = mark; line[end] = m; far[end++] = d + 1;
+			}
 		}
 		return false;
 	};

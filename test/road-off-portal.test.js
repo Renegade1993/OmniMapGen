@@ -1,5 +1,5 @@
 /**
- * road-off-portal.test.js - a road laid to a town keeps off the ground under a portal's picture while there is another way (S754P; K, S053: "the road connects to the monolith's front by running underneath it").
+ * road-off-portal.test.js - a road laid to a town keeps off the ground under a portal's picture while there is another way (S754P; the player, S053: "the road connects to the monolith's front by running underneath it").
  */
 'use strict';
 const test = require('node:test');

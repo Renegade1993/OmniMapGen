@@ -1,6 +1,6 @@
 'use strict';
 /**
- * rivers.js - K's two river complaints, counted (2026-10-07 18:3x: "instances of these creeks running through objects and dead-ending out in
+ * rivers.js - the player's two river complaints, counted (2026-10-07 18:3x: "instances of these creeks running through objects and dead-ending out in
  * the open").
  *
  *   node tools/harness/rivers.js MAP|DIR... [--list]

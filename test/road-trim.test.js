@@ -1,7 +1,7 @@
 /**
  * road-trim.test.js - a road that ends at nothing is taken back to its junction (mapsight "road ends ... at nothing": 10 of 72 default
  * free-layout maps and 13 of 18 Coldshadow maps with Guards at bottlenecks off had one). Roads end at towns, mines, monoliths and gates;
- * a spur into a dead pocket goes, and so does a road run to a doorway or a monster (K, 2026-10-05).
+ * a spur into a dead pocket goes, and so does a road run to a doorway or a monster (the player, 2026-10-05).
  */
 'use strict';
 
@@ -37,7 +37,7 @@ test('an end that rests on a town stays; an end beside a monster is no destinati
 	for (let x = 3; x <= 12; x++) road.push([x, 5]);
 	const mon = { type: 'randomMonsterLevel3', l: 0, x: 13, y: 5, template: { mask: ['V'] } };
 	const p = plan(road, [town(2, 5), mon]);
-	assert.ok(run(p).cut > 0, 'the stretch to the monster is taken back (K, 2026-10-05: a road that stops beside a figure)');
+	assert.ok(run(p).cut > 0, 'the stretch to the monster is taken back (2026-10-05: a road that stops beside a figure)');
 	assert.ok(!p.roadCells.has(cell(12, 5)), 'the tile beside the monster goes');
 	assert.ok(p.roadCells.has(cell(3, 5)), 'the tile at the town stays');
 	const q = plan(road, [town(2, 5), town(13, 5)]);

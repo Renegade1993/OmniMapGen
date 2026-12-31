@@ -1,7 +1,7 @@
 /**
  * wheel-river-start.test.js
  *
- * S614 (K, 2026-11-28, his playtest map seed 149843160, with a picture: "incorrect river start"): a river ended on grass one tile short of a water
+ * S614 (the player, 2026-11-28, his playtest map seed 149843160, with a picture: "incorrect river start"): a river ended on grass one tile short of a water
  * wheel's pool. The wheel's pool is drawn over its bottom row, and its visiting tile (the A of the mask BBA) lies on it; the engine's RiverPlacer takes
  * that visiting position as the river node, so its river begins there. Ours kept off every visiting tile and began beside the building's body, a tile
  * off the pool (Opus Map Vision, 20 maps of Coldshadow's Fantasy 216: 131 of 137 river ends at a water wheel short of the pool, 6 meeting it).

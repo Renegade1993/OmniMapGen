@@ -100,7 +100,8 @@ function crawlMods(roots) {
 	for (const root of modRoots) {
 		if (!safeIsDir(root)) continue;
 		for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-			if (!entry.isDirectory()) continue;
+			// a linked folder is a mod too (S956: a tester's mods linked as junctions were all skipped, and every test map came out without them)
+			if (!safeIsDir(path.join(root, entry.name))) continue;
 			const dir = path.join(root, entry.name);
 			const manifest = readManifest(dir);
 			if (!manifest) continue;
@@ -125,7 +126,7 @@ function crawlSubmods(dir, parentId, mods) {
 		const nested = path.join(dir, nestedName);
 		if (!safeIsDir(nested)) continue;
 		for (const sub of fs.readdirSync(nested, { withFileTypes: true })) {
-			if (!sub.isDirectory()) continue;
+			if (!safeIsDir(path.join(nested, sub.name))) continue;
 			const subDir = path.join(nested, sub.name);
 			const subManifest = readManifest(subDir);
 			if (!subManifest) continue;

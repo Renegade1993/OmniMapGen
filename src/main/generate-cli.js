@@ -77,6 +77,15 @@ const opt = parseArgs(process.argv.slice(2));
 if (!opt.listknobs && !opt.listtemplates && !opt.listbands) console.log('options:', JSON.stringify(opt));
 // the open layout is a named entry of the template list (template-info.json, "openLayout": true): choosing it is choosing no template
 if (opt.template && require('../rmg/template').isOpenLayoutName(opt.template)) delete opt.template;
+// S926, S931: Classic Scenarios is the one of its scenarios the Subtemplate setting names, or one drawn by the seed (rmg/classicTypes.js SCENARIOS); from here on the run is that template's
+const CT = require('../rmg/classicTypes');
+let scenario = null, scenarioDrawn = false;
+// (with a random template the Subtemplate row is gray, so the scenario is drawn too, whatever the row last held)
+const asScenario = fromRandom => { const asked = fromRandom ? 0 : Number(opt['bio.scenario']) || 0; scenarioDrawn = !CT.scenariosOn().some(s => s.value === asked); scenario = CT.pickScenario(asked, opt.seed || '1'); console.log(`classic scenario: ${scenario.name}`); return scenario.template || undefined; };
+// a lobby that remembers a scenario by its template's name (it left the list when Classic Scenarios came into it) gets Classic Scenarios with that subtemplate
+const remembered = CT.scenariosListed() && CT.scenariosOn().find(s => s.template && s.template.toLowerCase() === String(opt.template || '').toLowerCase());
+if (remembered) { opt['bio.scenario'] = String(remembered.value); opt.template = CT.SCENARIOS_NAME; }
+if (CT.isScenarios(opt.template)) { const t = asScenario(); if (t) opt.template = t; else delete opt.template; }
 
 // Where VCMI lives, named by the caller: the MapGen tab passes its own
 // client's folder and user folder. These win over VCMI_ROOT and
@@ -104,7 +113,7 @@ const biomes = { ...PRESETS[presetName].values };
 // --bio.<key> random: the lever rolled in its own range from the map's seed (stockChoices.randomLever), before anything reads it; the rolls join
 // the map's "random:" line and its settings line shows the value rolled
 const leverRolls = [];
-// S358 (K: "the sliders always dominate and rule. The exception is random or Template, those defer, and allow the template to lean"): a lever given as
+// S358 (the player: "the sliders always dominate and rule. The exception is random or Template, those defer, and allow the template to lean"): a lever given as
 // Template, as a number below its range, or as Random where the map's lean draws it, is handed to the lean (Classic) or to the template's own value, as if it
 // were absent (src/main/leverStates.js); every other value is law
 const handedToLean = [];
@@ -232,7 +241,7 @@ async function main() {
 	const RANDOM_SIZE = stock.isRandomSize(opt.w) || stock.isRandomSize(opt.h);
 	const tplMod = require('../rmg/template');
 	// the seats a rolled count gives, and whether they fall in two teams or more under the lobby's teams (--teams; a colour in no group is its own
-	// team): a map whose players are all allies has no opponent, and the game declares victory on day 1 (K's lobby, 2026-10-24: red and pink
+	// team): a map whose players are all allies has no opponent, and the game declares victory on day 1 (the player's lobby, 2026-10-24: red and pink
 	// together, computer players random, rolled 0, the generated map 'won' at once). VMAPGEN_OPPONENT=0 off.
 	const seatHumans = opt.humancolors ? [...new Set(String(opt.humancolors).split(',').map(s => s.trim().toLowerCase()).filter(Boolean))] : null;
 	const teamOf = new Map();
@@ -254,7 +263,7 @@ async function main() {
 	for (const c of humanColors || [])
 		if (!COLORS.includes(c)) fail(`--humanColors: "${c}" is no player colour; colours: ${COLORS.join(', ')}`);
 	// --heroes red=core:gird,tan=core:solmyr (DMB at Begin, DMB Dev 2026-10-14): the heroes the humans picked in the lobby. None is placed
-	// anywhere on the map: the game drops a pick that a hero already on the map is (CGameState pickNextHeroType), and on K's first try
+	// anywhere on the map: the game drops a pick that a hero already on the map is (CGameState pickNextHeroType), and on the player's first try
 	// of seed 693382086 the guest's Solmyr stood in a prison (25,29), so the guest got a random hero
 	const pickedHeroes = [];
 	for (const pair of String(opt.heroes || '').split(',').map(s => s.trim()).filter(Boolean)) {
@@ -262,7 +271,7 @@ async function main() {
 		if (!COLORS.includes(c.toLowerCase()) || !hero) fail(`--heroes: "${pair}" is not colour=hero (colours: ${COLORS.join(', ')}; a hero as scope:name, core:solmyr)`);
 		pickedHeroes.push(hero.includes(':') ? hero : `core:${hero}`);
 	}
-	// --colors purple,teal (DMB at Begin, S303; K: "swap any color out for any player seat, regardless of how many seats are present"): every
+	// --colors purple,teal (DMB at Begin, S303; the player: "swap any color out for any player seat, regardless of how many seats are present"): every
 	// player's colour in seat order. The map has exactly those seats, in that order, so its player slots and its start zones take those colours
 	// and none other. Two seats never share a colour. --humanColors stays the seated humans' subset of it.
 	const seatColors = opt.colors ? String(opt.colors).split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : null;
@@ -280,14 +289,16 @@ async function main() {
 			|| COLORS.filter(k => !humanColors.includes(k)).indexOf(c) < nPlayers - humanColors.length)
 		: COLORS.slice(0, nPlayers);
 	const underground = opt.underground === '1' || opt.underground === 'true';
-	// Random (K, 2026-10-18: "literally runs one of the templates in the list, at random"): every approved template, and Throwback, the open layout, which takes any map
-	const picked = !RANDOM_TEMPLATE ? opt.template : stock.randomTemplate([...tplMod.openLayoutNames(), ...tplMod.listTemplates()], name => {
-		if (tplMod.isOpenLayoutName(name)) return true;
+	// Random (the player, 2026-10-18: "literally runs one of the templates in the list, at random"): every approved template, and Throwback, the open layout, which takes any map
+	// (where Classic Scenarios is listed, Random draws it, and not its scenarios' templates beside it: S947)
+	const inList = [...tplMod.openLayoutNames(), ...tplMod.listTemplates(), ...(CT.scenariosListed() ? [CT.SCENARIOS_NAME] : [])].filter(n => !(CT.scenariosListed() && CT.scenariosOn().some(s => s.template === n)));
+	const picked = !RANDOM_TEMPLATE ? opt.template : stock.randomTemplate(inList, name => {
+		if (tplMod.isOpenLayoutName(name) || CT.isScenarios(name)) return true;
 		const tpl = tplMod.loadTemplate(name);
 		const req = { w: W, h: H, levels: underground ? 2 : 1, players: nPlayers, humans, seed: 1 };
 		return !tplMod.checkConstraints(tpl.raw, tplMod.resolveZones(tpl.raw), req, new Set()).violations.length;
 	}, roll);
-	const template = picked && tplMod.isOpenLayoutName(picked) ? undefined : picked;
+	const template = CT.isScenarios(picked) ? asScenario(true) : picked && tplMod.isOpenLayoutName(picked) ? undefined : picked;
 	let buildFeel, ownPosts = false;   // buildFeel: how near stock Nostalgia the map's economy is; ownPosts: nobody set the special buildings (S052, src/biome/classicBuildings.js)
 	let specialLean, layoutFeel = 0, artFeel;   // artFeel: how near stock Nostalgia the map's scenery is (S480, src/biome/artpass.js)
 	// Classic follows the map's size (S320): every lever the player did not name takes the value of the band this map is in
@@ -317,7 +328,7 @@ async function main() {
 		}
 	}
 	else {
-		// S386 (K: the number on a slider in its Template state is what the template gives at this size, and moving it raises or lowers that): on a named template Biome size and
+		// S386 (the player: the number on a slider in its Template state is what the template gives at this size, and moving it raises or lowers that): on a named template Biome size and
 		// Start biome size set by hand are ratios to what the template makes by itself at this map size and player count (src/biome/neutral.js, the table in template-info.json).
 		// Converted here to the plan's own reading (400 cells a biome and 0.5 for the starts are the template's own), so a lever left out or on Template reaches the plan exactly
 		// as before (the first version changed the lever's default and moved two pinned maps) and a number set equal to the neutral gives the template's own map. No table for the size: as before.
@@ -359,7 +370,7 @@ async function main() {
 	if (observerColor && !mapColors.includes(observerColor))
 		fail(`--observer ${opt.observer}: this map's colours are `
 			+ mapColors.join(', '));
-	// S042 (K, 2026-11-05: "are we so sure that notalgia and other classic templates always start in corners"): Classic's starts stand where the original
+	// S042 (the player, 2026-11-05: "are we so sure that notalgia and other classic templates always start in corners"): Classic's starts stand where the original
 	// scenarios' and stock Nostalgia's do, a different set of spots on every seed
 	if (!template && !observerColor && !require('../rmg/classicStarts').seaInside(biomes, W, H)) {
 		const drawn = require('../rmg/classicStarts').classicStarts(W, H, mapColors.length, opt.seed || '1');
@@ -369,20 +380,25 @@ async function main() {
 			+ (drawn.legal ? '' : '; NO SET KEPT THE DISTANCE BETWEEN STARTS at this size and player count: the widest apart was taken'));
 	}
 	let corner = 0;
-	// Which colour starts where (K, 2026-10-18: "We should always randomize per-color start positions"): the colours are shuffled over the starts from the map's seed,
+	// Which colour starts where (the player, 2026-10-18: "We should always randomize per-color start positions"): the colours are shuffled over the starts from the map's seed,
 	// on every map, no switch. Teams keep the starts they shared, the observer keeps its place (src/rmg/colorStarts.js).
 	const teamGroups = opt.teams
 		? opt.teams.split(';').map(g => g.split(',').map(s => s.trim()))
 		: biomes.teams !== undefined ? teamsFromCount(biomes.teams, mapColors) : undefined;
-	// S676 (K, 2026-12-03: "All six, with these names."): Classic's layout type, drawn from the seed among those the settings allow and that are built (classicTypes.js BUILT). None is built for players now (S752).
+	// S676 (the player, 2026-12-03: "All six, with these names."): Classic's layout type, drawn from the seed among those the settings allow and that are built (classicTypes.js BUILT). None is built for players now (S752).
 	if (!template) {
-		const shapes = require('../biome/water').WATER_SHAPES, sh = shapes[Math.max(0, Math.min(shapes.length - 1, Math.round(Number(biomes.waterShape)) || 0))];
+		const shapes = require('../biome/water').WATER_SHAPES, openCountry = !!scenario && scenario.name === 'Open Country'; let sh = shapes[Math.max(0, Math.min(shapes.length - 1, Math.round(Number(biomes.waterShape)) || 0))];
 		// S907: Open Country is a map planned from the originals. Where a map cannot be planned (two levels, water, an observer, under 72, nine players), or its plan has failed (--noplan), Classic has no type, as in 0.3.41
-		const types = require('../rmg/classicTypes'), canPlan = !opt.noplan && !underground && !observerColor && !(Number(biomes.waterCoverage) > 0) && mapColors.length >= 2 && mapColors.length <= 8 && Math.min(W, H) >= 72;
+		// S951: every size, both level counts and any water but the island shapes, which leave no country whole
+		// Open Country is a land map: Islands water lies round one mainland there, its most open sea (S931, S951)
+		if (openCountry && Number(biomes.waterCoverage) > 0 && sh && sh.islands) { const at = shapes.findIndex(q => q.id === 'continental'); console.log(`Open Country is one mainland: the sea of ${sh.label} lies round it`); biomes.waterShape = at; biomes.waterCoverage = Math.min(0.35, Number(biomes.waterCoverage)); if (biomes.waterContentMode === 2) biomes.waterContentMode = 1; sh = shapes[at]; }
+		const wetApart = Number(biomes.waterCoverage) > 0 && !!(sh && sh.islands);
+		const types = require('../rmg/classicTypes'), canPlan = !opt.noplan && !observerColor && !wetApart && mapColors.length >= 2 && mapColors.length <= 8 && Math.min(W, H) >= 36;
 		const kind = types.drawType({
 			W, H, levels: underground ? 2 : 1, players: mapColors.length, water: biomes.waterCoverage, shape: sh && sh.id,
 			cave: biomes.subterraneanOpen !== undefined ? biomes.subterraneanOpen : leverBase().subterraneanOpen, teams: teamGroups ? teamGroups.length : 0,
-		}, opt.seed || '1', canPlan ? types.BUILT : []);
+		}, opt.seed || '1', canPlan ? (openCountry ? ['Open Country'] : types.BUILT) : []);
+		if (openCountry && !canPlan) console.log('Open Country could not be planned with these settings and this map number: this map is made in the free layout');
 		if (kind.type) console.log(`classic type: ${kind.type}; the settings allow ${kind.allowed.join(', ') || 'none of the six'}${kind.fallback ? '; none of those is built' : ''}`);
 		// step 4: its treasure zones are drawn among all, unless the player set Rich zones (plan.js richKeys)
 		if (kind.type === 'Open Country' && namedLevers().richPlacement === undefined) biomes.openRich = true;
@@ -390,17 +406,26 @@ async function main() {
 		biomes.ownSliders = Object.fromEntries(['monsterStrength', 'stackScale', 'guardDensity', 'guardShare', 'guardTreasure'].filter(k => namedLevers()[k] !== undefined).map(k => [k, namedLevers()[k]]));
 		// step 5: how much of the land its leading terrain takes, from the originals' own shares or, by the map's layout feel, from Nostalgia's (src/biome/leadground.js).
 		// S752: the plan of the map before anything else (biome/mapplan.js): one level, dry, no observer; its starts, its roads, its towns. A player's own levers stand
-		const planned = kind.type === 'Open Country' && !underground && !observerColor && !(Number(biomes.waterCoverage) > 0) && mapColors.length >= 2 && mapColors.length <= 8 && Math.min(W, H) >= 72;   // seven and eight players too (S752P): their countries come out as even as with six, 530 to 610 tiles each on 72x72, the castles 13 to 19 tiles apart (plan78.js)
+		const planned = kind.type === 'Open Country' && !observerColor && !wetApart && mapColors.length >= 2 && mapColors.length <= 8 && Math.min(W, H) >= 36;   // seven and eight players too (S752P): their countries come out as even as with six, 530 to 610 tiles each on 72x72, the castles 13 to 19 tiles apart (plan78.js)
 		if (planned) {
 			planTried = true;
 			if (process.env.VMAPGEN_PLAN_FAIL) throw new Error('a plan made to fail (VMAPGEN_PLAN_FAIL)');   // the fallback's own test
 			// the keymaster pockets the feel rolled (one map in five, S344) need a plan with side lands between two countries: until the plan was told of them not one of 89 maps had a tent
+			// the sea lies before the lands are dealt, so that they share the dry ground alone (S951); generate.js lays the same one again round the castles
+			const seaOf = (starts, zone = null) => (require('../biome/water').buildWaterPlan(W, H, biomes, starts.map((s, k) => ({ x: s[0], y: s[1], ...(zone ? { within: Uint8Array.from(zone, z => (z === k ? 1 : 0)) } : {}) })), parseInt(opt.seed || '1', 10) || 1, null) || {}).mask, sea = Number(biomes.waterCoverage) > 0 ? seaOf([]) : null;
 			const own = namedLevers(), rolled = own.keymasterPockets === undefined ? Math.round(Number(biomes.keymasterPockets)) || 0 : 0;
-			const plan = biomes.mapPlan = require('../biome/mapplan').drawPlan({ W, H, players: mapColors.length, seed: opt.seed || '1', levers: { ...(rolled ? { ...own, keymasterPockets: rolled, rolledPockets: true } : own), ...(biomes.waterContentMode === 0 ? { noLakes: true } : {}) } }); corners = plan.starts;
+			const mp = require('../biome/mapplan'), planFor = sea1 => mp.drawPlan({ W, H, players: mapColors.length, seed: opt.seed || '1', ...(sea1 ? { sea: sea1 } : {}), levers: { ...(rolled ? { ...own, keymasterPockets: rolled, rolledPockets: true } : own), ...(biomes.waterContentMode === 0 || Number(biomes.waterCoverage) > 0 ? { noLakes: true } : {}) } });
+			let plan = planFor(sea);
+			// every castle keeps dry ground round it, and on a small map that sends the sea elsewhere (36x36 with four players: 30 of 100 tiles were not what the plan was drawn for, and a castle stood half on another ground; S951, S954): the plan is
+			// drawn again for the sea its castles leave until the two are the same but for 2 tiles of 100 (5 above 48x48, where a drawing takes seconds), four times at the most, and the closest is kept
+			if (sea) { let was = sea, best = null; for (let round = 1; ; round++) { const real = seaOf(plan.starts, mp.layPlan(plan, W, H, null).zone); let off = 0; for (let c = 0; c < W * H; c++) if (!was[c] !== !real[c]) off++; if (!best || off < best.off) best = { plan, off, round }; if (off <= (W * H <= 2304 ? 0.02 : 0.05) * W * H || round === 4) break; was = real; try { plan = planFor(was); } catch { break; } }
+				plan = best.plan; if (best.round > 1) console.log(`the plan drawn ${best.round} times for the sea its castles leave, ${(100 * best.off / (W * H)).toFixed(1)}% of the map other`); }
+			if (sea) { const w = mp.ownWays(plan, W, H, seaOf(plan.starts, mp.layPlan(plan, W, H, null).zone)); if (w[0] || w[2]) console.log(`the plan's starts the sea had cut off from the middle: ${w[0]} led there by a strip of the middle land, ${w[1]} tiles; ${w[2]} with no dry way`); }
+			biomes.mapPlan = plan; corners = plan.starts;
 			// the originals' own number of trading posts, universities and the like (biome/special.js): a planned map is one of theirs whatever its feel. The player's slider stands
 			if (opt['bio.specialDensity'] === undefined && !(parseFloat(opt['bio.specialMode']) > 0)) biomes.specialDensity = 1;
 			// the plan's own roads (none, each castle's own, a net), but whoever moves a slider about roads wants the net
-			const roads = ['roadNetwork', 'roadType', 'openPathRoad', 'openPathNoRoad', 'roadDirt', 'roadGravel', 'roadCobblestone'].some(k => own[k] !== undefined); if (roads) { plan.roads = 'net'; plan.roadGoal = undefined; } /* Off too: it is the plan of On with none of its roads drawn (K, 2026-11-05) */ else if (plan.roads !== 'net') { plan.roadsOff = own.roadNetwork !== undefined; biomes.roadNetwork = 0; } else if (own.roadType === undefined) biomes.roadType = plan.seat.roadType;
+			const roads = ['roadNetwork', 'roadType', 'openPathRoad', 'openPathNoRoad', 'roadDirt', 'roadGravel', 'roadCobblestone'].some(k => own[k] !== undefined); if (roads) { plan.roads = 'net'; plan.roadGoal = undefined; } /* Off too: it is the plan of On with none of its roads drawn (the player, 2026-11-05) */ else if (plan.roads !== 'net') { plan.roadsOff = own.roadNetwork !== undefined; biomes.roadNetwork = 0; } else if (own.roadType === undefined) biomes.roadType = plan.seat.roadType;
 			if (plan.roads === 'net' && !roads) { plan.roadShare = 1; plan.rings = plan.seat.rings; }   // its rings are opened to what the originals have (roadswing.js openRings); a player who moved a slider about roads keeps the whole net
 			if (roads) { const r = Number(biomes.openPathRoad === undefined ? 0.26 : biomes.openPathRoad), n = Number(biomes.openPathNoRoad === undefined ? 0.55 : biomes.openPathNoRoad); plan.roadShare = r + n > 0 ? r / (r + n) : 0; }
 			// the amounts of the originals (mapplan.js amountsOf); a slider the player moved stands, as a share of its default where the plan deals the thing
@@ -413,7 +438,7 @@ async function main() {
 			if (own.decorDensity === undefined) biomes.decorDensity = plan.bare ? 0.35 : 0.62;   // dead trees on lava stood as a mesh over the land, and the ranges drowned in it
 			console.log(`the map's plan (${plan.family}): ${plan.say}; roads: ${plan.roads}; starts ${plan.starts.map(s => s.join(',')).join(' ')}`);
 		}
-		if (!planned && kind.type === 'Open Country') { const lg = require('../biome/leadground'); // every map of the type, whatever its feel (the lead, 2026-12-24: a map of this name that kept its lands would bring K's "I don't see much of a difference" back)
+		if (!planned && kind.type === 'Open Country') { const lg = require('../biome/leadground'); // every map of the type, whatever its feel (the lead, 2026-12-24: a map of this name that kept its lands would bring the player's "I don't see much of a difference" back)
 			biomes.openGround = lg.drawGround(opt.seed || '1', 0);
 			// one field (biome/openfield.js, S728), one ground for the whole map and no walls between lands, unless the player set Border solidity
 			if (biomes.openGround.grounds) { biomes.openGround.field = true; biomes.openGround.want = 1; if (namedLevers().borderSolidity === undefined) biomes.borderSolidity = 0; } }
@@ -454,7 +479,7 @@ async function main() {
 		mapW: W, mapH: H,
 		players,
 		outFile: opt.out || 'out.vmap',
-		// beside the map in its .zones.json (generate.js), so a map from K's game can be made again with the same options
+		// beside the map in its .zones.json (generate.js), so a map from the player's game can be made again with the same options
 		cliOptions: { ...opt, w: String(W), h: String(H) },   // the size as made (a Random size is the one it rolled)
 		settingsLine,
 		leversSet,
@@ -490,6 +515,8 @@ async function main() {
 		declareMods: !(opt.declaremods === '0' || opt.declaremods === 'false'),
 		biomes,
 		template,
+		// as Scenario Information shows it (S948): a drawn scenario says so, as a drawn template does
+		scenario: scenario && `${scenario.name}${scenarioDrawn ? ' (picked by Random)' : ''}${scenario.name === 'Open Country' && !biomes.mapPlan ? ' (it had no room on this map, which was laid out freely)' : ''}`,
 		// every template constraint is accommodated unless --strict 1 asks for
 		// the old refusal (then --accommodate names what may still bend)
 		accommodate: opt.accommodate
@@ -523,9 +550,11 @@ async function main() {
 main().catch(e => {
 	console.error(e);
 	if (!planTried) process.exit(1);
-	// S907: a planned map that cannot be made still gives a map: the same settings once more from the next original of the pool (bodies.js, VMAPGEN_PLAN_NEXT), and if that fails too, without the plan
-	const next = !process.env.VMAPGEN_PLAN_NEXT;
+	// S907: a planned map that cannot be made still gives a map: the same settings from the next originals of the pool (bodies.js, VMAPGEN_PLAN_NEXT), and if they all fail, without the plan
+	// how many originals are tried goes by the map's tiles alone, never by a clock, or a slower PC would make another map of the same number: DMB stops the generator after ten minutes, and a try on 144x144 with two levels takes two (S952)
+	const tiles = (Number(opt.w) || 0) * (Number(opt.h) || 0) * (opt.underground === '1' || opt.underground === 'true' ? 2 : 1), most = tiles <= 2 * 72 * 72 ? 4 : tiles <= 2 * 108 * 108 ? 2 : 0;
+	const done = Number(process.env.VMAPGEN_PLAN_NEXT) || 0, next = done < most;
 	console.log(next ? 'the planned map could not be made; it is planned once more from the next original' : 'the planned map could not be made; Classic without a plan is made instead');
-	const again = require('child_process').spawnSync(process.execPath, [__filename, ...process.argv.slice(2), ...(next ? [] : ['--noplan', '1'])], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VMAPGEN_PLAN_NEXT: next ? '1' : '' } });
+	const again = require('child_process').spawnSync(process.execPath, [__filename, ...process.argv.slice(2), ...(next ? [] : ['--noplan', '1'])], { stdio: 'inherit', windowsHide: true, env: { ...process.env, VMAPGEN_PLAN_NEXT: next ? String(done + 1) : '' } });
 	process.exit(again.status === null ? 1 : again.status);
 });

@@ -1,5 +1,5 @@
 /**
- * enclosed-starts.test.js - S042 and S638 (K, 2026-11-02: "I swore the only path through to the rest of the map was through another player's area"):
+ * enclosed-starts.test.js - S042 and S638 (the player, 2026-11-02: "I swore the only path through to the rest of the map was through another player's area"):
  * openEnclosedStarts (src/biome/biomes.js) gives every start of a free layout a way to the middle that enters no other start's zone, and says which
  * starts it could not help. No map is generated here.
  */

@@ -1,5 +1,5 @@
 /**
- * whole-piles.test.js - a template zone's treasure goes down pile by pile, each whole with its guard, or not at all (S654, S166; K: "still lots of apparently unintentionally open loot around monsters seemingly
+ * whole-piles.test.js - a template zone's treasure goes down pile by pile, each whole with its guard, or not at all (S654, S166; the player: "still lots of apparently unintentionally open loot around monsters seemingly
  * placed to protect it"; TreasurePlacer.cpp createTreasures). wholepiles.js on an open field; no map is generated.
  */
 'use strict';
@@ -36,7 +36,7 @@ test('each band asks for its tiles times its density over 400, the richest band 
 	assert.ok(rows[0].least2 > rows[2].least2, 'rich piles keep farther off');
 });
 
-test('a share asked for is reached by drawing a lost pile again, nearer at the last but never under three tiles from anything else (K, 2026-10-12: "loot sparse in a lot of the middle biomes")', () => {
+test('a share asked for is reached by drawing a lost pile again, nearer at the last but never under three tiles from anything else (2026-10-12: "loot sparse in a lot of the middle biomes")', () => {
 	// ground in strips: most big piles as first drawn find no tile
 	const strips = () => field((x, y) => x % 9 > 5 || y % 11 > 7), band = BANDS[1], share = b => (b === band ? 0.85 : 0);
 	const small = { objects: [pool().find(o => o.type === 'randomArtifactMajor')] };

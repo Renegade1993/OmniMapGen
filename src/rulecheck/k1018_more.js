@@ -1,4 +1,4 @@
-// k1018_more.js: three more checks merged into k1018_checks.js's CHECKS (K, 2026-10-18 15:36 via the lead: "connected almost by road, then the map generated
+// k1018_more.js: three more checks merged into k1018_checks.js's CHECKS (the player, 2026-10-18 15:36 via the lead: "connected almost by road, then the map generated
 // terrain blockers over that, but there were still guards there like it was a choke point"). Appended to the module's CHECKS by a patch.
 'use strict';
 const N8 = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 0], [-1, 1]];
@@ -37,7 +37,7 @@ function reached(M) {
 	};
 	// a pickup's tile is stepped onto and off only through the sides its visitableFrom permits, both ends of the step, as the engine checks
 	// (CMap::checkForVisitableDir): a '+' at vf[r][c] is the side (c-1, r-1). Without it the walk went through a lost wagon open below and to
-	// its walled sides, into a pocket no hero enters (K's Coldshadow seed 2042393646: a reaper (79,55) and a golem (75,54) counted reached)
+	// its walled sides, into a pocket no hero enters (the player's Coldshadow seed 2042393646: a reaper (79,55) and a golem (75,54) counted reached)
 	const sides = new Map();
 	const stepOffFree = new Set();
 	for (const o of M.objs) {
@@ -164,7 +164,7 @@ function portalRoadPair(M) {
 
 // every pickup and every object a hero visits, reached on foot from a start (the walk above: monsters passable, a pickup entered only from
 // the sides its visitableFrom permits, teleports joined). The last guard sweep takes the guards out of a pocket no hero enters, and
-// orphan-guards then reads 0 while the pocket's loot stays shut (K's Coldshadow seed 2042393646: a relic, a major artifact, two Pandora's boxes, a
+// orphan-guards then reads 0 while the pocket's loot stays shut (the player's Coldshadow seed 2042393646: a relic, a major artifact, two Pandora's boxes, a
 // resource and a lost wagon behind the wagon (74,52), whose open sides are walled); this keeps that counted (the Opus Reviewer, pass 174).
 // A pickup counts reached when its own tile is; anything else when a tile it is visited from is. Bar: none.
 function lootReach(M) {
@@ -181,7 +181,7 @@ function lootReach(M) {
 
 // pickups the game draws another object over, half of their picture or more (overlap_scan.js: each sprite decoded and placed as the game
 // places it, in CMap::compareObjectBlitOrder's order; the roots are VCMI_ROOT and VCMI_USER_DIR). The engine's own maps hide 4% to 11% of their
-// pickups that way (ten maps of five templates, 2026-10-18); K: "crawling grids around instances of the shield and finding cases where the art
+// pickups that way (ten maps of five templates, 2026-10-18); the player: "crawling grids around instances of the shield and finding cases where the art
 // could be overlapped". Bar: none. A map whose sprites cannot be read is skipped, never passed.
 function pickupHidden(M) {
 	const { scan } = require('./overlap_scan');

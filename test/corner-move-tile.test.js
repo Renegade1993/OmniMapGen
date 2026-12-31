@@ -1,7 +1,7 @@
 /**
  * corner-move-tile.test.js - a corner-only road step whose two tiles are already in one piece, where neither can come off because taking it leaves two
  * of its neighbours touching at a corner (tb108 s7202 on the 114 panel cases, beside a mine's door): the last call of closeDiagonalSteps (finalClear)
- * takes the step's tile off and lays the road on the free tile at the other corner, so the road runs side to side (K, 2026-10-22 via the lead: a
+ * takes the step's tile off and lays the road on the free tile at the other corner, so the road runs side to side (the player, 2026-10-22 via the lead: a
  * diagonal-only road step is a defect; move the road, never the building). Every tile not named is a building.
  * Road: column (5,0..5), the step (5,6)-(6,7), the loop (4,6) (4,7) (4,8) (5,8) (6,8), and (7,7) on to the east edge. Free: (4,5).
  */

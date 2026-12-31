@@ -20,7 +20,6 @@
    "towns": 4,
    "legend": [
     "Player start",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -29,14 +28,14 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "48820b6d40a993497f410c2bad11974961e05f2da3400820d15ed1410750559d"
+     "contentSha256": "580c1216a9e19dbb52802027a9f33d2bc80d7f2dd55b51c88d74dd7c7d004989"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/water_islands/01",
    "seconds": 3.0,
-   "contentSha256": "830939e81a0cc76b9b3b49821ca5ad631ed6de9b146cf81b0291d517f64b615b",
-   "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
+   "contentSha256": "94f3e11c76e4311ac54f2b7fa7ab3b893739e877c03a7f7331e82865959b9bd9",
+   "legendSha256": "2cc7f045030f1a7f5702e601c9d923e50a56383e950b0e2361e751f41978307a"
   },
   {
    "order": 2,
@@ -48,7 +47,7 @@
    "water": "islands",
    "preferred": false,
    "caption": "Islands, Large 108x108: 4 players, 1 level",
-   "drawHash": "76e7d77086a54c5be5d29d3ed55a946e278688d2617946f1a1e5abdcdeb16b03",
+   "drawHash": "91b9f960005944c7fec56ac3e353d15363956f2be027f034712fd670734b7d23",
    "zones": 10,
    "lanes": 3,
    "portals": 0,
@@ -57,7 +56,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -66,14 +64,14 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "f0b1e769b5b1ac3f4167c9fce76d5393e3b910f757080b959690df4545e2e72e"
+     "contentSha256": "1b483ca48151970e26188bba62fb9d5b1c652e3fc152025acbd82a280049e20c"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/water_islands/02",
    "seconds": 3.0,
-   "contentSha256": "02ea04f679cc1ad1373ad1157806327e5e7804e2d83ff15fb832cd05bdfbc6a8",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "7d5ebed0e9925f6edf80beab4c146bcfb0680fd4f07e390f822995e6f17e7d74",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 3,
@@ -85,7 +83,7 @@
    "water": "islands",
    "preferred": false,
    "caption": "Islands, Extra Large 144x144: 6 players, 1 level",
-   "drawHash": "a14cd7e0757ca1922db74c717283ef2da1b2efa818ec762ba80f4bf6e523bdc5",
+   "drawHash": "58c10934902d70f8b18a1549d122cc22e7a354ada1d0a2f85f2f23ad3455f533",
    "zones": 12,
    "lanes": 2,
    "portals": 0,
@@ -94,7 +92,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -103,125 +100,14 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "4fb1aa5e8df829ef9236d2ee4375fd8a41a2097d8cf495bde16e1b1c21a3d676"
+     "contentSha256": "f219a7213a7483f55a0b518b29b3d538080b048268554b564b1a8b7956de03ae"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/water_islands/03",
    "seconds": 3.0,
-   "contentSha256": "067ddae7a3349979795761318f75c90f209e0fa846e7f39d943716f459ec8142",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 4,
-   "file": "04.png",
-   "size": 180,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "islands",
-   "preferred": false,
-   "caption": "Islands, Huge 180x180: 8 players, 1 level",
-   "drawHash": "48de4747c8192144cc818fbf0f1ba3b1f4e54c2dc5535e4bbc62c479fd0ce24c",
-   "zones": 16,
-   "lanes": 2,
-   "portals": 0,
-   "starts": 8,
-   "towns": 9,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "04-surface.png",
-     "label": "Surface",
-     "contentSha256": "775e21d9c8f5994be28d61a91147264cf57dad1425faf59892abd1e1e77dc72c"
-    }
-   ],
-   "legendFile": "04-legend.png",
-   "path": "mapgen/preview/water_islands/04",
-   "seconds": 3.0,
-   "contentSha256": "dc7cd86abbd315214700cc2a378ead02251444f26f62763f83176dc139f80694",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 5,
-   "file": "05.png",
-   "size": 216,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "islands",
-   "preferred": false,
-   "caption": "Islands, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "9af150dfab1569e26b7206803a5cdf8c6d1271921f4087dd76fd15c723043605",
-   "zones": 17,
-   "lanes": 3,
-   "portals": 0,
-   "starts": 8,
-   "towns": 11,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "05-surface.png",
-     "label": "Surface",
-     "contentSha256": "6c5a91d9e19281a67b43ad8083d34562be6c450f2453ba71b776edfbab3787ae"
-    }
-   ],
-   "legendFile": "05-legend.png",
-   "path": "mapgen/preview/water_islands/05",
-   "seconds": 3.0,
-   "contentSha256": "7226fa1b70ff45c148fd4dae5913af17ca7e1957eda824b6076e016f656e7077",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 6,
-   "file": "06.png",
-   "size": 252,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "islands",
-   "preferred": false,
-   "caption": "Islands, Giant 252x252: 8 players, 1 level",
-   "drawHash": "d4474738a535db5f9e3b9df3d7d192b71cf3f550d855b0b2f6625cc216b6c460",
-   "zones": 19,
-   "lanes": 5,
-   "portals": 0,
-   "starts": 8,
-   "towns": 14,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "06-surface.png",
-     "label": "Surface",
-     "contentSha256": "a6ab3311f5c037eda91a6eea98f730f45263485f89249c73fcbd0c8d710ac8dd"
-    }
-   ],
-   "legendFile": "06-legend.png",
-   "path": "mapgen/preview/water_islands/06",
-   "seconds": 3.0,
-   "contentSha256": "d5bdb87f8a0a1b831fd05fd8784e06d5a0771787035b3a53cce38f4b694dec64",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "789c1e044769f5483f2eaabcc277d5c8c5e53cfddd9b961243de2764810057e9",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 7,
@@ -241,7 +127,6 @@
    "towns": 2,
    "legend": [
     "Player start",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -250,14 +135,14 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "1db9b2729691f1292c207f9241f0b44ed6fee9807605f722a37af04bd77b7456"
+     "contentSha256": "c8946413a3b385e82d168e8f9bafe12af9d082cd641913119bb1bfab0a355fb3"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/water_islands/07",
    "seconds": 3.0,
-   "contentSha256": "c649facf4b97a82c6c71313732a5a799e828d5fe036390a23682c303adeb81ce",
-   "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
+   "contentSha256": "73f54a59e3973ffb923139f1e2441fbd171d466a68084cfafa009e9d4e004806",
+   "legendSha256": "2cc7f045030f1a7f5702e601c9d923e50a56383e950b0e2361e751f41978307a"
   },
   {
    "order": 8,
@@ -277,7 +162,6 @@
    "towns": 4,
    "legend": [
     "Player start",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -286,14 +170,14 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "5cacb35725e2449d678c4563ca1885a1e066536d9895668b6d58ef43569a7bc2"
+     "contentSha256": "837d3029213c9590ab2fccd1acfaa367407bf3997e726250f791ec7fcfed2c4e"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/water_islands/08",
    "seconds": 3.0,
-   "contentSha256": "53f7bc7326f545508d7858334c33746a9f0c21b1bfa07c0fd51ed7cf655fc691",
-   "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
+   "contentSha256": "aa7d6d8e93b37863a5831cd7b1e31f6a966974c0ae6d6887d8354c785a5151e1",
+   "legendSha256": "2cc7f045030f1a7f5702e601c9d923e50a56383e950b0e2361e751f41978307a"
   },
   {
    "order": 9,
@@ -305,7 +189,7 @@
    "water": "islands",
    "preferred": false,
    "caption": "Islands, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "0c7e4ecbdd3ffd1b891d73a02e481980e03ea22e53c77678cbfe2337d6f86aef",
+   "drawHash": "563550bc316ac137bee72ec3d379a3bd859034893ab120838b8d08c8574080a0",
    "zones": 7,
    "lanes": 5,
    "portals": 1,
@@ -314,7 +198,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
@@ -324,55 +207,19 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "bb67ef12b43404f7c3b6a569c7c6da9c4389db4dd0bc07a0c4b2d2c4f8e8db21"
+     "contentSha256": "9c1408713022581f1e2c6b2076c14e684c18372863ae215042adfa7d8eeb436b"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "5ed6f96b85cdedf961408e6be918b3040f7e046664ededdb50a0a50783c4d1d8"
+     "contentSha256": "3511b15a983fbd29eab4b8427d3ff0aabe4ddecf052663189d8d2af58431b349"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/water_islands/09",
    "seconds": 3.0,
-   "contentSha256": "8c0e4b590b3b82784e193550325b408713e3679305f8abdfc7de047f21bc2495",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
-  },
-  {
-   "order": 10,
-   "file": "10.png",
-   "size": 108,
-   "players": 6,
-   "levels": 1,
-   "seed": 14,
-   "water": "islands",
-   "preferred": false,
-   "caption": "Islands, Large 108x108: 6 players, 1 level",
-   "drawHash": "ef4564b1f962d71e6c3e1d4f599c1b1319b74e39eb5e3d9aaf109e2a272e06b8",
-   "zones": 10,
-   "lanes": 5,
-   "portals": 0,
-   "starts": 6,
-   "towns": 6,
-   "legend": [
-    "Player start",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "10-surface.png",
-     "label": "Surface",
-     "contentSha256": "64241c839c9e337222d65dd596789fc2813f8219cc2d832d93a73a58275c39a9"
-    }
-   ],
-   "legendFile": "10-legend.png",
-   "path": "mapgen/preview/water_islands/10",
-   "seconds": 3.0,
-   "contentSha256": "bf21effd8921f095f4cabdef078aabf6b80ab73764ed032bd5311a3c1dc981a6",
-   "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
+   "contentSha256": "7ecbfde8340922eb4bc014168013b73a45699b19034201bfa1c1739941de5bc9",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
   },
   {
    "order": 11,
@@ -384,7 +231,7 @@
    "water": "islands",
    "preferred": false,
    "caption": "Islands, Extra Large 144x144: 3 players, 2 levels, starts on both levels",
-   "drawHash": "ab21267d736d20b947946c00139ca72669bff3ae5f92c6e1bc5f161813530f01",
+   "drawHash": "05b2d7c7b8cf5af84f922c47e41c6a8cd032eb7d7f2bbc6ba5cefd46b251a072",
    "zones": 17,
    "lanes": 26,
    "portals": 8,
@@ -393,7 +240,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
@@ -403,56 +249,19 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "56fa598a5e9d6752475c412c47550969ad0d288e78da288b1a8c5ad77e0d1655"
+     "contentSha256": "0cdccfb8ee46960cb38be88ad6094cb8a15f0e09f681a5bcf77788f08a84a48b"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "b158eb5c72c408a93751da0b76c41cc4e7dbd7ff2ee69d76ce4a25267c22c48a"
+     "contentSha256": "ec3757f4770ac2755ec5f7098f8ab9d54d4202316c54f170af3a61a1f9d92e24"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/water_islands/11",
    "seconds": 3.0,
-   "contentSha256": "83dbf29755374dae37609d398aa6e6a939f9b8aadc31abca17b1d0e8eb0aa0d7",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
-  },
-  {
-   "order": 12,
-   "file": "12.png",
-   "size": 180,
-   "players": 4,
-   "levels": 1,
-   "seed": 16,
-   "water": "islands",
-   "preferred": false,
-   "caption": "Islands, Huge 180x180: 4 players, 1 level",
-   "drawHash": "1890f96582a0f42f331a1e4d4dead0605b9e93bf7725552efedd2bee2ef1118f",
-   "zones": 11,
-   "lanes": 6,
-   "portals": 0,
-   "starts": 4,
-   "towns": 7,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "12-surface.png",
-     "label": "Surface",
-     "contentSha256": "7bb6c72b6bd04b16ead4dfb08c5fb818530f940019958ae8257cb7b3dcd991e8"
-    }
-   ],
-   "legendFile": "12-legend.png",
-   "path": "mapgen/preview/water_islands/12",
-   "seconds": 3.0,
-   "contentSha256": "9bff1f7f45f0f36b2e24aa39c03423d4e1709115e78b5c79febea3f4058a7b15",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "7841258f2141bce174b43fd9da9ba44b87ea31255f3b5a2fda786c9265d59cdb",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
   }
  ],
  "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"

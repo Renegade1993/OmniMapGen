@@ -1,7 +1,7 @@
 /*
  * rmgdump.cpp - the engine's own random map generator, run from a job file.
  *
- * K, 2026-10-01: "wiring up a harness to run mapgens from VCMI with all possible settings, and run our
+ * 2026-10-01: "wiring up a harness to run mapgens from VCMI with all possible settings, and run our
  * mapgen with those templates mirroring the VCMI-required settings, and then diffing out what varies
  * between the two". The engine has no command line that makes a random map (the client's --testmap
  * loads a finished one; the lobby is the only front end), so this is a small program linked against

@@ -1,5 +1,5 @@
 /**
- * link-roads.test.js - a link that carries a road has one across its doorway (joinLinkRoads, startroads.js; S277, K 2026-11-16: "path out routing completely failed, and that player has an extremely unfair
+ * link-roads.test.js - a link that carries a road has one across its doorway (joinLinkRoads, startroads.js; S277, the player 2026-11-16: "path out routing completely failed, and that player has an extremely unfair
  * disadvantage"). The engine keeps as many of a template's random roads as every town needs to hang on one net (CRoadRandomizer.cpp). Ours settles the links the same way, but some never got their road across the
  * zone line: 34 of 681 on the template sweep of 5e3a90fa, and 27 of 360 starts off their map's net. No map is made here.
  */
@@ -169,7 +169,7 @@ test('the road opens no way past a doorway\'s guard: scenery that keeps the two 
 	}
 });
 
-test('fewer passages with road than the template\'s own: the pass lays none; at the template\'s own weight or more it does (K, 2026-10-05: every setting acts on every template)', () => {
+test('fewer passages with road than the template\'s own: the pass lays none; at the template\'s own weight or more it does (2026-10-05: every setting acts on every template)', () => {
 	const run = p => { const { plan } = level(); plan.p = p; plan.objects.push(town(1, 9), town(22, 2)); plan.openings = opening('openRoad'); const n = plan.roadCells.size, r = joinTownNets([plan], 0, W, H, deps(plan)); return [r.joined, plan.roadCells.size > n]; };
 	assert.deepStrictEqual(run({ openPathNoRoad: 0.55, openPathRoad: 0.02 }), [0, false], 'passages with road lowered');
 	assert.deepStrictEqual(run({ openPathNoRoad: 1, openPathRoad: 0.26 }), [0, false], 'passages without road raised');

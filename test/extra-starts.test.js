@@ -1,5 +1,5 @@
 /**
- * extra-starts.test.js - a template stretched past its player count gives each extra player a start zone of their own (K,
+ * extra-starts.test.js - a template stretched past its player count gives each extra player a start zone of their own (the player,
  * 2026-10-01: "it should not make players share biomes ... extra start zones yes"). Jebus Cross has four starts; at eight players
  * three players stood in each of two zones.
  */

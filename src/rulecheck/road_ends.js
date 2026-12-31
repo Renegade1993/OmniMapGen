@@ -1,6 +1,6 @@
 'use strict';
 /**
- * road_ends.js - the stricter road-end scan for K's road break (K, 2026-10-08 15:0x, picture k-close-castles-1008.png: "also note the nearby roadbreak
+ * road_ends.js - the stricter road-end scan for the player's road break (the player, 2026-10-08 15:0x, picture k-close-castles-1008.png: "also note the nearby roadbreak
  * there, the first incorrect road break i have seen on this map"). A road end is a road tile with one road neighbour (or two that touch each
  * other), not at a map edge and not beside any visited object's visiting tile. Each such end is named by what lies within R tiles (default 6, any
  * ground, walls ignored): a tile of another road piece (the road was cut or never joined), or a town's front tile with no road (a town left out).
@@ -48,7 +48,7 @@ function scan(M, r) {
 		if (!end) continue;
 		let atDest = false;
 		for (const [dx, dy] of [[0, 0], ...N8]) if (M.inb(x + dx, y + dy) && dest.has(M.idx(l, x + dx, y + dy))) { atDest = true; break; }
-		// a road that stops at a building's door and starts again beyond it (the tavern of K's picture): the end is at a small building and another road piece lies 3 to R tiles off
+		// a road that stops at a building's door and starts again beyond it (the tavern of the player's picture): the end is at a small building and another road piece lies 3 to R tiles off
 		const bld = [];
 		for (const o of M.objs) if (o.l === l && o.visitable && !o.pickup && o.cls !== 'monster' && o.cls !== 'town' && o.cls !== 'gate' && o.cls !== 'monolith' && M.approach(o).some(a => Math.abs((a % W) - x) <= 1 && Math.abs((Math.floor(a / W) % H) - y) <= 1)) bld.push(o);
 		if (atDest && !bld.length) continue;

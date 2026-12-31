@@ -1,7 +1,7 @@
 /**
  * last-ways.test.js (S752)
  *
- * The step that closes the side of a guarded artifact took the last way into a mystical garden beside it (72x72, four players, seed 1327941889 with K's mods, 2026-12-25). lastWays (biome/niches.js) says which tile a building cannot lose.
+ * The step that closes the side of a guarded artifact took the last way into a mystical garden beside it (72x72, four players, seed 1327941889 with the player's mods, 2026-12-25). lastWays (biome/niches.js) says which tile a building cannot lose.
  */
 'use strict';
 

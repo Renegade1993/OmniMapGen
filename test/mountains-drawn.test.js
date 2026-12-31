@@ -1,7 +1,7 @@
 /**
  * mountains-drawn.test.js (S773)
  *
- * A planned map has the mountains of the original it drew (Kaylan, December 25th, 2026: "alot less mountains in ours is about all i see at the moment"): their share of the scenery, as many of them in large pieces, and those pieces laid as
+ * A planned map has the mountains of the original it drew (the player, December 25th, 2026: "alot less mountains in ours is about all i see at the moment"): their share of the scenery, as many of them in large pieces, and those pieces laid as
  * the makers lay them: side by side, across the border of two grounds, over the edge of the map. The blocked tiles stay the same. No map is made: one level of thick woods on two grounds, laid with the numbers of two originals.
  */
 'use strict';

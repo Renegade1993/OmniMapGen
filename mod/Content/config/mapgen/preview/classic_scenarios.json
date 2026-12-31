@@ -1,0 +1,12 @@
+{
+ "schemaVersion": 1,
+ "id": "classic_scenarios",
+ "caption": "Classic Scenarios, Large 108x108: 4 players, 1 level",
+ "width": 108,
+ "height": 108,
+ "levels": 1,
+ "players": 4,
+ "water": null,
+ "contentSha256": "aef54f1b1e1b03b1f1d03f595ee18e535ba8157576a5a4ec6733510b068efa77",
+ "note": "frame 1 of classic_scenarios.frames.json (the preferred setup)"
+}

@@ -1,5 +1,5 @@
 // No pickup half hidden under another object's picture (declip.js declipPictures, judged by the pixels the game draws: pictures.js). The case
-// is K's map seed 1244039256: a crystal (23,36) wholly under the crystal cavern (24,37), one row above and one tile left of its anchor. A
+// is the player's map seed 1244039256: a crystal (23,36) wholly under the crystal cavern (24,37), one row above and one tile left of its anchor. A
 // mechanism test on a built plan, with the sprites of the suite's install.
 'use strict';
 

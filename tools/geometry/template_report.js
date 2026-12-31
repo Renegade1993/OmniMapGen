@@ -11,7 +11,7 @@
  * Sections: checks (mapsight check per map of ours), zone areas, per-zone loot and guards (zrate), zone-type fit
  * (classfit), object kinds furthest from the engine's (ztypes), dwellings and rich-zone dwellings, road loops, scenery
  * repetition (decorrepeat), road shape (capture.js summary lines).
- * K, 2026-10-03: "it's more important for you to take your time and build the best processes, tools, and documentation
+ * the player, 2026-10-03: "it's more important for you to take your time and build the best processes, tools, and documentation
  * for future agents ... The goal is to have a sonnett model do the next template to perfection in half the time".
  */
 const fs = require('fs');
@@ -54,7 +54,7 @@ function main(a) {
 		run('tools/geometry/classfit.js', ['--engine', ...E, '--ours', ...O]));
 	sec('Dwellings', 'Per map; "rich zones" are junctions, or the zones named with --rich. A template\'s signature dwellings belong here.',
 		run('tools/geometry/dwellings.js', [...(rich ? ['--rich', rich] : []), ...E.slice(0, 6), ...O]));
-	sec('Loot by map block', 'Pickups and treasure per 100 open tiles in a 4x4 grid per level, engine / ours. A hot corner or edge is a pass that dumps leftovers, or a zone whose open ground is too small for what it holds (K, 2026-10-03: corners stacked).',
+	sec('Loot by map block', 'Pickups and treasure per 100 open tiles in a 4x4 grid per level, engine / ours. A hot corner or edge is a pass that dumps leftovers, or a zone whose open ground is too small for what it holds (2026-10-03: corners stacked).',
 		run('tools/geometry/lootgrid.js', ['--engine', ...E, '--ours', ...O]));
 	sec('Road loops', 'Independent loops per level. The engine\'s roads are trees between nodes; Coldshadow\'s engine maps: surface 0, underground 1-3.',
 		run('tools/geometry/roadloops.js', [...E.slice(0, 4), ...O]));

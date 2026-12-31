@@ -1,9 +1,9 @@
 # mapsight: see a map as structure
 
-Built 2026-10-01 by the Opus Map Vision teammate after K played Coldshadow and found no neutral dragon dwellings
+Built 2026-10-01 by the Opus Map Vision teammate after the player played Coldshadow and found no neutral dragon dwellings
 where he expected them, roads that stop short or T into nothing, high-value loot lying unguarded, players starting
 underground, and snow wells on wasteland, while the lane's ratios all looked right. Research behind it, with the
-measurements: `C:\AI Projects\Heroes 3\! LLM Files\Research\2026-10-01-Opus-Seeing-The-Map.md`.
+measurements: `<project>\! LLM Files\Research\2026-10-01-Opus-Seeing-The-Map.md`.
 
 The rule this folder exists for: a generator change is judged by structure in place (where things are, what a road
 reaches, what guards what, what a hero can walk to, which level and zone), measured the same way on the engine's own
@@ -11,7 +11,7 @@ maps, never by a count or ratio alone.
 
 ## START HERE: dialling the generator into a template (for the agent tuning OmniMapGen)
 
-K, 2026-10-01: the suite must let the MapGen agent "dial our generator into any template, reproduce it exactly even with
+The player, 2026-10-01: the suite must let the MapGen agent "dial our generator into any template, reproduce it exactly even with
 the right settings, and have complete clarity about all content, relationships, statistics", and "definitely tell when
 a road ends improperly". The loop, every time:
 
@@ -37,7 +37,7 @@ a road ends improperly". The loop, every time:
    - Improper road ends of ours, each with coordinates.
 5. Before changing the generator, open the top flags as crops of ours and of the engine at the same scale and write what
    each shows. Then change the generator, regenerate, rerun the report. Repeat until inside the target.
-6. Last, a map from K's own route (his game writes it to `Documents\My Games\Dead Man's Boots\Maps\RandomMaps`):
+6. Last, a map from the player's own route (his game writes it to `Documents\My Games\Dead Man's Boots\Maps\RandomMaps`):
    `report ... --maps <that map> --as <template id>`. His game uses his mods; the harness runs core content.
 
 Speed: profiles are cached (`.tmp\mapsight\cache`, keyed by the map and by the source of sight.js, relations.js and
@@ -49,7 +49,7 @@ maps are a reference column only.
 
 ## Fix loop: one number, then the biggest failing family, then the code (works today)
 
-K, 2026-10-01: "make it systemic so the other agent can employ your methods". This is the loop that took Coldshadow's
+The player, 2026-10-01: "make it systemic so the other agent can employ your methods". This is the loop that took Coldshadow's
 Fantasy from 64.8% to 84%+ the same day. Each turn of it is one generator change, measured on 8 seeds.
 
 1. Score. `mapsight score --ours <8 of ours> --engine <the template's engine maps> --show 60`. The headline MATCH is the
@@ -87,7 +87,7 @@ What the Coldshadow turns found, as examples of the kind of cause each family ha
 
     node tools/mapsight/mapsight.js patches --ours <our map>... --engine <engine dir> --match '^<template id>_s' --n 10 --out <dir> [--seed N]
 
-K, 2026-10-01: random 20x20 patches, "especially if its also looking at a reference map beside it to try and match a zone
+The player, 2026-10-01: random 20x20 patches, "especially if its also looking at a reference map beside it to try and match a zone
 from ours to it". For each map of ours, n patches at random on walkable ground, spread over levels and kinds of area;
 each paired with the engine patch of the same level and kind of area whose walls, walkable ground, water and distance to a
 town are closest, so the content and layout are free to differ. `patches.md` has, per pair, the ranked count differences,
@@ -102,7 +102,7 @@ Found this way so far: guards clustered, gates bunched near towns, small buildin
 
     node tools/mapsight/mapsight.js minimap --ours <our map> --engine <engine map of the same template> --out <dir> [--cell 4]
 
-K, 2026-10-01: "what about a minimap snapshot comparison". Per level: `minimap_levelN.png` (both maps in game-minimap
+The player, 2026-10-01: "what about a minimap snapshot comparison". Per level: `minimap_levelN.png` (both maps in game-minimap
 colours, darker where blocked, roads, towns, guards, prizes) and `minimap.md` with a text minimap (one character per 4x4
 tiles: T town, ~ water, ^ rock, # mostly wall, $ 3+ loot, M 2+ guards, = road, . open ground, : walkable between walls)
 and layout numbers that compare across seeds: share of each cell kind, open and walled stretches (count, mean, largest),
@@ -117,7 +117,7 @@ convexity).
 
     node tools/mapsight/mapsight.js zonesheet --ours <our map> --engine <engine map> --out <dir> [--zones 1,9,17] [--px 3]
 
-K, 2026-10-02, a design directive: keep inventing ways to see the difference, easy for the next agent to use, and
+The player, 2026-10-02, a design directive: keep inventing ways to see the difference, easy for the next agent to use, and
 never only numbers: "be sure also not to forsake visual cohesiveness comparisons". `zonesheet.png`: each template zone
 on the level that holds most of it, ours left and the engine's right, both at the same pixels a tile, the zone's edge in
 white and other zones dimmed, towns, guards, high loot, dwellings, banks, mines, gates and monoliths marked, a line of
@@ -129,7 +129,7 @@ seed in the engine as well, so compare shapes, not levels.
 
 ## More discovery avenues that start from no named measure (works today)
 
-K, 2026-10-01: "i feel like you still don't have enough different discovery avenues". In `lib/discover.js`, each takes
+The player, 2026-10-01: "i feel like you still don't have enough different discovery avenues". In `lib/discover.js`, each takes
 `--ours <maps> --engine <engine maps of the same template>` and prints a ranked list with coordinates in ours:
 
 - `neighbours [--r 3]`: for every kind of object, the share that has each other kind (and a wall, a road) within r tiles,
@@ -148,7 +148,7 @@ K, 2026-10-01: "i feel like you still don't have enough different discovery aven
 
 ## Zone by zone, guard strength, and the real game (works today)
 
-K, 2026-10-01: "engineer these gaps away".
+The player, 2026-10-01: "engineer these gaps away".
 - `zones --ours <maps> --engine <maps>`: the template's zones one by one (level, size, start, towns, dragons, dwellings,
   loot, banks, mines, guards, gates, monoliths) and every link between two zones (passages through open ground with the
   guard in each, gates, monoliths), across seeds, ours beside the engine's. Needs zone tile maps: the engine's from
@@ -166,11 +166,11 @@ K, 2026-10-01: "engineer these gaps away".
 
 ## Setup (every shell)
 
-Run from `VCMIMapGen`. Point the asset index at the test install and at the mirror of K's mods (read only; the
-generator's crawler never guesses an install, and K's own folders are off limits):
+Run from `VCMIMapGen`. Point the asset index at the test install and at the mirror of the player's mods (read only; the
+generator's crawler never guesses an install, and the player's own folders are off limits):
 
-    export VCMI_ROOT="C:/AI Projects/Heroes 3/VCMI/dmbtest"
-    export VCMI_USER_DIR="C:/AI Projects/Heroes 3/.tmp/dmb/k-env/run"
+    export VCMI_ROOT="<project>/VCMI/dmbtest"
+    export VCMI_USER_DIR="<project>/.tmp/dmb/k-env/run"
 
 Without them the card still runs; dwelling tiers, the neutral-dragon lookup by creature and the mod-terrain part of
 the terrain check are off. The mirror is refreshed by `DMB\release\k_env_run.py`. The core terrain table is read from
@@ -199,7 +199,7 @@ draws a character map of the square around it. Use it on a coordinate the card g
 `render` draws one level with a labelled grid, objects on their visiting tile, guard rings in pink, and `--mark`
 rings. Measured: positions read off a 48x48 crop at 20 px a tile are exact (12 of 12), off a whole 144x144 level at 8
 px a tile also exact (11 of 11) but labels that sit within 2 tiles of each other get swapped. Use pictures to look at
-a place the card named, and for K's before/after; do not hunt for defects across a whole level by eye.
+a place the card named, and for the player's before/after; do not hunt for defects across a whole level by eye.
 
 `.h3m` (original maps) is converted by the engine's own reader: `convert.py` runs `VCMI\rmgrun\VCMI_rmgconv.exe`
 (`tools\rmgdump` with its `convert` job, built 2026-10-01) through the harness launcher (isolation guard, no window,
@@ -210,7 +210,7 @@ Card time: about 0.1 s a map after a 1 s index load.
 
 ## Stage 2: engine, ours and originals side by side (works today)
 
-    node tools/mapsight/mapsight.js compare --run .tmp/harness/<grid> [--match REGEX] [--orig .tmp/mapsight/h3m] [--maps K-route maps...]
+    node tools/mapsight/mapsight.js compare --run .tmp/harness/<grid> [--match REGEX] [--orig .tmp/mapsight/h3m] [--maps game-route maps...]
 
 Reads the layout `tools/harness/run_grid.py` writes (`<grid>\engine\<id>_s<seed>.vmap` with `.zones.json`,
 `<grid>\ours\<id>_s<seed>.vmap` with `.vmap.zones.json`), so the existing harness makes the inputs: `make_grid.py`,
@@ -234,7 +234,7 @@ overshoots at a corner. The card lists every improper end with coordinates and t
   to nowhere). Engine: 24 ends in 744 maps, all on maps 72 wide or smaller, at most 2 on a map.
 - at an object: ends at loot, a bank, a dwelling or a small building instead of a destination. Engine: 5 in 744 maps.
 - gap: an end within 3 tiles of a different road piece, two roads that nearly meet and do not ("hit towns, only to be
-  disconnected nearby"). Engine: 11 in 744 maps. Example on K's `mapgen_144x144_p4_s31329844`, underground: roads reach
+  disconnected nearby"). Engine: 11 in 744 maps. Example on the player's `mapgen_144x144_p4_s31329844`, underground: roads reach
   the town at (69,36) from both sides and stop at (68,37) and (70,37); the tile in front of the entrance has no road.
 
 Rivers: `parseTileCode` (src/preview/palette.js) puts a river in its road slot when a tile has no road. mapsight reads
@@ -243,9 +243,9 @@ Every road number in this folder before commit 'road ends' counted the engine's 
 
 ## The difference finder: what is different, without anyone naming it first (works today)
 
-    node tools/mapsight/mapsight.js diff --run .tmp/harness/<grid> --match '<template id regex>' [--maps <K-route maps>...] [--top 25] [--all] [--json out]
+    node tools/mapsight/mapsight.js diff --run .tmp/harness/<grid> --match '<template id regex>' [--maps <game-route maps>...] [--top 25] [--all] [--json out]
 
-K, 2026-10-01: "i want a measurement on everything since an agent cant 'see' spatial relationships all at once like a
+The player, 2026-10-01: "i want a measurement on everything since an agent cant 'see' spatial relationships all at once like a
 human, it needs a way to do so". `lib/relations.js` describes every object by its relationship to what is around it
 and turns each relationship into a share (of guards, of high loot, of dwellings, of road tiles, of walkable ground...):
 
@@ -265,7 +265,7 @@ measures by how far ours falls outside the engine's spread, each with coordinate
 relationship when ours has too little of it) and in the engine's map, ready for `near` and `render --crop`.
 Self-check: an engine map against the other engine seeds has 0 of 67 measures outside the range.
 
-On Coldshadow (K's two two-level maps against the engine's 8 seeds, 2026-10-01) the top of the list, unprompted:
+On Coldshadow (the player's two two-level maps against the engine's 8 seeds, 2026-10-01) the top of the list, unprompted:
 subterranean gates sealed behind a guard (engine 100%, ours 7 to 14%), level 6+ dwellings sealed (97 to 100% against
 10 to 12%), gates in a town's area (0% against 64%), monoliths sealed (100% against 25 to 50%), high loot sealed (89
 to 91% against 13 to 17%), guards beside loot a hero walks around (0 to 1% against 52 to 53%), high loot in a town's
@@ -278,31 +278,31 @@ or record why the difference is right. A difference that keeps mattering becomes
 
 ## Stage 3: the gate (works today)
 
-    node tools/mapsight/mapsight.js gate --run .tmp/harness/<grid> --match '<template id regex>' [--maps <K-route map>...]
+    node tools/mapsight/mapsight.js gate --run .tmp/harness/<grid> --match '<template id regex>' [--maps <game-route map>...]
 
 Exit 0 PASS, 1 FAIL, 2 nothing to judge (no group with 3+ engine seeds, or `--maps` without a `--match` that picks
 exactly one group). The checks and their rules against the engine's [min, max]:
 
 | check | fails when | stands for |
 |---|---|---|
-| starts underground | above max | K: "players are spawning underground" |
-| neutral dragon dwellings | below min | K: "no neutral crystal/faerie/azure/rust dragon creature generation buildings" |
+| starts underground | above max | the player: "players are spawning underground" |
+| neutral dragon dwellings | below min | the player: "no neutral crystal/faerie/azure/rust dragon creature generation buildings" |
 | dragon zones without a town | below min | Coldshadow's central dragon caches |
 | per-zone dragons | an engine dragon zone empty in ours | the same, zone by zone |
-| high loot reachable past no guard | above max plus 5 points | K: "the guards have to block access": open means a visiting tile lies in a free area over 30 tiles, so no guard stands in the way |
+| high loot reachable past no guard | above max plus 5 points | the player: "the guards have to block access": open means a visiting tile lies in a free area over 30 tiles, so no guard stands in the way |
 | relics, majors, Pandoras open | above max plus 2 | the same, for the prizes |
 | dwellings reachable past no guard | above max plus 5 points | |
 | high loot walkable from a start | above max plus 5 points | |
-| road tiles reaching no building | above max plus 10 | K: roads "disconnected nearby" |
-| road stubs to nothing | above max | K: roads "T off to nowhere" |
-| road ends short of an entrance | above max | K's broken-road-connection example |
+| road tiles reaching no building | above max plus 10 | the player: roads "disconnected nearby" |
+| road stubs to nothing | above max | the player: roads "T off to nowhere" |
+| road ends short of an entrance | above max | The player's broken-road-connection example |
 | road tiles | below 80% of min | |
 | towns with road at the entrance | below min minus 2 points | |
-| buildings on the wrong ground | above max plus 5 | K's wells-on-wasteland example |
+| buildings on the wrong ground | above max plus 5 | The player's wells-on-wasteland example |
 
 Proof it separates (2026-10-01, Coldshadow 144x144 two levels, `.tmp\harness\ab_engine`): the 8 engine maps judged
 against their own range PASS 8 of 8; the 8 maps of ours FAIL 8 of 8 (dragon zones 17 to 20 empty, high loot reachable
-past no guard 83 to 93% against the engine's 9 to 11%, 21 to 70 orphan road tiles against 0 to 19); K's one-level map from his
+past no guard 83 to 93% against the engine's 9 to 11%, 21 to 70 orphan road tiles against 0 to 19); the player's one-level map from his
 game FAILS on dragons, guarding and roads.
 
 ## The procedure for the MapGen lane, every generator change
@@ -310,16 +310,16 @@ game FAILS on dragons, guarding and roads.
 1. Freeze the generator (`--gen-root .tmp\gen_snap`) and run the A/B grid for the templates the change touches, plus
    Coldshadow one and two levels, with `run_grid.py` (8 seeds; engine maps already on disk are reused).
 2. `mapsight gate --run <grid> --match <id>` for each group. Every FAIL gets a fix or a written reason in the log.
-3. Generate one map through K's own route (launcher, his Mods, his preset; his game writes it to
+3. Generate one map through the player's own route (launcher, his Mods, his preset; his game writes it to
    `Documents\My Games\Dead Man's Boots\Maps\RandomMaps\`, read it, never write there) and gate it with `--maps`.
 4. For each fix, `card` before and after, and `render --crop` around two of the coordinates it named, filed with
-   the log entry, so K sees the same thing the gate saw.
-5. Nothing is placed for K, and nothing is called fixed, until steps 2 and 3 pass.
+   the log entry, so the player sees the same thing the gate saw.
+5. Nothing is placed for the player, and nothing is called fixed, until steps 2 and 3 pass.
 
 ## What it cannot do yet
 
-- Maps from K's game carry no zone sidecar, so their per-zone check uses guard-bounded regions; the zone ids of the
-  per-zone dragon check need ours' `.vmap.zones.json` (harness runs) or a K-route map regenerated with the CLI.
+- Maps from the player's game carry no zone sidecar, so their per-zone check uses guard-bounded regions; the zone ids of the
+  per-zone dragon check need ours' `.vmap.zones.json` (harness runs) or a game-route map regenerated with the CLI.
 - The engine sidecars written before 2026-10-01 have no `zoneTiles`; per-zone counts for the engine come from its
   per-zone object lists. Rebuilt rmgdump writes `zoneTiles`; the harness's `VCMI_rmg.exe` is still the older build
   until someone copies `tools\rmgdump\out\VCMI_rmg.exe` over it.
@@ -331,7 +331,7 @@ game FAILS on dragons, guarding and roads.
   which is why it is judged against the engine's range.
 - Stubs and near misses overlap between engine and ours (engine 2 to 9 and 5 to 13 per map); they pass or fail
   only at the edge. Orphan road tiles, guarding and dragons separate cleanly.
-- Engine ranges were measured with the harness's default settings (weak monsters, default loot). K's high-loot preset
+- Engine ranges were measured with the harness's default settings (weak monsters, default loot). The player's high-loot preset
   needs its own engine run before the guarding thresholds bind on high loot.
 - The engine always makes Coldshadow two-level (asked for one level it adds the underground anyway), so a one-level
   Coldshadow of ours is judged against the two-level engine range.

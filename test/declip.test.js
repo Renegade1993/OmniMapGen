@@ -1,5 +1,5 @@
 /**
- * declip.test.js - no pickup under a monster's sprite (K, 2026-10-04: "multi-grid creatures improperly placed clipping onto
+ * declip.test.js - no pickup under a monster's sprite (the player, 2026-10-04: "multi-grid creatures improperly placed clipping onto
  * loot"). A creature's map sprite covers its own tile, the tile to its left, the tile above and the one up and to the left
  * (every core creature's is 64x64, bottom-right on its tile); a pickup there moves to a free tile ahead of the sprite.
  */

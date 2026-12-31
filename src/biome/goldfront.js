@@ -1,5 +1,5 @@
 /**
- * goldfront.js - one owner for the ground before a gold mine (S110, K: "but there should only need to be one guard, even if there aren't any
+ * goldfront.js - one owner for the ground before a gold mine (S110, the player: "but there should only need to be one guard, even if there aren't any
  * blockers....not every gold mine needs forced scenery in front of it").
  *
  * The engine places a mine and its guard as one object, so nothing else's guard can stand over the mine's entrance. Ours placed the mine first and

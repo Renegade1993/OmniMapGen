@@ -1,5 +1,5 @@
 /**
- * road-network-off-free.test.js - Build Road Network Off means no roads at all and changes nothing else (K, 2026-11-05: "roads being off
+ * road-network-off-free.test.js - Build Road Network Off means no roads at all and changes nothing else (the player, 2026-11-05: "roads being off
  * should mean no visual roads and no road bonuses"; the Opus Reviewer, 2026-11-06, REVIEW-1106-roadoff.md: the plan still ran the old smaller
  * network, 2,669 of 2,863 objects moved on Classic 108 seed 41, so Off is the plan of On with the road type 'none', as stock's three road
  * toggles all off give). Three 72x72 two-player free maps: Off has no road tile, On has road, and the two maps hold the same objects.

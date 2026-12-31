@@ -9,7 +9,7 @@ cache/
 # measurement output: fidelity-lens runs, sweeps and probe maps (hundreds of MB)
 out/
 
-# the corpus: 79 maps VCMI generated in K's own games, with his mods' content
+# the corpus: 79 maps VCMI generated in the player's own games, with his mods' content
 # (kept in the project folder; the lens reads it from here)
 corpus/
 
@@ -32,7 +32,7 @@ retired/
 tools/omni_dashboard.js
 tools/omni_dashboard_page.html
 
-# the lane's own notes (K's decisions, the development log): the team's, not the repository's
+# the lane's own notes (the player's decisions, the development log): the team's, not the repository's
 # (a leading ! would negate the line, so it is escaped)
 \! LLM Files/
 

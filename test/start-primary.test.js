@@ -1,10 +1,10 @@
 /**
- * start-primary.test.js - a start's own wood and ore behind no stack of level 5 or more (K, 2026-10-14, his 144x144 six-player Coldshadow
+ * start-primary.test.js - a start's own wood and ore behind no stack of level 5 or more (the player, 2026-10-14, his 144x144 six-player Coldshadow
  * map seed 2042393645, red: "my wood (being a primary resource) blocked behind high-tier creatures is not how the game should be (least of
  * all in a starting biome)"; the sawmill (32,139) reached only through the ring of 33 Earth Elementals, over the Pandora's box they guard).
  * startPrimaryGuards: a pile behind such a stack moves onto ground the start walks to with no fight, a mine moves the same way, and failing
  * that a stack that guards nothing else becomes weak (level 2 or lower, at most 2000); never a same-strength relabel (the lead's ruling).
- * The stack stands IN the way, as guards do (the Opus Reviewer, pass 56: with the stack beside a gap the first version passed and missed K's).
+ * The stack stands IN the way, as guards do (the Opus Reviewer, pass 56: with the stack beside a gap the first version passed and missed the player's).
  */
 'use strict';
 

@@ -1,11 +1,11 @@
 'use strict';
 /**
- * rules.js - Kaylan's map rules, each once, under the number it has in roster\MAP-RULES.md (S781, Kaylan, 2026-12-26: "Why do we not have a universal flagging algorithm that triggers whenever a map building rule is broken").
+ * rules.js - the map rules, each once, under the number it has in roster\MAP-RULES.md (S781, the player, 2026-12-26: "Why do we not have a universal flagging algorithm that triggers whenever a map building rule is broken").
  * A rule reads the written map (sight.js), never the plan: a pass can be right when it runs and the map wrong at the end, because a later pass changed it. The readers that were there before are called, not written again:
  * playtest_checks.js, grid_extra.js, k1018_more.js, overlap_scan.js, sight.js.
  *
  * { r, s: its lines in the register, say: the rule in one line, check(M, flag) }. flag(l, x, y, what) names one place. kind 'flag': one place breaks the rule. kind 'share': every place is named, and the map breaks the rule when
- * its share is above the one of VCMI's own maps of that template (bars.json, measured; the lead on D5: Kaylan's words have no share, so no invented one); check then returns { of: how many there are }.
+ * its share is above the one of VCMI's own maps of that template (bars.json, measured; the lead on D5: the player's words have no share, so no invented one); check then returns { of: how many there are }.
  * A map that lacks what the rule needs: check returns a string, and the rule is named as not judged, never as kept.
  */
 const sight = require('./sight');
@@ -52,7 +52,7 @@ const FIRST = [
 	{ r: 'R1', s: 'S281 S780 S610', say: 'every road ends at a door, not in open ground, at loot, at a river or short of a door',
 		check(M, flag) {
 			for (const e of roadEnds(M)) {
-				if (e.kind === 'gap') continue; const doors = e.doors.filter(t => DOOR.test(t.kind + ' ') || DOOR.test(t.kind)), kind = e.stack || e.kind;
+				if (e.kind === 'gap') continue; if (/^(a stub|a ring|on rock|in the sea)$/.test(e.kind)) { flag(e.l, ...e.at, /^(a stub|a ring)$/.test(e.kind) ? `the road leads nowhere: ${e.to}` : `the road lies ${e.kind}: ${e.to}`); continue; } const doors = e.doors.filter(t => DOOR.test(t.kind + ' ') || DOOR.test(t.kind)), kind = e.stack || e.kind;
 				// on a building's own tile or on the tile before its door the road has arrived, whatever else is near (the obelisk beside an ore pit); a door two tiles off is not reached
 				if (doors.some(t => t.d === 0) || (kind !== 'short of the door' && doors.some(t => t.d <= 1))) continue;
 				if (kind === 'proper' && !doors.length) continue;
@@ -85,7 +85,7 @@ const FIRST = [
 			for (const o of f.skipped ? [] : f.nums.open) flag(o.l, ...o.at, `${o.type} has no guard beside it`); for (const o of c.skipped ? [] : c.nums.open.dwellings) flag(o.l, ...o.at, `${o.subtype} can be entered past its guard`);
 			return { of: (f.skipped ? 0 : f.nums.n) + (c.skipped ? 0 : c.nums.nDwellings) };
 		} },
-	// a third: Kaylan's own case, the ring round an artifact a third hidden by a mountain (October 18th)
+	// a third: the player's own case, the ring round an artifact a third hidden by a mountain (October 18th)
 	{ r: 'R62', s: 'S616 S731', say: 'no pickup is hidden under a building\'s or a piece of scenery\'s picture', HIDDEN: 1 / 3, art: true,
 		check(M, flag, { roots }) {
 			const s = require('./overlap_scan').scan(M, { min: 1, pickups: true, ...(roots ? { roots } : {}) }), pictured = M.objs.filter(o => o.template && o.template.animation).length, unread = s.missing.reduce((n, m) => n + m[1], 0); if (unread > 0.5 * pictured) return 'the pictures cannot be read here';
@@ -108,9 +108,9 @@ function riverEnds(M) {
 		const next = N4.filter(([dx, dy]) => M.inb(x + dx, y + dy) && R[M.idx(l, x + dx, y + dy)]); if (next.length > 1) continue;
 		const sea = N8.some(([dx, dy]) => M.inb(x + dx, y + dy) && /^(wa|wt)$/.test(M.terr[M.idx(l, x + dx, y + dy)])), e = { l, x, y, at: x === 0 || y === 0 || x === M.W - 1 || y === M.H - 1 ? 'the edge' : sea ? 'the sea' : source.get(M.idx(l, x, y)) || null, road: null };
 		{
-			// on a road; at a road straight ahead; or beside the last tile of one; whatever else lies there (the end Kaylan ringed on December 26th has a pond's picture beside it)
+			// on a road; at a road straight ahead; or beside the last tile of one; whatever else lies there (the end the player ringed on December 26th has a pond's picture beside it)
 			const [dx, dy] = next.length ? [-next[0][0], -next[0][1]] : [0, 0], stop = N8.find(([a, b]) => road(l, x + a, y + b) && N8.filter(([c, d]) => road(l, x + a + c, y + b + d)).length <= 1);
-			// ...or the road beside it, not the one it has just crossed (C5); a wheel's river begins in the pool at its door, where Kaylan wants it (S058, C8)
+			// ...or the road beside it, not the one it has just crossed (C5); a wheel's river begins in the pool at its door, where the player wants it (S058, C8)
 			const beside = N4.some(([a, b]) => road(l, x + a, y + b) && !R[M.idx(l, x + a, y + b)]);
 			e.road = road(l, x, y) ? 'on the road' : stop ? 'at the road\'s last tile' : next.length && road(l, x + dx, y + dy) ? 'at the road' : beside ? 'beside the road' : null; e.pool = e.at === 'a wheel';
 		}

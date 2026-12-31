@@ -1,6 +1,6 @@
 /**
  * stock-choices.test.js - the game's own Random Map Setup choices, as the
- * generator takes them (src/main/stockChoices.js). K, 2026-09-27: DMB and its
+ * generator takes them (src/main/stockChoices.js). the player, 2026-09-27: DMB and its
  * mods never do less than stock VCMI, so each choice that screen offers is
  * pinned here: the player split, Random for counts, water, monsters and the
  * template, and the three road types by the engine's own fallback.
@@ -31,7 +31,7 @@ test('Road type picks among the types the toggles allow (the window sends all th
 	assert.strictEqual(r(0, 0, 0, 0), 'none', 'all off: no roads, whatever is chosen');
 });
 
-test('Build Road Network Off is no roads at all, the same as stock\'s three toggles all off (K 2026-11-05)', () => {
+test('Build Road Network Off is no roads at all, the same as stock\'s three toggles all off (2026-11-05)', () => {
 	assert.strictEqual(stock.roadFromToggles({ roadNetwork: 0 }), 'none', 'Off: no road type, no road tile drawn');
 	assert.strictEqual(stock.roadFromToggles({ roadNetwork: 0, roadType: 2, roadDirt: 1, roadGravel: 1, roadCobblestone: 1 }), 'none', 'Off wins over the toggles and Road type');
 	assert.strictEqual(stock.roadFromToggles({ roadNetwork: 1 }), undefined, 'On leaves the Road type lever to decide, as before');
@@ -124,7 +124,7 @@ test('the Random template is one the map fits, or free layout when none does', (
 });
 
 test('a rolled player count keeps an opponent: two humans allied, computer seats random, never a map of allies only', () => {
-	// K's lobby, 2026-10-24: red and pink on one team, counts random; the roll gave 2 seats and the game declared victory on day 1
+	// the player's lobby, 2026-10-24: red and pink on one team, counts random; the roll gave 2 seats and the game declared victory on day 1
 	const allied = (n) => n > 2;   // generate-cli's filter for red and pink allied: the seats beyond the two humans are opponents
 	for (let seed = 1; seed <= 200; seed++) {
 		const c = stock.playerCounts({ humans: -1, compOnly: -1, allowed: (n) => allied(n) }, stock.roller(seed));

@@ -1,12 +1,12 @@
 'use strict';
 /**
  * sweep.js - go over a map one area at a time and compare each with the engine's areas of the same kind.
- * K, 2026-10-01: "do an open-ended sweep of the map and pick a zone at a time and compare".
+ * the player, 2026-10-01: "do an open-ended sweep of the map and pick a zone at a time and compare".
  *
  *   mapsight sweep --run DIR|--engine DIR [--match REGEX] (--ours DIR | --maps FILE ...) [--top 6] [--pictures DIR] [--json out]
  *
  * An area is a guard-free region of AREA_MIN+ tiles: the open ground a zone is made of, found the same way on every map
- * (maps from K's game carry no zone file, and ours numbers its zones unlike the template). Kind: "start" (a player's
+ * (maps from the player's game carry no zone file, and ours numbers its zones unlike the template). Kind: "start" (a player's
  * main town is visited from it), "town" (another town), "dragon cache" (neutral dragon dwellings, no town), "wild".
  * Each area of ours is measured with every relational measure (relations.js) limited to the area, plus its size and
  * contents per 100 tiles, and compared with the engine's areas of the same kind and level over all its seeds (10th to

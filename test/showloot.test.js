@@ -1,5 +1,5 @@
 /**
- * showloot.test.js - what lies on the map is seen (S731, Kaylan's ring round one artifact a third hidden by a mountain; S616: "some loot items are too close to other objects and thus are too difficult to see"). The last pass over the
+ * showloot.test.js - what lies on the map is seen (S731, the player's ring round one artifact a third hidden by a mountain; S616: "some loot items are too close to other objects and thus are too difficult to see"). The last pass over the
  * objects as they will be written (showloot.js): each of its five ways on a map drawn for it, with pictures made of whole tiles, and what it may not do: open what was shut, or touch what is in sight.
  */
 'use strict';
@@ -27,12 +27,12 @@ test('scenery that hangs over the map\'s edge does not end the pass', () => {
 // the 21 Classic maps after the first reading of the pass (December 27th): a campfire moved onto snow, a relic traded away left its guard over nothing, a river may have lost the mountain it ended at
 test('never onto another ground, never leaving a stack with nothing near it, never taking the mountain a river ends at', () => {
 	const go = (o, { walls = [], river = () => false, code = () => 'gr' } = {}) => { const shut = new Set(walls.map(String)), r = showLoot(o, { W, H, NL: 1, C, pics, roots: ['x'], ground: (l, c) => !shut.has(`${c % W},${(c / W) | 0}`), road: () => false, code, river, zone: () => 0 }); return [r.seen, r.creature, r.moved, r.scenery, r.traded, r.gone, r.left]; };
-	const a = [chest(5, 5), hill(5, 6), stack(4, 5)]; assert.deepStrictEqual(go(a, { code: (l, c) => (c === 5 * W + 5 ? 'gr' : 'sn') }), [1, 0, 0, 0, 0, 0, 1], 'other ground all round, and its stack guards nothing else'); assert.strictEqual(a.length, 3);
+	const a = [chest(5, 5), hill(5, 6), stack(4, 5)]; assert.deepStrictEqual(go(a, { code: (l, c) => (c === 5 * W + 5 ? 'gr' : 'sn') }), [1, 0, 0, 0, 0, 1, 0], 'hidden whole: it goes, though its stack is left with nothing else'); assert.ok(!a.some(q => q.type === 'treasureChest'));
 	const b = [chest(5, 5), hill(5, 6), hill(20, 20, 'thin')]; assert.deepStrictEqual(go(b, { walls: cage(5, 5, [[0, 1]]), river: (l, c) => c === 6 * W + 6 }), [1, 0, 0, 0, 0, 1, 0]); assert.ok(b.some(q => q.x === 5 && q.y === 6 && q.template.animation === 'tall'), 'the mountain stays');
-	const c = [relic(5, 5), hill(5, 6), stack(4, 5), chest(15, 15), stack(15, 16)]; assert.deepStrictEqual(go(c, { walls: cage(5, 5, [[0, 1]]), river: (l, k) => k === 6 * W + 6 }), [1, 0, 0, 0, 0, 0, 1], 'the chest would not be seen in the relic\'s place'); assert.deepStrictEqual([c[0].x, c[0].y], [5, 5]);
+	const c = [relic(5, 5), hill(5, 6), stack(4, 5), chest(15, 15), stack(15, 16)]; assert.deepStrictEqual(go(c, { walls: cage(5, 5, [[0, 1]]), river: (l, k) => k === 6 * W + 6 }), [1, 0, 0, 0, 0, 1, 0], 'the chest would not be seen in the relic\'s place, and a relic hidden whole comes off'); assert.ok(!c.some(q => /Relic/.test(q.type)));
 });
 
-// S586B, Kaylan: "Both: wider doorways and no wide creature on a narrow one." The planner widened the ways between two lands alone
+// S586B, the player: "Both: wider doorways and no wide creature on a narrow one." The planner widened the ways between two lands alone
 test('a way one tile wide at a stack gets a second tile beside it; a nook, a wider way and a river\'s mountain stay as they are', () => {
 	const rocks = list => list.map(([x, y]) => hill(x, y, 'thin')), line = (y, but = []) => Array.from({ length: 9 }, (_, k) => 8 + k).filter(x => !but.includes(x)).map(x => [x, y]);
 	// open ground left and right, and between them a way along row 10, rows 9 and 11 of one-tile scenery beside it, the stack in the middle
@@ -65,7 +65,8 @@ test('a cheap one under a building goes; a dear one takes the place of a cheap o
 	const r = relic(5, 5), k = chest(15, 15); o = [r, house(5, 6), k, chest(18, 18)]; assert.deepStrictEqual(run(o, { walls: cage(5, 5, [[0, 1], [1, 1]]) }), [1, 0, 0, 0, 1, 0, 0]); assert.deepStrictEqual([r.x, r.y], [15, 15]); assert.ok(!o.includes(k));
 	// its own stack stands on the one side it has: a place without a stack is none for it
 	const g = stack(5, 6, 'cat'), r2 = relic(5, 5), roof = { ...put('mine', 4, 6, 'bank', ['A']), template: { animation: 'wide', mask: ['A'], visitableFrom: ALL } }; ART.wide = [[0, 0], [1, -1]]; o = [r2, g, roof, chest(15, 15)]; const got = run(o, { walls: cage(5, 5, [[0, 1], [-1, 1]]) });
-	assert.deepStrictEqual([r2.x, r2.y, got[6]], [5, 5, 1], 'it stays, and is counted');
+	// (it stayed hidden whole and was counted until December 31st; nothing a hero picks up may be invisible now, S957: it comes off, its stack still having the mine beside it)
+	assert.deepStrictEqual([got[5], got[6], o.includes(r2)], [1, 0, false]);
 });
 
 // S829: two boxes behind a tower, each shutting the other in; every trade was refused and both stayed hidden
@@ -74,8 +75,8 @@ test('a dear one that shuts another in trades all the same: scenery takes its ti
 	const r = relic(5, 5), other = relic(4, 5), k = chest(15, 15), w = cage(5, 5, [[-1, 0], [0, -1], [1, 0], [0, 1], [1, 1], [0, -2]]).filter(([x, y]) => !(x === 6 && y === 7));
 	const make = () => [r, other, house(5, 6), stack(5, 3), k]; let o = [...make(), hill(20, 20, 'thin')]; assert.deepStrictEqual(run(o, { walls: w }), [1, 0, 0, 0, 1, 0, 0]);
 	assert.deepStrictEqual([r.x, r.y, other.x, other.y], [15, 15, 4, 5]); assert.ok(!o.includes(k)); assert.deepStrictEqual(o.filter(q => q.x === 5 && q.y === 5).map(q => q.template.animation), ['thin'], 'the other one stays shut in');
-	// with no piece of scenery of this ground on the map it stays, and is counted
-	r.x = 5; r.y = 5; o = make(); assert.deepStrictEqual(run(o, { walls: w }), [1, 0, 0, 0, 0, 0, 1]); assert.deepStrictEqual([r.x, r.y], [5, 5]);
+	// with no piece of scenery of this ground on the map it comes off all the same: nine tenths covered is never left (S956)
+	r.x = 5; r.y = 5; o = make(); assert.deepStrictEqual(run(o, { walls: w }), [1, 0, 0, 0, 0, 1, 0]); assert.ok(!o.includes(r));
 });
 
 test('a chest that shuts a relic in is not moved off: scenery takes its tile', () => {

@@ -63,7 +63,7 @@ function carveBoundaries(edges, connections, zone, W, H, params, rng, edgeInfo) 
 			for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const z = zone[(y + dy) * W + x + dx]; if (z === e.a) na++; else if (z === e.b) nb++; }
 			return na >= 12 && nb >= 12;
 		};
-		// and dry: no water beside the doorway, so both its sides are land a hero walks on (K's water settings, one-level
+		// and dry: no water beside the doorway, so both its sides are land a hero walks on (the player's water settings, one-level
 		// 144 2 players seed 11: a doorway's far side was a water inlet, the zone behind it was reached by nothing and swept empty)
 		const wetNear = (c, R) => {
 			const x = c % W, y = (c / W) | 0;
@@ -227,7 +227,7 @@ function addRimBand(zone, W, H, connections, edgeInfo, barriers, openings, water
 	// A zone under RIM_INWARD_MIN cells keeps only its line cells in the band, without the ring inside them: the
 	// engine's band is four cells across a zone line, and on a small map with a big template (Coldshadow's Fantasy at
 	// 36x36 two levels, about 100 cells a zone; the engine refuses it below 144) that band took most of each zone and
-	// left 14-29% of the lowest zones standable (K: "top right biome is half untraversable", 2026-10-04). Template
+	// left 14-29% of the lowest zones standable (the player: "top right biome is half untraversable", 2026-10-04). Template
 	// maps only (p.zonePlan; a level's edge info can be empty when every link it has runs through the other level);
 	// the free layout's zones keep the engine's band.
 	const area = new Map();
@@ -276,7 +276,7 @@ function addRimBand(zone, W, H, connections, edgeInfo, barriers, openings, water
 		for (let c = end; c >= 0; c = prev[c]) cut.push(c);
 		if (!cut.length) return [from];
 		// S428 (the 72-wide straight roads): the shortest way through the band is a straight line, and a road in it ran straight for the band's whole thickness and on into the zone's own road (a run of 17 to
-		// 25). A passage of three cells or more steps one cell sideways part-way: the cells nearer the exit shift by one, and one cell joins the two parts. Off unless VMAPGEN_PASSAGE_JOG=1 (S428: with the run limit it raised the dwelling fronts open on K's settings from 13 to 21.5 percent, seeds 20 to 39, for a median run 17 to 16 alone).
+		// 25). A passage of three cells or more steps one cell sideways part-way: the cells nearer the exit shift by one, and one cell joins the two parts. Off unless VMAPGEN_PASSAGE_JOG=1 (S428: with the run limit it raised the dwelling fronts open on the player's settings from 13 to 21.5 percent, seeds 20 to 39, for a median run 17 to 16 alone).
 		if (jog && !template && process.env.VMAPGEN_PASSAGE_JOG === '1' && cut.length >= 3) {
 			const k = cut.length - 1, hsh = (Math.imul(from + 1, 2654435761) >>> 0), m = 1 + (hsh % (k - 1));
 			const along = Math.abs(cut[1] - cut[0]) === 1 ? [0, 1] : [1, 0];   // the line runs along x when neighbours differ by 1, so the sideways step is a row; else a column
@@ -360,7 +360,7 @@ function addRimBand(zone, W, H, connections, edgeInfo, barriers, openings, water
 		const [h, n] = pair;
 		const sides = [walkOut(h, zone[h], true), walkOut(n, zone[n], true)];
 		const cut = [...sides[0], ...sides[1]];
-		// S586 (K, 2026-11-28, on the doorway guard of his Jebus 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a narrow one."
+		// S586 (the player, 2026-11-28, on the doorway guard of his Jebus 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a narrow one."
 		// The way through the band is two cells wide: each cell of the path that runs across the zone line gets the cell beside it, in its own zone, held
 		// open with the path (so a doorway is no longer a one-tile way). Always on, no switch.
 		const beside = widenWay(h, n, sides);
@@ -444,7 +444,7 @@ function placeChokeGuards(openings, zoneClasses, rng, params, edgeInfo, poolFor 
 			// its guard with probability 1 - share / default, and none keeps one at 0; above it a link the template leaves free gains a guard
 			// of the weakest strength a link of its two zones carries, at (share - default) / (1 - default). The link itself stays either way.
 			// No random draw at the default, so a default map is as it was. VMAPGEN_CHOKE_SHARE=0 leaves the template's guards.
-			// A map far below the template's own size keeps fewer of them at the default (K, 2026-10-09: "Zone links: yes, but should respond to
+			// A map far below the template's own size keeps fewer of them at the default (the player, 2026-10-09: "Zone links: yes, but should respond to
 			// lever"): none at 5% of the template's tiles or less (36x36 Coldshadow is 3%, where half its stacks were link guards and 11.6% of
 			// stacks crowded), all from 20% up, in between by the share; the slider scales that down to none at 0 and up to every link at 1.
 			const dflt = BIOME_DEFAULTS.chokeGuardRatio, share = Number(p.chokeGuardRatio);
@@ -501,7 +501,7 @@ function placeChokeGuards(openings, zoneClasses, rng, params, edgeInfo, poolFor 
 		// mix stays the corpus's. The old bands (high-loot 5-7, town 4-5, the
 		// rest 1-4) put the free layout's levels 3 and 4 at 1.23x the corpus
 		// once the doorway guards stopped being lost.
-		// Every start's way out is one strength (K, 2026-11-13, S168: "need to hit balance on classic templates....very suss"): the free layout wrote the
+		// Every start's way out is one strength (the player, 2026-11-13, S168: "need to hit balance on classic templates....very suss"): the free layout wrote the
 		// level of a doorway guard and no amount, so the game rolled the stack's size at load; on Classic 108 four players seed 7 (tip-1113) blue's only
 		// way out was worth about 10,580 against tan's 2,040 after the roll (worst start spread 6.95, stock's 2.03). The doorways out of the starts of
 		// one map take one level (drawn once, as above) and the middle of that level's stack range, as the engine gives every link of a template one
@@ -515,7 +515,7 @@ function placeChokeGuards(openings, zoneClasses, rng, params, edgeInfo, poolFor 
 		const level = creepTier(zoneClasses[o.b], rng, shift + gradLevels(o));
 		guards.push({ cell: mid, level, edge: [o.a, o.b] });
 	}
-	// Fair ways (K, 2026-11-16, S277: tan's way to the middle held four stacks of its own against one for each other start): a start whose way to the middle
+	// Fair ways (the player, 2026-11-16, S277: tan's way to the middle held four stacks of its own against one for each other start): a start whose way to the middle
 	// (openings.startWays, startExits) has fewer guarded links than another start's gets the link nearest the middle guarded, until none is short. Only the
 	// starts that are short get a guard, so a map with even ways gets none. VMAPGEN_START_WAY_GUARD=0 off, =all guards every start's whole way (plan.js).
 	if (openings.startWays && openings.startWays.size && process.env.VMAPGEN_START_WAY_GUARD !== '0' && process.env.VMAPGEN_START_WAY_GUARD !== 'all') {

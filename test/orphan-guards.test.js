@@ -1,4 +1,4 @@
-// No guard a hero cannot reach, re-checked last (plan.js, the guards-only sweep after the late passes; K, 2026-10-18 via the lead: "there were
+// No guard a hero cannot reach, re-checked last (plan.js, the guards-only sweep after the late passes; the player, 2026-10-18 via the lead: "there were
 // still guards there like it was a choke point"). A mechanism test on a built plan, and a rate over seeds that fails without the last sweep.
 'use strict';
 

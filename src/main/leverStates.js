@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The state of a lever when it reaches the generator (S358, K 2026-11-19: "the sliders always dominate and rule. The exception is "random" or
+ * The state of a lever when it reaches the generator (S358, the player 2026-11-19: "the sliders always dominate and rule. The exception is "random" or
  * "Template" those defer, and allow the template to "lean"").
  *
  * A lever is in one of three states:
@@ -11,7 +11,7 @@
  *   random    "random" on a lever the lean does not draw: rolled in its range from the map's seed (stockChoices.randomLever), then set.
  *
  * A fourth case is no choice at all (S358, S385, S484; the lead 2026-12-22): the lobby stores every number it writes, and its old Reset wrote the plain default of every
- * lever. K's lobby of November 21st held 58 numbers, 55 of them written so, and they kept Classic's bands and draws out: 30 areas on a 144x144 map where an empty lobby gives
+ * lever. the player's lobby of November 21st held 58 numbers, 55 of them written so, and they kept Classic's bands and draws out: 30 areas on a 144x144 map where an empty lobby gives
  * 11. So a number equal to a plain default of a published version (mod/old-defaults.json) is taken as Template, on Classic and on the named templates, unless the options say
  * --settingsVersion 2 or more: a lobby that has cleared the old numbers, and there every number is law, one equal to an old default too.
  *

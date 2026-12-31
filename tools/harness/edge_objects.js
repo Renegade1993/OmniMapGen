@@ -1,6 +1,6 @@
 'use strict';
 /**
- * edge_objects.js - objects whose picture crosses the top or left edge of the map (K, 2026-10-08: "can you spot the outcasts and school of
+ * edge_objects.js - objects whose picture crosses the top or left edge of the map (the player, 2026-10-08: "can you spot the outcasts and school of
  * magic? both are placed improperly close to the top map edge"). An object is drawn up and to the left of its anchor over its template's mask
  * (every row and column of it, the visible-only 'V' cells included), so it crosses the top edge when anchor y - (mask rows - 1) < 0 and the
  * left edge when anchor x - (mask columns - 1) < 0.

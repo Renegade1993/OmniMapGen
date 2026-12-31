@@ -1,7 +1,7 @@
 /**
  * start-reach-water.test.js - on a Mediterranean map every start walks to every land zone (guards beaten, subterranean gates and monoliths
  * taken; tools/geometry/startreach.js). The Opus Reviewer's R42, 2026-10-11: the central sea drowned the middle zones Coldshadow's Fantasy
- * links its ring through, and the ring zones met only through walls (108x108 four players seed 7001: red walked 1 of 19 zones; K's 180x180
+ * links its ring through, and the ring zones met only through walls (108x108 four players seed 7001: red walked 1 of 19 zones; the player's 180x180
  * seed 669067840: two starts their own zone only). plan.js ringLinks opens guarded passages between neighbouring pieces of land. This is
  * stricter than "every land zone or a shipyard": a start with a shipyard and nothing else to walk to still fails.
  */
@@ -15,7 +15,7 @@ const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 const { reach } = require('../tools/geometry/startreach');
 
-// K's options for his 180x180 Mediterranean game (October 10th), the one-level Coldshadow's Fantasy with water shape 3 at 45%
+// the player's options for his 180x180 Mediterranean game (October 10th), the one-level Coldshadow's Fantasy with water shape 3 at 45%
 const OPTS = {
 	'players': '4',
 	'humans': '4',

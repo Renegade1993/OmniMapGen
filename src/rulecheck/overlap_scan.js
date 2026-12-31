@@ -1,6 +1,6 @@
 'use strict';
 /**
- * overlap_scan.js - where one object's art is drawn over another's (K, 2026-10-18: "crawling grids around instances of the shield and finding
+ * overlap_scan.js - where one object's art is drawn over another's (the player, 2026-10-18: "crawling grids around instances of the shield and finding
  * cases where the art could be overlapped"; the blocker drawn over the Shield of the Jotunns). Each object's first sprite frame is read from
  * the game's archives or a mod's Sprites folder and decoded to its opaque pixels (palette indices 0 to 7 are transparency, shadow and the
  * selection outline); the sprite stands with its bottom-right on the object's anchor tile, as the game draws it. An object drawn later (a

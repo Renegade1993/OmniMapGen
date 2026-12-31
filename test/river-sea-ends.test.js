@@ -1,5 +1,5 @@
 /**
- * river-sea-ends.test.js - on a level with a sea a river runs between water and water or another river, never to the map edge (K,
+ * river-sea-ends.test.js - on a level with a sea a river runs between water and water or another river, never to the map edge (the player,
  * 2026-10-12, his XL Mediterranean on Coldshadow: "strange creek beginning and ends"; 6 of his rivers' 9 ends lay on the map edge,
  * the engine's own Coldshadow 144 with water has none there). rivernet.js routeRivers on a 40x40 level with a 16x16 sea in the middle.
  */

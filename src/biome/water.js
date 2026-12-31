@@ -98,7 +98,7 @@ function islandSites(W, H, shape, starts, rng) {
 }
 
 /**
- * Random islands (P2; K, 2026-09-30: "We need actual, random islands... WAYYYY MORE VARIABILITY", islands that are
+ * Random islands (P2; the player, 2026-09-30: "We need actual, random islands... WAYYYY MORE VARIABILITY", islands that are
  * "two blob masses that are near mirrors of each other"). The old layout was a Voronoi diagram of the players' starts
  * (islandSites): four starts in four corners made four equal cells and a water cross, every roll. Here the islands
  * come from the seed alone:
@@ -243,13 +243,13 @@ function scoreField(W, H, shape, rng, starts = [], cover = 0.4, rag = 1, least =
 	const coarse = valueNoise((rng() * 1e9) | 0, coarseCell);
 	const fine = valueNoise((rng() * 1e9) | 0, Math.max(3, Math.round((W + H) / 30)));
 	const side = (rng() * 4) | 0;                    // coastal: which edge
-	// Coastal on 1, 2 or 3 sides of the map, by seed (K, 2026-11-02, item 19b: "seems like there should sometimes be water on two or even three
+	// Coastal on 1, 2 or 3 sides of the map, by seed (the player, 2026-11-02, item 19b: "seems like there should sometimes be water on two or even three
 	// sides"), drawn only for this layout, so the other layouts draw what they drew. VMAPGEN_COAST_SIDES=0 keeps one side.
 	const coastSides = [side];
 	if (shape.id === 'coastal' && process.env.VMAPGEN_COAST_SIDES !== '0') { const r2 = rng; const n = 1 + ((r2() * 3) | 0); for (let k = 1; k < n; k++) coastSides.push((side + (k === 1 ? (r2() < 0.5 ? 1 : 3) : 2)) % 4); }
 	const stretch = 0.55 + rng() * 0.45;             // mediterranean: aspect
 	const alongX = rng() < 0.5;
-	// Mediterranean: the sea varies from seed to seed, an oval the rare case (K, 2026-10-12, a six-player open Mediterranean: "strange
+	// Mediterranean: the sea varies from seed to seed, an oval the rare case (the player, 2026-10-12, a six-player open Mediterranean: "strange
 	// ovular central ocean....i don't think this should be outlawed, but it should definitely be the exception not the rule ... i always
 	// prefer variability and some real variation range"). One seed in six keeps the plain oval; the others move the sea's centre up to a
 	// tenth of the map off the middle and give its shore two or three lobes (bays and peninsulas) of their own size, with a rougher coast.
@@ -264,7 +264,7 @@ function scoreField(W, H, shape, rng, starts = [], cover = 0.4, rag = 1, least =
 	}
 	const s = new Float64Array(W * H);
 	const edgeBand = 0.1 * Math.min(W, H) + 3;
-	// Highland (K, 2026-11-02, items 16 and 20; the Age of Empires Highland map): a LAND map with a few wide rivers, 1 up to Large, 2 at
+	// Highland (the player, 2026-11-02, items 16 and 20; the Age of Empires Highland map): a LAND map with a few wide rivers, 1 up to Large, 2 at
 	// Extra Large, 3 on the biggest, each crossed at narrow fords, so the land between is bottlenecked continents. The rivers run across the
 	// map the way that best splits the starts between their banks; their width is the water amount's (no clamp); each has two or more fords
 	// three tiles wide, kept dry (s.fords, forced land in layWater). VMAPGEN_HIGHLAND_RIVERS=0 keeps the old scattered lakes.
@@ -292,7 +292,7 @@ function scoreField(W, H, shape, rng, starts = [], cover = 0.4, rag = 1, least =
 		s.fords = fords; s.rivers = n;
 		return s;
 	}
-	// the Islands and Archipelago layouts (K, 2026-10-08: "the static/deterministic corner growth algorithm for map generation which i hate");
+	// the Islands and Archipelago layouts (the player, 2026-10-08: "the static/deterministic corner growth algorithm for map generation which i hate");
 	// the Voronoi of the starts below is left only for a map too small to hold the players' islands
 	if (shape.islands) {
 		const warpNoise = { a: valueNoise((rng() * 1e9) | 0, Math.max(5, Math.round((W + H) / 12))), b: valueNoise((rng() * 1e9) | 0, Math.max(5, Math.round((W + H) / 12))) };
@@ -519,7 +519,7 @@ function settle(m, W, H, forced, startCells, opts = {}) {
 			const islet = !connect && process.env.VMAPGEN_ISLET_ZONE !== '0' ? 30 : Math.max(30, Math.round(0.01 * N));
 			for (let k = 0; k < lc.sizes.length; k++) {
 				if (k === main) continue;
-				// a held island stays whatever its size: a dragon junction's under 1% of the map was drowned here (K's 1583610596, 2026-10-14)
+				// a held island stays whatever its size: a dragon junction's under 1% of the map was drowned here (the player's 1583610596, 2026-10-14)
 				if (!withStart.has(k) && !held.has(k) && lc.sizes[k] < islet) {
 					for (let c = 0; c < N; c++) if (lc.id[c] === k && !forced[c]) m[c] = 1;
 					changed = true;
@@ -582,7 +582,8 @@ function forcedAround(starts, W, H, r) {
  * with START_CLEAR cells of dry ground around it, keeping clear of the starts
  * already placed. Straight inland from a coast, diagonally in from a corner a
  * Continental sea took. A start that finds no spot stays put and the water
- * yields to it instead.
+ * yields to it instead. A start of a planned map (within: 1 on the tiles of its own country) moves inside its country only: one that a coast had sent
+ * into its neighbor's had no way to the middle but through it (108x108 seed 7012, S951).
  */
 function relocateStarts(raw, starts, W, H) {
 	const clear = (x, y) => {
@@ -621,6 +622,7 @@ function relocateStarts(raw, starts, W, H) {
 			for (const [dx, dy] of nearestFirst()) {
 				const x = s.x + dx, y = s.y + dy;
 				if (x < margin || y < margin || x >= W - margin || y >= H - margin) continue;
+				if (s.within && !s.within[y * W + x]) continue;
 				if (clear(x, y) && apart(x, y)) { out = { ...s, x, y, moved: true }; break; }
 			}
 		}
@@ -775,7 +777,7 @@ function layWater(W, H, p, shape, rng, base, cover, N, given = null) {
 	if (s.fords) for (let c = 0; c < N; c++) if (s.fords[c]) forced[c] = 1;   // Highland's fords stay dry
 	const startCells = moved.map(q => q.y * W + q.x);
 	// The template's crossroads (a start the caller marks `hub`) may be left an island of its own,
-	// with no land bridge, when boats can sail there: a harbour setting above None. K, 2026-09-29,
+	// with no land bridge, when boats can sail there: a harbour setting above None. the player, 2026-09-29,
 	// Jebus Cross with Mediterranean water: "I NEVER ASKED FOR A ROAD PATH OVER THE WATER. IT'S
 	// MEDITERANEAN, AND THEY CAN GET THERE BY BOAT." With None nobody could get there, so it stays
 	// bridged. waterHubBoats 0 (the generator's own fallback) bridges it whatever the setting.
@@ -952,7 +954,7 @@ const ADOPT = {
 function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = null, wetScale = 1, maxWetGiven = null, islandZones = null, isleRag = 1) {
 	const N = W * H;
 	// an island layout (Archipelago; Islands is content Islands already, stockChoices) makes island water whatever the content: on a template
-	// map the Archipelago button with K's default content Normal made one land mass on 18 of 18 maps (MapGen Dev's gap table, the lead's
+	// map the Archipelago button with the player's default content Normal made one land mass on 18 of 18 maps (MapGen Dev's gap table, the lead's
 	// ruling 2026-10-14: the layout button makes its layout, the content and the amount only change how much). VMAPGEN_ADOPT_ISLE_SHAPE=0 off.
 	const isl = content === 'islands' || (process.env.VMAPGEN_ADOPT_ISLE_SHAPE !== '0' && isleShape(shape));
 	const cfg = isl ? ADOPT.islands : ADOPT[content] || ADOPT.normal;
@@ -979,7 +981,7 @@ function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = 
 		zones.get(z).push(c);
 	}
 	const dirs4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-	// Mediterranean: one sea in the middle of the map with one ring of land round it out to the edges (K, 2026-10-11: "DO YOU EVEN KNOW WHAT A
+	// Mediterranean: one sea in the middle of the map with one ring of land round it out to the edges (the player, 2026-10-11: "DO YOU EVEN KNOW WHAT A
 	// MEDITERRANEAN IS?!", and his reference, the Age of Empires map wikis' Mediterranean: a sea of about a quarter to a third of the map, a ragged
 	// shore, no scattered islands, no web of channels; `! LLM Files\Research\2026-10-11_Mediterranean-map-type-reference.md`). The rule below wetted
 	// each zone's own outer part and drew channels between all the zones. Here every zone gives up its cells nearest the map's centre, one wandering
@@ -996,19 +998,19 @@ function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = 
 		const seaDist = c => distAt(c % W, (c / W) | 0);
 		const r0 = Math.sqrt(target / Math.PI);
 		const capOf = new Map(), order = [];
-		// A template's dragon junctions are islands in the sea (K, 2026-10-12, his XL Mediterranean on Coldshadow: "Coldshadow dragon
+		// A template's dragon junctions are islands in the sea (the player, 2026-10-12, his XL Mediterranean on Coldshadow: "Coldshadow dragon
 		// junctions are on the edges. Would prefer these either as a large single island or four smaller ones in the middle"; the two
 		// that the layout put near the middle were drowned to 35 and 20 tiles). Each gets a round island of its share of the land near
 		// the middle, a moat of sea round it; the island is reached by boat (buildAdoptedPlan: settle leaves it apart, hubCells), and
 		// the map's layout holds the junction's seed on it (isleAt; generate.js isleAnchors). VMAPGEN_MED_ISLES=0 drowns them as before.
 		const isle = [], isleAt = [], kept = new Set(), isleZ = new Set();
 		// the island is the zone's share of the land, as the map's layout will give it: at 80% of its dry cells it was 1.45 times that on
-		// K's 1583610596, and the layout handed the surplus to an unplayed start and four treasure zones. It is a round piece with a
+		// the player's 1583610596, and the layout handed the surplus to an unplayed start and four treasure zones. It is a round piece with a
 		// wandering shore about the zone's deepest tile, drawn a little toward the middle when it would reach the ring of land: the zone's
 		// own deepest cells made a spine six tiles wide on a long zone, a road down it and its loot and guards packed along it (seed 55,
 		// 2026-10-14)
 		// the land share (VMAPGEN_MED_ISLE_FACTOR scales it; at 0.8 the 108 start below was freed but w_mediterranean_144_s7001 lost a start's way out). At the full share a start on a 108 stood boxed in at the shore (22 tiles, w_mediterranean_108_s7001),
-		// and widening the start's own dry ground instead drowned other zones (the Opus Reviewer, pass 52 on 0.3.9: K's 1583610596)
+		// and widening the start's own dry ground instead drowned other zones (the Opus Reviewer, pass 52 on 0.3.9: the player's 1583610596)
 		const keepShare = Number(process.env.VMAPGEN_MED_ISLE_KEEP) || Math.min(0.8, Math.max(0.3, (Number(process.env.VMAPGEN_MED_ISLE_FACTOR) || 1) * (1 - target / N)));
 		if (islandZones && process.env.VMAPGEN_MED_ISLES !== '0') for (const [z, cells] of zones) {
 			if (!islandZones.has(z)) continue;
@@ -1047,7 +1049,7 @@ function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = 
 			cand.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
 			for (const [, c] of cand.slice(0, area)) { kept.add(c); isle.push(c); }
 			// the zone's own seed goes on the island's middle: the map's layout is drawn again with this water, and unheld it moved the
-			// junctions into the sea and gave three of the four islands to treasure zones (K's 1583610596, 2026-10-14)
+			// junctions into the sea and gave three of the four islands to treasure zones (the player's 1583610596, 2026-10-14)
 			isleAt.push({ z, x: ox, y: oy });
 		}
 		for (const [z, cells] of zones) {
@@ -1130,14 +1132,14 @@ function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = 
 		for (const c of cells) if (!depth.has(c)) depth.set(c, 1);
 		// the radius rule: the cells farthest from the centre, so that `keep` of the zone stays land
 		let dist = c => Math.hypot(c % W - cx, ((c / W) | 0) - cy);
-		// island shapes (K, 2026-10-14, on the Archipelago picture: "islands should be way less strictly circular", then "too round, and its okay
+		// island shapes (the player, 2026-10-14, on the Archipelago picture: "islands should be way less strictly circular", then "too round, and its okay
 		// to have one or two, but most of them look round. we need a great variety and variability"): on island water the land a zone keeps is cut
 		// by a distance stretched, turned, bent and lobed, with noise on the coast, each zone drawing its own amounts from the seed; about one
 		// island in six stays near round. The Island shape lever scales all of it (islandShape: 0 round, as before; 1 ragged, the default).
 		const rag = isl ? Math.max(0, Math.min(1.5, Number(isleRag) || 0)) : 0;
 		if (rag > 0) {
 			const R0 = Math.max(2, Math.sqrt(cells.length / Math.PI));
-			// a start's island stays compact (at the full amount a pinched start island put its second town past a neck and a guard, K's XL options
+			// a start's island stays compact (at the full amount a pinched start island put its second town past a neck and a guard, the player's XL options
 			// seed 1583610596): its zone holds the start's ring of kept land
 			const startIsle = cells.some(c => forced[c]);
 			const amt = rag * (rng() < 1 / 6 ? 0.12 : 0.45 + 0.75 * rng()) * (startIsle ? 0.45 : 1);
@@ -1158,35 +1160,35 @@ function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = 
 		}
 		const ranked = cells.map(c => [dist(c), c]).sort((a, b) => a[0] - b[0]);
 		// the most of a zone the radius rule may wet on Normal water (buildAdoptedPlan tries 0.7 down to 0.55 until every zone keeps ground): Mediterranean
-		// on a 180x180 Coldshadow's Fantasy with 45% water wet the middle zones to 70% and drowned two of them (K, 2026-10-10: "huge mediterranean
+		// on a 180x180 Coldshadow's Fantasy with 45% water wet the middle zones to 70% and drowned two of them (the player, 2026-10-10: "huge mediterranean
 		// coldshadow ... extremely strange"). Islands keep their own rule.
 		// an island layout on Normal content keeps the cap (the Opus Reviewer, pass 59: Archipelago left a zone 6% land, seed 22)
 		const maxWet = content === 'islands' ? 0.95 : maxWetGiven !== null ? maxWetGiven : 0.95;
 		const keepRule = shapeId || wetScale !== 1 ? 1 - Math.max(0, Math.min(maxWet, (1 - keepFor(content, W)) * (shapeId ? zoneFactor.get(z) : 1) * wetScale)) : keepFor(content, W);
 		// a template's dragon junction on island water keeps an island of 150 tiles or more and no inlets, as the Mediterranean's do: on
-		// Archipelago one was left a 12-tile islet holding a monolith and its sea loot, no dragon dwelling (K's XL options, seed 22, 2026-10-14)
+		// Archipelago one was left a 12-tile islet holding a monolith and its sea loot, no dragon dwelling (the player's XL options, seed 22, 2026-10-14)
 		const held = isl && islandZones && islandZones.has(z) && process.env.VMAPGEN_ISLE_HOLD !== '0';
 		const keepZone = held ? Math.max(keepRule, Math.min(0.85, 150 / Math.max(1, cells.length))) : keepRule;
 		// ragged islands get a strait two tiles deep on each side: with one, two ragged coasts met across it and the shore repair joined two
-		// start islands (K's XL options, Archipelago, seed 24)
+		// start islands (the player's XL options, Archipelago, seed 24)
 		const border = cfg.border && rag >= 0.5 ? cfg.border + 1 : cfg.border;
 		const wet = new Set();
 		// a ragged island, and a held junction's, is grown in one piece inside the strait from the zone's middle (and its start), the lowest of the
 		// distance first, until it holds `keepZone` of the zone: cut by the distance alone, the strait, the inlets and the pieces the lobes left
 		// apart (drowned later as islets) took the zone's land under its share, and a stretched or bent island left only a strip along one edge
-		// (the Opus Reviewer, passes 69 and 71: K's 144 six-player options, Archipelago, seed 2042393646, 6 zones under 40% land with ragged
+		// (the Opus Reviewer, passes 69 and 71: the player's 144 six-player options, Archipelago, seed 2042393646, 6 zones under 40% land with ragged
 		// islands, 0 round; junctions of 70 and 133 tiles against the 150 held). VMAPGEN_ISLE_GROW=0 cuts by the distance as before.
 		const grow = isl && (rag > 0 || held) && process.env.VMAPGEN_ISLE_GROW !== '0';
 		if (grow) {
 			const inZone = new Set(cells.filter(c => !(border && depth.get(c) <= border)));
 			const target = Math.min(inZone.size, Math.round(cells.length * keepZone));
 			// a start's zone grows round the start as well as round its middle: from the middle alone the start's ground came last and its town
-			// stood on a point with its door on two tiles of shore (K's XL options, Archipelago, seed 25, start (48,109))
+			// stood on a point with its door on two tiles of shore (the player's XL options, Archipelago, seed 25, start (48,109))
 			const own = cells.filter(c => forced[c]);
 			let sx = 0, sy = 0;
 			for (const c of own) { sx += c % W; sy += (c / W) | 0; }
 			if (own.length) { sx /= own.length; sy /= own.length; }
-			// (within 10 tiles of it only: further out the start's island keeps its ragged coast; with no limit K's seed 1583610596 came out with
+			// (within 10 tiles of it only: further out the start's island keeps its ragged coast; with no limit the player's seed 1583610596 came out with
 			// 52% of its islands round)
 			const dS = c => Math.hypot(c % W - sx, ((c / W) | 0) - sy);
 			const dv = new Map(ranked.map(([d, c]) => [c, own.length && dS(c) <= 10 ? Math.min(d, dS(c)) : d]));
@@ -1237,7 +1239,7 @@ function adoptWater(W, H, zoneOf, content, rng, forced, centres = null, shape = 
 		const queue = [];
 		const passed = new Set();
 		// an inlet is a short, wandering channel: no deeper than 6 tiles from the coast, and each cell of it passes on to one neighbour, not to all that are
-		// one step nearer the coast (all of them cut a straight slot 2 to 3 wide and up to 14 long into the land, K's islands; slots.js counted 6 on his map)
+		// one step nearer the coast (all of them cut a straight slot 2 to 3 wide and up to 14 long into the land, the player's islands; slots.js counted 6 on his map)
 		for (let d = held || grow ? 0 : Math.min(maxD, Math.round(Math.sqrt(cells.length) / 2), 6); d >= 1; d--) {
 			const ring = byDepth.get(d) || [];
 			const n = Math.floor(ring.length / (d + 3) * cfg.inlets);
@@ -1277,12 +1279,12 @@ function buildAdoptedPlan(W, H, zoneOf, content, starts, seed, check = null, gro
 	}
 	const forced = forcedAround(starts, W, H, START_CLEAR);
 	const startCells = starts.map(q => q.y * W + q.x);
-	// Amount of water (K, 2026-10-05: "this is not 45% water"): the engine's own calibration (keepFor) fixed the share whatever the
+	// Amount of water (the player, 2026-10-05: "this is not 45% water"): the engine's own calibration (keepFor) fixed the share whatever the
 	// slider said, 0.14 to 0.19 on a template map. The wet share of every zone is now scaled until the surface comes out at the
 	// amount asked, within 2 points, in at most twelve tries per cap; no amount given runs once as before.
 	const want = Number(coverage) > 0 ? Number(coverage) : null;
 	let scale = 1, mask = null, got = 0, unfit = 0, aimed = null;
-	// Zones left ground (K, 2026-10-10): the sea of a high amount took 70% of the middle zones of a 180x180 map and drowned two. The amount is
+	// Zones left ground (the player, 2026-10-10): the sea of a high amount took 70% of the middle zones of a 180x180 map and drowned two. The amount is
 	// tried with the most any zone may lose falling from 0.7 to 0.55 of its radius, and the first that leaves every zone of 60 cells or more
 	// 40% land is kept (the amount falls short when none reaches it, and says so in the log). VMAPGEN_ADOPT_MAX_WET fixes one cap.
 	const isl = content === 'islands' || (process.env.VMAPGEN_ADOPT_ISLE_SHAPE !== '0' && isleShape(shape));
@@ -1313,7 +1315,7 @@ function buildAdoptedPlan(W, H, zoneOf, content, starts, seed, check = null, gro
 			got = mask.reduce((a, v) => a + v, 0);
 			if (process.env.VMAPGEN_WATER_TRACE) console.error('[water] cap ' + cap + ' try ' + t + ' scale ' + scale.toFixed(2) + ' got ' + (100 * got / (W * H)).toFixed(1) + '% minLand ' + minLand(mask).toFixed(2));
 			// the islands come out of the sea as far as 1 point of water (the loop below lands within 2 of its aim), the rest out of the land ring: all from the ring, it lost their 1300
-			// tiles and starts' second towns stood 8 to 11 tiles from the first (3 of 12 seeds, K's Mediterranean options); all from the sea,
+			// tiles and starts' second towns stood 8 to 11 tiles from the first (3 of 12 seeds, the player's Mediterranean options); all from the sea,
 			// a 72x72 at 30% asked came out at 18.5% water (test/water-amount.test.js), 2026-10-14
 			const aim = want ? Math.max(0.05, want - Math.min(0.01, (mask.isle ? mask.isle.length : 0) / (W * H))) : want;
 			aimed = aim;

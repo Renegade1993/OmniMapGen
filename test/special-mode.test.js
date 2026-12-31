@@ -1,6 +1,6 @@
 /**
- * special-mode.test.js - the four states of the Special buildings control and the buildings on named templates (S366, S388; K: "the old school buildings need a multi-button setting
- * like the water has. Template, Random, Off and On/Forced ... the player can leave it to the template, make it completely random, have it off always, or have it on always"; K S371:
+ * special-mode.test.js - the four states of the Special buildings control and the buildings on named templates (S366, S388; the player: "the old school buildings need a multi-button setting
+ * like the water has. Template, Random, Off and On/Forced ... the player can leave it to the template, make it completely random, have it off always, or have it on always"; the player S371:
  * "on coldshadow i believe there is none, so by default there should be none ... and the player should be able to add them by sliding up the scale").
  */
 'use strict';

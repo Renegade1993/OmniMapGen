@@ -187,7 +187,7 @@ async function solveChunked(tiles, compat, mapW, mapH, opts) {
 	const compatBits = serializeCompat(numTiles, compat);
 	const weights = tiles.map(t => 1.0 / (t.moveCost || 100)); // cheap tiles denser
 
-	// largest object footprint drives K in W = 2L + K
+	// largest object footprint drives the player in W = 2L + K
 	let maxFootprint = 1;
 	for (const [, obj] of assetIndexObjects(opts.assetIndex)) {
 		for (const t of obj.templates) maxFootprint = Math.max(maxFootprint, t.width);
@@ -455,7 +455,7 @@ function cachedAssetIndex(coreConfigDir, orderedMods, noCache) {
 		// v31: artifacts record their class, their slots and their components (S393), and the rivers their delta (S060)
 		// v32: a mod's patches of another scope's scenery sets are laid on them (S744)
 		// v34: objects record whether they have guards of their own (S829)
-		.update('v34')
+		.update('v35')
 		.update(String(coreConfigDir))
 		.update(dirSignature(coreConfigDir));
 	// A submod lies inside its parent's folder, whose signature already covers
@@ -657,13 +657,14 @@ async function generateMap(params) {
 	}
 	const mods = crawlMods(roots);
 	stage('crawl');
+	console.error(`[gen] mods read: ${mods.size}`);   // S956: a tester's mods linked as junctions were skipped without a word
 	const active = loadActivationState(roots.userDir);
 	const ordered = resolveLoadOrder(mods, active);
 	const assetIndex = cachedAssetIndex(
 		roots.installDir ? path.join(roots.installDir, 'config') : null,
 		ordered, params.noCache);
 	stage('assetIndex');
-	// a mod's ground takes the art of the core ground it is nearest (K, 2026-11-02, item 22: the grass ore pit on plateau)
+	// a mod's ground takes the art of the core ground it is nearest (the player, 2026-11-02, item 22: the grass ore pit on plateau)
 	{ const kin = require('../biome/terrainArt').setKin(assetIndex.terrains, params.seed); if (kin) console.error(`[gen] mod grounds take the art of: ${kin}`); }
 	// VMAPGEN_TERRAIN_DUMP=FILE: every terrain's code, name and move cost from the loaded mods (tools/geometry/travelweb.js)
 	if (process.env.VMAPGEN_TERRAIN_DUMP)
@@ -813,7 +814,7 @@ async function generateMap(params) {
 	const factionsForTowns = townFactions(allFactions, assetIndex.factions);
 	// a map with water: the layouts its starts and its water are decided on take the template's own sizes (plan.js chooseTemplateLayout, sizeDraw)
 	const layoutBiomes = Number((params.biomes || {}).waterCoverage) > 0 ? { ...params.biomes, sizeDraw: 0 } : params.biomes || {};
-	// Which start zones the players get (src/rmg/startSpread.js; K, 2026-10-03: players should spawn as far from each other as
+	// Which start zones the players get (src/rmg/startSpread.js; the player, 2026-10-03: players should spawn as far from each other as
 	// possible): the template numbers its start zones and the players took the first n, which it often puts side by side. The zones are laid
 	// out free and the n farthest apart take the owners 1..n. VMAPGEN_SPREAD_OWNERS=0 keeps the template's numbering.
 	if (params.template && !mirrorOn && observerIndex < 0 && (params.players || []).length >= 2 && process.env.VMAPGEN_SPREAD_OWNERS !== '0') {
@@ -846,7 +847,7 @@ async function generateMap(params) {
 					const was = [...own.keys()].sort((a, b) => own.get(a) - own.get(b)).slice(0, n);
 					// the zones the players take are the ones that keep a start's size and extra town: the fit runs again on the template with
 					// the new owners (it had run with owners 1..n, so a zone chosen later was fitted as an idle start, lost its neutral town and
-					// kept the small size: K's 36x36 two players, 2026-10-06, red 2 towns and blue 1)
+					// kept the small size: the player's 36x36 two players, 2026-10-06, red 2 towns and blue 1)
 					const baseOwn = new Map();
 					for (const z of resolveZones(fitBase.raw)) if (/start/i.test(String(z.type || '')) && z.owner) baseOwn.set(z.id, Number(z.owner));
 					const refit = fitZonesToMap(permuteOwners(fitBase.raw, baseOwn, pick.set), fitBase.req);
@@ -869,7 +870,7 @@ async function generateMap(params) {
 	// rule): a player's picked town native to the surface stays up, one native
 	// to the underground alone (Dungeon) goes down, a random town lands on
 	// either. The level of a native terrain is read from its allowedLayers.
-	// K (2026-09-27): starts underground by default, overridable by the player
+	// the player (2026-09-27): starts underground by default, overridable by the player
 	// (the undergroundStarts lever: 0 never, 1 as the game does, 2 always).
 	const terrainByName = name => {
 		const bare = String(name || '').replace(/^.*:/, '').toLowerCase();
@@ -886,7 +887,7 @@ async function generateMap(params) {
 		if (!layers.length) return null;
 		return layers.includes('underground') && !layers.includes('surface') ? 'underground' : 'surface';
 	});
-	const undergroundChoice = require('./stockChoices').resolveUndergroundStarts((params.biomes || {}).undergroundStarts, {
+	const undergroundChoice = require('./stockChoices').resolveUndergroundStarts((params.biomes || {}).mapPlan ? 0 : (params.biomes || {}).undergroundStarts, {   // a planned map has a country on the surface for every player (S951)
 		seed: params.seed || 1, hasTemplate: !!tplZonesEarly, levels: levels.length, templateStartsAnyLevel: !!tplZonesEarly && require('./stockChoices').templateStartsAnyLevel(loadFitTemplate().name),
 		templateForcesStarts: !!(tplZonesEarly && tplZonesEarly.some(z => /start/i.test(String(z.type || '')) && (z.forcedLevel || z.mirrorLevel !== undefined))) });
 	if (undergroundChoice.note) console.error('[gen] ' + undergroundChoice.note);
@@ -981,7 +982,7 @@ async function generateMap(params) {
 					const r = chooseTemplateLayout({ tplZones: zones0, tplConns: conns0, W, H,
 						playerStarts: cells, seed: params.seed || 1, p: layoutBiomes, tries: 4,
 						preset: oi === freeOption ? free.seeds : null, balance: false });
-					// the least distance between two starts, and the mean (K, 2026-10-03: players spawn as far apart as possible)
+					// the least distance between two starts, and the mean (the player, 2026-10-03: players spawn as far apart as possible)
 					let min = Infinity, sum = 0, k = 0;
 					for (let a = 0; a < cells.length; a++) for (let b = a + 1; b < cells.length; b++) {
 						const d = Math.hypot(cells[a].x - cells[b].x, cells[a].y - cells[b].y); min = Math.min(min, d); sum += d; k++;
@@ -989,7 +990,7 @@ async function generateMap(params) {
 					return { cells, missing: r.missing, oi, min: k ? min : 0, mean: k ? sum / k : 0 };
 				});
 				// the fewest broken links wins, unless an option that breaks at most VMAPGEN_START_SLACK more (default 1) puts the starts
-				// farther apart: a broken link is a portal pair, two starts side by side is what K saw on most 2-player maps
+				// farther apart: a broken link is a portal pair, two starts side by side is what the player saw on most 2-player maps
 				const slack = process.env.VMAPGEN_START_SLACK === undefined ? 1 : Number(process.env.VMAPGEN_START_SLACK);
 				const fewest = Math.min(...scored.map(o => o.missing));
 				for (const o of scored) {
@@ -1015,7 +1016,7 @@ async function generateMap(params) {
 			const rl = () => { ls = (ls + 0x6D2B79F5) >>> 0; let t = ls; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 			const flip = rl() < 0.5, spot = (v, side, k) => Math.max(4, Math.min(side - 5, Math.round((v + (0.06 + 0.01 * k) * (rl() - 0.5)) * side)));   // farther off the later the draw
 			// the centres are drawn again until every link of the template has a border, laid out dry as planLevel will: a link with none becomes a portal pair, and the roads fell in two on 2 of 10 maps
-			// (3 of 40 starts with no road out of their land; K, S295)
+			// (3 of 40 starts with no road out of their land; the player, S295)
 			let zones0 = null, conns0 = null;
 			try {
 				const pl0 = buildZonePlan(tplRawEarly, tplZonesEarly, { w: params.mapW, h: params.mapH, levels: levels.length, players: n, humans: params.humans, seed: params.seed || 1,
@@ -1060,7 +1061,7 @@ async function generateMap(params) {
 		// but the header offers every faction the zone allows: the start town is
 		// a random town, and the game makes it whatever the player then picks. It
 		// used to offer the rolled one alone, and the lobby could offer nothing
-		// else (K, 2026-09-27: "MY FACTION IS PREDETERMINED").
+		// else (the player, 2026-09-27: "MY FACTION IS PREDETERMINED").
 		const chosen = p.chosenFaction && p.chosenFaction !== 'random' ? resolveFaction(p.chosenFaction) : null;
 		const settled = !!p.chosenFaction;
 		if (p.chosenFaction && p.chosenFaction !== 'random' && !chosen)
@@ -1135,7 +1136,7 @@ async function generateMap(params) {
 	// is laid again from them)
 	const waterOrigins = new Map(surfaceIdx.map(i =>
 		[players[i].color, { x: players[i].townPos.x, y: players[i].townPos.y }]));
-	// K's standing architectural rule, 2026-09-28: "Priority: 1. Template 2.
+	// the player's standing architectural rule, 2026-09-28: "Priority: 1. Template 2.
 	// water/dungeon 3. other map preferences... the template should always win
 	// out over everything in 2." A zone the template connects to every real
 	// player start (Jebus Cross's crossroads is the example on the table) is
@@ -1174,11 +1175,12 @@ async function generateMap(params) {
 		console.error(`[gen] template's crossroads zone anchored near (${hubAnchor.x},${hubAnchor.y}), `
 			+ 'protected from water');
 	// the water plan for these settings, the starts moved inland where it covers them
+	const plan0 = (params.biomes || {}).mapPlan, zone0 = plan0 && Number(params.biomes.waterCoverage) > 0 ? require('../biome/mapplan').layPlan(plan0, params.mapW, params.mapH, null).zone : null, countryOf = zone0 ? k => Uint8Array.from(zone0, z => (z === k ? 1 : 0)) : null;   // a planned map's start stays in its own country (S951)
 	const planWater = biomes => {
 		// "Dragon islands" moved on a map without a template asks for islands without a start to put the dwellings on: four for Several small, one for One large (S811)
 		const isles = params.template ? 0 : { 1: 4, 2: 1 }[Math.round(Number(biomes.dragonIslandLayout) || 0)] || 0;
 		const plan = buildWaterPlan(params.mapW, params.mapH, isles ? { ...biomes, neutralIslesLeast: isles } : biomes,
-			surfaceIdx.map(i => ({ ...players[i].townPos, ...waterOrigins.get(players[i].color) }))
+			surfaceIdx.map((i, k) => ({ ...players[i].townPos, ...waterOrigins.get(players[i].color), ...(countryOf ? { within: countryOf(k) } : {}) }))
 				.concat(hubAnchor ? [{ ...hubAnchor, hub: true }] : []),
 			params.seed || 1, shoreCheck);
 		surfaceIdx.forEach(i => { players[i].townPos = { ...players[i].townPos, ...waterOrigins.get(players[i].color) }; });
@@ -1204,6 +1206,12 @@ async function generateMap(params) {
 	};
 	phase('seas');
 	let waterPlan = planWater(params.biomes || {});
+	// a planned map: round every castle whose town is settled its own ground (biome/homeground.js, S954); one the surface has not is dirt, as the engine has it. After the seas: the ground is dealt round the water that is there
+	if (params.biomes && params.biomes.mapPlan) {
+		const kin1 = require('../biome/terrainArt'), idOf = t => [...assetIndex.terrains].find(v => v[1] === t)[0], groundOf = f => { const own = nativeOf(f), bare = own && own.slice(own.lastIndexOf(':') + 1); if (!bare) return null; const all = [...assetIndex.terrains.values()].filter(t => String(t.identifier).slice(String(t.identifier).lastIndexOf(':') + 1) === bare), t = all.find(q => String(q.name).startsWith('core:')) || all[0]; if (!t) return null; if (!(t.allowedLayers || []).includes('surface')) return { ground: 'dirt' }; const id = idOf(t); return kin1.CORE[id] ? { ground: t.identifier } : { ground: kin1.CORE[kin1.kinOf(id)] || null, paint: id }; };
+		const plan = params.biomes.mapPlan, r = require('../biome/homeground').homeGrounds(plan, params.mapW, params.mapH, players.filter((_, i) => i !== observerIndex).map((p, i) => ({ x: plan.starts[i] ? plan.starts[i][0] : p.townPos.x, y: plan.starts[i] ? plan.starts[i][1] : p.townPos.y, ...(p.chosenFaction ? groundOf(p.pinnedFaction) : null) })), waterPlan ? waterPlan.mask : undefined);
+		if (r) console.error(`[gen] the plan's countries on the grounds of their towns: ${r.map((v, i) => (v ? `start ${i + 1} ${v[0]} ${v[1]} tiles` : `start ${i + 1} the plan's`)).join(', ')}; ${plan.say}`);
+	}
 	// the lakes of a planned map (biome/lakes.js, S893) are its water: the plan laid its starts round them, no boat or shipyard comes on them
 	const planLakes = !waterPlan && params.biomes && params.biomes.mapPlan && params.biomes.mapPlan.lakes;
 	if (planLakes) {
@@ -1314,7 +1322,7 @@ async function generateMap(params) {
 				list.push({ type: o.type, subtype: o.subtype, mod: id.split(':')[0], weight: o.rmg.rarity,
 					tpl: { animation: String(t.raw.animation).replace(/\.def$/i, ''), mask: t.raw.mask, visitableFrom: t.raw.visitableFrom } });
 			}
-		// VMAPGEN_WATER_AUDIT=FILE: every object (core and mods) with a template that allows water, and whether the water pass takes it (K 11-03, item 19a)
+		// VMAPGEN_WATER_AUDIT=FILE: every object (core and mods) with a template that allows water, and whether the water pass takes it (the player 11-03, item 19a)
 		if (process.env.VMAPGEN_WATER_AUDIT) {
 			const rows = [];
 			for (const [id, o] of assetIndex.objects) {
@@ -1330,7 +1338,7 @@ async function generateMap(params) {
 		}
 		require('../biome/waterfill').setModWater(list);
 		// the mods' water creature banks (HotA's Temple of the Sea, Tides of War's Dread Skipper...): every template only water, an rmg entry
-		// (waterfill.js places them after a sea's other objects, on a stream of their own; K 2026-11-03, item 19a)
+		// (waterfill.js places them after a sea's other objects, on a stream of their own; the player 2026-11-03, item 19a)
 		const banks = [];
 		if (useMods) for (const [id, o] of assetIndex.objects) {
 			if (String(id).startsWith('core:') || o.overrides || !/^(creatureBank|dragonUtopia)$/.test(String(o.type))) continue;
@@ -1469,7 +1477,7 @@ async function generateMap(params) {
 			if (!templates.length || !terrains.length) continue;
 			found.push({ set, terrains, templates });
 		}
-		// a set of trees that is flowering bushes to the eye goes among the bushes, where the ground has other woods (pictures.js blossomShare; K, S744: "SET IN THE RIGHT FEATURE CLUSTER/AMONG ITS OWN PEERS")
+		// a set of trees that is flowering bushes to the eye goes among the bushes, where the ground has other woods (pictures.js blossomShare; the player, S744: "SET IN THE RIGHT FEATURE CLUSTER/AMONG ITS OWN PEERS")
 		const pics = require('../biome/pictures'), picRoots = pics.spriteRoots().length ? pics.spriteRoots() : [roots.userDir, roots.installDir].filter(Boolean), bushes = found.filter(f => f.set.type === 'tree' && pics.blossomShare(f.templates.map(t => t.animation), picRoots) > 0.05);
 		for (const f of found) {
 			const { set, terrains, templates } = f;
@@ -1540,7 +1548,7 @@ async function generateMap(params) {
 	// when it has them, else its creature's AI value x weekly growth at odds 40.
 	// Core's creatures carry neither figure in their configs; CRTRAITS.TXT does.
 	// The faction of every dwelling, by the creature it produces: a town biome gets its own town's dwellings
-	// and no others (K, 2026-09-30: "CASTLE UNIT GENERATION RIGHT NEXT TO CONFLUX"). Keyed "type|subtype".
+	// and no others (the player, 2026-09-30: "CASTLE UNIT GENERATION RIGHT NEXT TO CONFLUX"). Keyed "type|subtype".
 	const dwellingFactions = new Map(), dwellingLevels = new Map();
 	{
 		const bareF = s => String(s || '').slice(String(s || '').lastIndexOf(':') + 1).toLowerCase();
@@ -1552,6 +1560,11 @@ async function generateMap(params) {
 		};
 		for (const d of DWELLING_POOL) note(d, 'core');
 		for (const d of dwellings) note(d, d.mod);
+		// every other dwelling the install knows too (a mod's, placed by a pass of its own): without its level a high one had no guard kept on its front (S055, S956)
+		for (const [id, o] of assetIndex.objects) {
+			const m = /^([^:]+):(creatureGenerator\w*)\.(.+)$/.exec(String(id));
+			if (m && !dwellingLevels.has(`${m[2]}|${m[3]}`)) note({ id, type: m[2], subtype: m[3] }, m[1]);
+		}
 	}
 	const h3Traits = h3CreatureTraits([roots.userDir, roots.installDir]);
 	const engineDwellings = [];
@@ -1615,7 +1628,7 @@ async function generateMap(params) {
 	// accommodation names them.
 	let zonePlan = null;
 	// A template runs at whatever size, level count and player count the player
-	// asked for (K, 2026-09-27: "IT SHOULD ALWAYS ACCOMMODATE THE PLAYER'S
+	// asked for (the player, 2026-09-27: "IT SHOULD ALWAYS ACCOMMODATE THE PLAYER'S
 	// WISHES"): every constraint it names is accommodated and logged, and the
 	// map is made. params.strictTemplate (--strict 1) keeps the old refusal for
 	// tools that want a template only inside its own ranges, relaxed by
@@ -1666,12 +1679,12 @@ async function generateMap(params) {
 	const adoptMode = zonePlan && process.env.VMAPGEN_ADOPT_WATER !== '0'
 		? ({ 1: 'normal', 2: 'islands' })[Math.round(Number(biomeParams.waterContentMode))] : null;
 	// Islands on a ONE-level map whose template forces zones underground (Coldshadow's Fantasy: the four dragon caches, zones
-	// 17 to 20, and their central hub): K, 2026-10-03, "C. make it random variably between a centralized dragon island and
+	// 17 to 20, and their central hub): the player, 2026-10-03, "C. make it random variably between a centralized dragon island and
 	// smaller ones". Each seed picks. Centralized: those zones, and the zone linked to three or more of them, are laid in a ring
 	// round the map's centre (layoutAnchors, the layout's own pull toward a point) and make ONE island (the water treats them as
 	// one zone). Otherwise each is an island of its own, as the rule gives. VMAPGEN_ISLAND_CLUSTER=1 or 0 forces a variant.
 	let clusterAnchors = null, clusterPlan = null, clusterMask = null, isleAnchors = null;
-	// K, 2026-10-15 (the lead's order 09:33): "on island maps where there is room, we should have variation between 4 (or perhaps more on larger maps)
+	// the player, 2026-10-15 (the lead's order 09:33): "on island maps where there is room, we should have variation between 4 (or perhaps more on larger maps)
 	// smaller islands containing the dragon dwellings, and one large island having them all". On every island layout (Islands content, or the
 	// Islands or Archipelago layout whatever the content), the lever Dragon islands (dragonIslandLayout: 0 by seed, 1 several small, 2 one large)
 	// picks; by seed, one large only where there is room for it: a map of 108 or more a side. VMAPGEN_ISLAND_CLUSTER=1 or 0 still forces it.
@@ -1682,7 +1695,7 @@ async function generateMap(params) {
 		const forced = new Set((zonePlan.zones || []).filter(z => z.forcedLevel === 'underground').map(z => z.id));
 		const coin = (Math.imul((params.seed || 1) >>> 0, 2654435761) >>> 9) & 1;
 		const lever = Math.round(Number(biomeParams.dragonIslandLayout) || 0), room = Math.min(params.mapW, params.mapH) >= 108;
-		// several small dragon islands sit in a ring round the map's centre (K, 2026-10-06, "the coldshadow dwellings only spawn in the middle",
+		// several small dragon islands sit in a ring round the map's centre (the player, 2026-10-06, "the coldshadow dwellings only spawn in the middle",
 		// still binding: the lead, 2026-10-15 10:20): each dragon zone's seed is drawn toward its point on that ring, as the one-large cluster's are
 		ringOf = () => {
 			if (process.env.VMAPGEN_DRAGON_RING === '0') return null;
@@ -1715,7 +1728,7 @@ async function generateMap(params) {
 		if (isleLayout && process.env.VMAPGEN_ISLE_BALANCE !== '0') biomeParams.zoneBalanceExp = 1.2;
 		const origin = starts.map(s => waterOrigins.get(s.color) || { x: s.x, y: s.y });
 		// on island and Mediterranean water the starts stand evenly on a ring round the map's centre, each keeping its own direction from it in
-		// turn (the lead, 2026-10-15 09:58, after K: "interested in balance though... the zones look to be offset from the center a lot": the four
+		// turn (the lead, 2026-10-15 09:58, after the player: "interested in balance though... the zones look to be offset from the center a lot": the four
 		// starts' middle sat 0.14 of the width off the centre on Archipelago, the start zones' land 1.73 times apart). VMAPGEN_START_RING=0 off.
 		// The ring's radius 0.46 of the side: at 0.36 six starts on 144x144 squeezed the zones between them (the Opus Reviewer, pass 86: 4 zones
 		// under 40% land on seeds 2042393645 and 46, against 1 and 0), at 0.46 1 and 0, and ten Archipelago 108 seeds kept their balance.
@@ -1754,14 +1767,14 @@ async function generateMap(params) {
 		}).plans[0];
 		// On island layouts the map's own layout is checked once the water is cut (layoutCheck, below) and, failing, the water and layout are
 		// drawn again with the next layout seed, at most 8 tries, the one with fewest problems kept (the lead, 2026-10-15 12:02: the layout was
-		// judged on the try and not on the final map; K's seed 2042393645 kept a zone at 37% land). VMAPGEN_LAYOUT_CHECK=0: one try, unchecked.
+		// judged on the try and not on the final map; the player's seed 2042393645 kept a zone at 37% land). VMAPGEN_LAYOUT_CHECK=0: one try, unchecked.
 		const medLayout = !!(adoptMode && isleShape && isleShape.id === 'mediterranean' && process.env.VMAPGEN_LAYOUT_CHECK_MED !== '0');
 		const layoutTries = (isleLayout || medLayout) && process.env.VMAPGEN_LAYOUT_CHECK !== '0' ? Number(process.env.VMAPGEN_LAYOUT_CHECK_TRIES || 8) : 1;
 		const apart0 = dragonIslesApart, ring0 = dragonRing;
 		let keptTry = null;
 		// the map's own layout, drawn as planOnce draws it (same water, anchors and starts), and what is wrong with it: (a) a zone of 60 cells or
-		// more under 40% land (K, 2026-10-10); (b) the dragon zones of one large not in one piece, or a dragon zone of several small off the
-		// middle ring or without land (K, 2026-10-06, "the coldshadow dwellings only spawn in the middle"); (c) a start island under 200 tiles or
+		// more under 40% land (the player, 2026-10-10); (b) the dragon zones of one large not in one piece, or a dragon zone of several small off the
+		// middle ring or without land (the player, 2026-10-06, "the coldshadow dwellings only spawn in the middle"); (c) a start island under 200 tiles or
 		// under half the middle start's, or two starts on one island; (d) a dragon zone's land on a start's island, a tenth of its land or more. A way off the start's island
 		// (monolith, land link, or shipyard) is decided with the objects and is the playable gate's line.
 		const layoutCheck = () => {
@@ -1809,7 +1822,7 @@ async function generateMap(params) {
 				const sl = sz.map(i => land[i]).sort((a, b) => a - b), mid = sl[sl.length >> 1];
 				for (const i of sz) if (land[i] < 200 || land[i] < 0.5 * mid) bad.push(`start zone ${i} with ${land[i]} land tiles against a middle ${mid}`);
 				if (sl.length >= 2 && sl[sl.length - 1] > spreadMed * sl[0]) bad.push(`start zones' land ${sl[0]} to ${sl[sl.length - 1]} tiles`);
-				// and the 40% land rule for every zone of the ring (K, 2026-10-10), the dragon junctions apart: a layout drawn again for the starts
+				// and the 40% land rule for every zone of the ring (the player, 2026-10-10), the dragon junctions apart: a layout drawn again for the starts
 				// once kept zone 9 at 2 land tiles, the ring's way through it gone and zone 1 reached by no start on foot (start-reach-water 108 seed 7001)
 				zs.forEach((zt, i) => {
 					if (!zt || zt.wasUnderground || zt.forcedLevel === 'underground') return;
@@ -1890,7 +1903,7 @@ async function generateMap(params) {
 					let landCells = 0;
 					for (let c = 0; c < Wd * Hd; c++) if (inCluster.has(wet2.zone[c]) && comp[c] >= 0) { per.set(comp[c], (per.get(comp[c]) || 0) + 1); landCells++; }
 					const best = Math.max(0, ...per.values());
-					// and no start on that island: a start whose zone joined it walked 45 and 38 tiles before a dragon zone's guards (K's 144 six-player
+					// and no start on that island: a start whose zone joined it walked 45 and 38 tiles before a dragon zone's guards (the player's 144 six-player
 					// Archipelago options, seeds 2042393645 and 47; the gate's floor is 50)
 					const bestComp = [...per].find(([, n]) => n === best), startZ = new Set(zonePlan.perLevel[0].map((z, i) => (z && /Start$/.test(z.type || '') ? i : -1)).filter(i => i >= 0));
 					let onIsle = false;
@@ -1916,7 +1929,7 @@ async function generateMap(params) {
 			waterPlan = clusterMask || buildAdoptedPlan(params.mapW, params.mapH, dry.zone, adoptMode, origin, params.seed || 1, shoreCheck, null, biomeParams.waterShape, biomeParams.waterCoverage, isleZones && isleZones.size ? isleZones : null, biomeParams.islandShape);
 			if (waterPlan && waterPlan.hubCells && waterPlan.hubCells.length) console.error(`[gen] water: the dragon junctions in the sea are islands, ${waterPlan.hubCells.length} tiles`);
 			// each junction's seed held on its own island in the map's layout (water.js adoptWater isleAt). Held only in the last layout,
-			// the other zones shuffled round the pins and one treasure zone lost all its land (K's 1583610596, 2026-10-14); so the dry
+			// the other zones shuffled round the pins and one treasure zone lost all its land (the player's 1583610596, 2026-10-14); so the dry
 			// layout is drawn again with the pins and the water is cut from that one, as the cluster above does
 			const anchorsOf = plan => {
 				const a = zonePlan.perLevel[0].map(() => null);
@@ -1933,7 +1946,7 @@ async function generateMap(params) {
 			}
 			// on island water every zone is pinned on the middle of the land the water kept for it: the map's own layout is drawn again on the water,
 			// and unpinned its zones took in sea the water was not cut for (seed 2042393645 zone 18: 55% land as cut, 37% as drawn) and put a start's
-			// town on a point of its island facing the sea (K's 1583610596, Archipelago, a start walking 6 tiles). VMAPGEN_ISLE_PIN_ALL=0: junctions only.
+			// town on a point of its island facing the sea (the player's 1583610596, Archipelago, a start walking 6 tiles). VMAPGEN_ISLE_PIN_ALL=0: junctions only.
 			if (!clusterMask && waterPlan && waterPlan.islands && cutFrom && process.env.VMAPGEN_ISLE_PIN_ALL !== '0') {
 				const W0 = params.mapW, a = isleAnchors ? isleAnchors.slice() : zonePlan.perLevel[0].map(() => null), sum = new Map();
 				for (let c = 0; c < W0 * params.mapH; c++) {
@@ -2050,7 +2063,7 @@ async function generateMap(params) {
 				throw new Error(`Water does not fit this template: ${shapeOf(chosen)} water at `
 					+ `${pct(cover)} on ${tplName}${levels.length === 1 && twoLevels ? ' without the underground' : ''}: `
 					+ `${why}. ${ok.length ? 'What fits: ' + ok.join('; ') + '.' : 'Lower the amount of water.'}`);
-			// Never refused (K, 2026-09-27): the map is made with the most water of the
+			// Never refused (the player, 2026-09-27): the map is made with the most water of the
 			// chosen layout that fits, found above in 5% steps, or dry when none does,
 			// and the starts are laid again from where they stood before the water
 			let fit = 0;
@@ -2131,7 +2144,7 @@ async function generateMap(params) {
 					[p.color, factionsForTowns.find(f => f.id === p.pinnedFaction)]).filter(([, f]) => f)) } }) },
 		terrainInfo: assetIndex.terrains,
 	});
-	// Never refused (K, 2026-09-27): an islands layout that leaves a start's
+	// Never refused (the player, 2026-09-27): an islands layout that leaves a start's
 	// island no shore a boat can use gives way to Continental at the same
 	// amount, then to a dry map, and says so. It refused before (a random
 	// sweep, September 27th: 36x36 for eight and Coldshadow's Fantasy 108 for
@@ -2216,7 +2229,7 @@ async function generateMap(params) {
 			levelKinds: levels.map((lv, i) => (i === 0 ? 'surface' : (zonePlan ? !!zonePlan.mirrored : (Number(biomeParams.mirrorLevels) >= 1 && process.env.VMAPGEN_MIRROR_LEVELS !== '0')) ? 'mirror' : 'underground')),
 			water: waterPlan ? { shape: waterPlan.shape, coverage: waterPlan.coverage,
 				moved: waterPlan.starts.filter(s => s.moved).length } : null,
-			// S035 (DMB Dev's lobby preview, K's rows 35.1 and 35.3): the water tile by tile, one flat array of 0 and 1 per level, index y * w + x as the
+			// S035 (DMB Dev's lobby preview, the player's rows 35.1 and 35.3): the water tile by tile, one flat array of 0 and 1 per level, index y * w + x as the
 			// dump's "water" is read; water lies on the surface, so the other levels are all 0. Absent when the map has no water or VMAPGEN_LAYOUT_WATER_TILES=0.
 			...(waterPlan && waterPlan.mask && process.env.VMAPGEN_LAYOUT_WATER_TILES !== '0'
 				? { waterTiles: levels.map((lv, i) => (i === 0 ? Array.from(waterPlan.mask, v => (v ? 1 : 0)) : new Array(params.mapW * params.mapH).fill(0))) } : {}) }) + '\n');
@@ -2303,7 +2316,7 @@ async function generateMap(params) {
 	}
 
 	// A concrete artifact wears its own art, not the random artifact's "ART"
-	// token the fill wrote (artifactArt.js; K's Helm of the Alabaster Unicorn)
+	// token the fill wrote (artifactArt.js; the player's Helm of the Alabaster Unicorn)
 	if (objects.some(o => o.type === 'artifact')) {
 		const { fixed, rolled } = giveArtifactsTheirArt(objects, assetIndex.artifacts,
 			h3ArtifactTemplates([roots.userDir, roots.installDir]));
@@ -2351,7 +2364,7 @@ async function generateMap(params) {
 		}
 		for (const r of rows) console.error('[dwfac] ' + r);
 	}
-	// K, 2026-10-08 (top edge): a visited object is drawn up and to the left of its anchor over its whole mask; the placement test
+	// the player, 2026-10-08 (top edge): a visited object is drawn up and to the left of its anchor over its whole mask; the placement test
 	// (content.js footprintFits) keeps it on the map, and the passes that move objects afterwards are caught here: one whose picture crosses the
 	// top or left edge moves the fewest tiles right or down onto free open land, its blocking tiles clear of every other object.
 	{
@@ -2461,7 +2474,7 @@ async function generateMap(params) {
 			if (zn >= 0 && zn !== zc) { o.doorway = true; break; }
 		}
 	}
-	// Where a creature's figure may stand (guardCreatures.js figureTest; K, 2026-11-02, item 25 "SEVERE FAILURE": a golem drawn in the water
+	// Where a creature's figure may stand (guardCreatures.js figureTest; the player, 2026-11-02, item 25 "SEVERE FAILURE": a golem drawn in the water
 	// beside a monolith): on the map, not on water or rock, not on another object's blocked tile. Built once from the objects as they are
 	// here; a guard that becomes a creature blocks the same tile as its placeholder did.
 	const figure = (() => {
@@ -2548,7 +2561,7 @@ async function generateMap(params) {
 			ids: (pl.zoneMeta || []).map(m => m && m.spec ? m.spec.id : null) })));
 	// Every start as fair as the settings allow: the cheapest guard between
 	// each start and the rest of the map evened out between them
-	// (startFairness.js; K, 2026-09-27: "get balance as good as we possibly can
+	// (startFairness.js; the player, 2026-09-27: "get balance as good as we possibly can
 	// while meeting the player's request"). VMAPGEN_FAIR_STARTS=0 leaves them.
 	if (process.env.VMAPGEN_FAIR_STARTS !== '0') {
 		const W = params.mapW, H = params.mapH;
@@ -2712,9 +2725,9 @@ async function generateMap(params) {
 	phase('shores');
 	// What the last scenery pass (below, "No scenery over rock or sea") will take off an object: 'sea' for a waterfall with a cell on water or a piece across a shoreline, 'rock' for a piece with a
 	// cell on rock underground, else null. One rule for both: the gate and monolith roads laid before it (the export's, above) treat such a piece as already gone, so a way it opens carries a road.
-	// what a road may be laid over: what a hero picks up, but never a prison (K, 2026-10-31: "have a prison on the road ... unacceptable"; S781, rulecheck R17: four on 84 Classic maps, by the late road passes, which took it for a chest)
+	// what a road may be laid over: what a hero picks up, but never a prison (the player, 2026-10-31: "have a prison on the road ... unacceptable"; S781, rulecheck R17: four on 84 Classic maps, by the late road passes, which took it for a chest)
 	const underRoad = type => REMOVABLE_TYPES.has(type) && type !== 'prison';
-	// and what goes for the tile that joins a corner step, after the last thinning and after the ways round the walls alike: any scenery, a mod's too, on a line between two lands too (K, 2026-10-22: a step at a corner only is a defect whatever the
+	// and what goes for the tile that joins a corner step, after the last thinning and after the ways round the walls alike: any scenery, a mod's too, on a line between two lands too (the player, 2026-10-22: a step at a corner only is a defect whatever the
 	// layout; S781, rulecheck R3: the last pass still kept the scenery on a line, two of 84 Classic maps); the line is closed again behind it (clearNoted)
 	const stepScenery = o => require('../biome/plan').diagIsDecor(o) || !!(o.template && o.template.mask && !o.template.visitableFrom && !o.template.mask.some(r2 => /[AT]/.test(r2)) && !/^(randomTown|town|mine|abandonedMine|subterraneanGate|monolith|monster|randomMonster)/.test(o.type));
 	const sceneryEndFate = (o, li) => {
@@ -2775,7 +2788,7 @@ async function generateMap(params) {
 	if (process.env.VMAPGEN_START_ROAD !== '0') plans.forEach((pl, li) => {
 		if (li >= levels.length || !pl.roadCells || !pl.zone) return;
 		for (const o of startRoadsOn(li, { ...pl, roadCells: new Set(pl.roadCells), objects: pl.objects.slice() }, () => 0).portals || [])
-			o._roadStays = true;
+			o._roadStays = o._startWay = true;
 	});
 	for (let li = 0; li < levels.length; li++) {
 		const lv = levels[li];
@@ -2820,7 +2833,7 @@ async function generateMap(params) {
 					const pl = require('../biome/plan');
 					// One call, the last: scenery is any object with no visiting side and no anchor or trigger cell that is not a town, a mine, a gate, a monolith or a stack (a mod's
 					// glacier, dunes and the like), cleared wherever it stands, on a zone line and with an anchor too, for the road tile of a step that touches at a corner only
-					// (K, 2026-10-22 via the lead: a diagonal-only road step is a defect whatever the layout). Never a building: where two buildings touch at a corner the step stays and is
+					// (the player, 2026-10-22 via the lead: a diagonal-only road step is a defect whatever the layout). Never a building: where two buildings touch at a corner the step stays and is
 					// counted. VMAPGEN_ROAD_DIAG_FINAL_CLEAR=0 is the earlier call (decor without an anchor, off a zone line).
 					const finalClear = process.env.VMAPGEN_ROAD_DIAG_FINAL_CLEAR !== '0';
 					const clearedBy = {};
@@ -2830,7 +2843,7 @@ async function generateMap(params) {
 					if (Object.keys(clearedBy).length) console.error(`[gen] level ${li}: scenery cleared for the road at corner steps, by type: ${Object.entries(clearedBy).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 					if (dg.closed || dg.endsOff || dg.armsCut || dg.doorsOff || dg.rimIn || dg.rimOff) console.error(`[gen] level ${li}: road steps that met at a corner only after the last thinning: ${dg.closed} joined by a tile beside them${dg.blocks ? ` (${dg.blocks} of them making a patch two tiles wide)` : ''}${dg.cleared ? ` (${dg.cleared} scenery piece(s) cleared)` : ''}${dg.carved ? ` (${dg.carved} rock tile(s) dug out)` : ''}${dg.rimIn || dg.rimOff ? ` (road off the map's outermost row: ${dg.rimIn || 0} tile(s) a tile in, ${dg.rimOff || 0} rim tile(s) taken off)` : ''}${dg.filled ? ` (${dg.filled} shore tile(s) made land)` : ''}${dg.linked ? ` (${dg.linked} linked round${dg.decorRound ? `, ${dg.decorRound} of them over scenery` : ''})` : ''}${dg.doorsOff ? ` (${dg.doorsOff} gate or monolith door(s) left to the road before them)` : ''}${dg.endsOff ? `, ${dg.endsOff} road end(s) taken off an object's own tile` : ''}${dg.armsCut ? `, ${dg.armsCut} short arm(s) past an unjoinable step taken up` : ''}, ${dg.left} left`);
 					// then the one-tile stubs the joins leave beside a road (gateroad.js roadNubs), and an arm that no longer leads anywhere (trimRoadStubs),
-					// and the corners once more (K, 2026-10-16, his seed 2042393645: "roads still ending randomly")
+					// and the corners once more (the player, 2026-10-16, his seed 2042393645: "roads still ending randomly")
 					const gr = require('../biome/gateroad');
 					let nubs = 0, trimmed = 0, sideDoors = 0;
 					for (let round = 0; round < 2; round++) {
@@ -2854,7 +2867,7 @@ async function generateMap(params) {
 							console.error(`[gen] level ${li}: road gaps of four tiles or fewer closed at the end: ${g.joined}`);
 						}
 					}
-					// a link's doorway no road crossed (roadplan.js joinDoorRoads): joined last, on the ground that stands now (K's game 2026-11-08, Green had no road to the middle)
+					// a link's doorway no road crossed (roadplan.js joinDoorRoads): joined last, on the ground that stands now (the player's game 2026-11-08, Green had no road to the middle)
 					if (process.env.VMAPGEN_ROAD_DOOR_JOIN !== '0' && plans[li].roadDoors && plans[li].roadDoors.length) {
 						const wetD = plans[li].p && plans[li].p.waterMask;
 						const nd = require('../biome/roadplan').joinDoorRoads(plans[li].roadDoors, roadCells, plans[li].zone, Wl, Hl, bl, li, c => !(openMask && !openMask[c]) && !(li === 0 && wetD && wetD[c]));
@@ -2864,7 +2877,7 @@ async function generateMap(params) {
 					}
 				}
 			}
-			// The loop pass, last (K, 2026-10-31: "weird loops abound in the mapgen version i have installed"): the corner joins and the gap close above
+			// The loop pass, last (the player, 2026-10-31: "weird loops abound in the mapgen version i have installed"): the corner joins and the gap close above
 			// can finish a ring the plan's loop passes never saw (his 180x180 seed 1157895410, the ring round the guard of the monolith (174,148): two
 			// tiles laid here closed it). The plan's keep set: the tiles towns, gates and monoliths are visited from and the road below each, guards' tiles;
 			// a straight tile is cut first. VMAPGEN_LAST_LOOPS=0 skips it.
@@ -2909,8 +2922,8 @@ async function generateMap(params) {
 				}
 				if (joined) console.error(`[gen] level ${li}: ${joined} entrance(s) of towns, gates and monoliths joined to the road beside them at the end`);
 			}
-			// one way on and off each monolith end, its one guard on it (plan.js oneExitEnds; K, 2026-10-23), here while a road tile on a way in can
-			// still go: the road reaches the kept tile. The export runs it again after the pair pass. Off since K's order of 2026-10-24 (the stock way:
+			// one way on and off each monolith end, its one guard on it (plan.js oneExitEnds; the player, 2026-10-23), here while a road tile on a way in can
+			// still go: the road reaches the kept tile. The export runs it again after the pair pass. Off since the player's order of 2026-10-24 (the stock way:
 			// the guard straight below covers every way in, plan.js stockGuardOrder; no rocks); VMAPGEN_ONE_EXIT=1 runs it.
 			if (process.env.VMAPGEN_ONE_EXIT === '1') {
 				const Wm = lv.width, Hm = lv.height, blk = new Uint8Array(plans.length * Wm * Hm), b = li * Wm * Hm, pl = plans[li];
@@ -2920,7 +2933,7 @@ async function generateMap(params) {
 				const q = oneExitEnds(plans, Wm, Hm, blk, xorshift(((params.seed || 1) ^ 0x1e40 ^ li) >>> 0), { level: li, roads: true });
 				if (q.ends) console.error(`[gen] level ${li}: monolith ends ${q.ends}, ways in closed ${q.sealed} (road tiles ${q.roadsCut}, ${q.detours || 0} with the road stepped round), second stacks taken off ${q.removed}, stacks moved onto the way in ${q.moved}, ends left with a second way ${q.left}`);
 			}
-			// Scenery with a blocking tile on a road goes (minimal playable spec S4, K: roads never under an object; Diamond seeds 3 and 6:
+			// Scenery with a blocking tile on a road goes (minimal playable spec S4, the player: roads never under an object; Diamond seeds 3 and 6:
 			// underground rocks and dungeon homes on a road tile, the engine's family none). The road was laid there, so taking the piece
 			// off opens nothing the road did not. Template maps only, never Coldshadow (VMAPGEN_ROAD_DIAG_ELBOW_SKIP). VMAPGEN_ROAD_SCENERY_DROP=0 off.
 			const zpS4 = plans[0] && plans[0].p && plans[0].p.zonePlan;
@@ -2948,7 +2961,7 @@ async function generateMap(params) {
 				if (fs2.cut || fs2.kept) console.error(`[gen] level ${li}: roads onto a gate or monolith across a forbidden side cut back: ${fs2.cut} (${fs2.tiles} tile(s), ${fs2.rerouted} joined again from a side it is entered from, ${fs2.roadless} with no other way in left without a road), left: ${fs2.kept}`);
 			}
 			// The loop pass once more after the forbidden-side cut: it joins a monolith or gate again from a side it is entered from and can close a ring
-			// the loop pass above had broken (K, 2026-11-16, S274, his 108x108 seed 561548685: the road round the monolith (9,60) and the stack in front of
+			// the loop pass above had broken (the player, 2026-11-16, S274, his 108x108 seed 561548685: the road round the monolith (9,60) and the stack in front of
 			// it, left side, the tiles (8,62) to (12,62) and the right side, a closed rectangle of 13 tiles). Same keep set, same limit.
 			// VMAPGEN_LOOPS_AFTER_SIDES=0 skips it.
 			if (roadCells && roadCells.size && process.env.VMAPGEN_LAST_LOOPS !== '0' && process.env.VMAPGEN_LOOPS_AFTER_SIDES !== '0') {
@@ -2962,14 +2975,14 @@ async function generateMap(params) {
 				const lc2 = require('../biome/roadsplines').breakLoops(roadCells, Wl, Hl, keepEnd, Number(process.env.VMAPGEN_LATE_LOOP || 40), zl ? c => zl[c] : null, true);
 				if (lc2) console.error(`[gen] level ${li}: small road loops closed by the forbidden-side join broken again: ${lc2} tile(s)`);
 			}
-			// a road that ends beside a door goes on to it (roaddoors.js; K, 2026-11-16, S281: a road stops a tile or two short of a house beside the stack
+			// a road that ends beside a door goes on to it (roaddoors.js; the player, 2026-11-16, S281: a road stops a tile or two short of a house beside the stack
 			// that guards it). VMAPGEN_ROAD_DOORS=0 skips it.
 			if (roadCells && roadCells.size && process.env.VMAPGEN_ROAD_DOORS !== '0') {
 				const rd = require('../biome/roaddoors').joinRoadEndsToDoors(plans[li], lv.width, lv.height, li, { blockingCells, visitableCells, allowedDirs });
 				if (rd.ends || rd.corner) console.error(`[gen] level ${li}: road ends beside a door: ${rd.ends}, taken on to it: ${rd.joined} (${rd.tiles} tile(s)), left ${rd.left}; ${rd.corner || 0} more at a door that has a corner way in only`);
 				if (rd.joined) { const th2 = require('../biome/gateroad').thinRoadBlocks(plans[li], lv.width, lv.height, li, { visitableCells }); if (th2.thinned) console.error(`[gen] level ${li}: road tiles taken out of 2x2 blocks after the door joins: ${th2.thinned}`); }
 			}
-			// every start town on the one road network (K, 2026-11-16, S277: green's town on an 11-tile piece of its own, the other three
+			// every start town on the one road network (the player, 2026-11-16, S277: green's town on an 11-tile piece of its own, the other three
 			// starts on one of 698 tiles): the check and the repair, last of the road passes. A start with a walk to the network and no road
 			// to it after the repair is an error, the map is not written. VMAPGEN_START_ROAD=0 skips the pass, VMAPGEN_START_ROAD_FAIL=0 only logs.
 			if (roadCells && process.env.VMAPGEN_START_ROAD !== '0') {
@@ -2998,6 +3011,7 @@ async function generateMap(params) {
 			// the pieces the last scenery pass will take off. VMAPGEN_TELEPORT_EXPORT=0 skips it.
 			if (roadCells && process.env.VMAPGEN_TELEPORT_ROADS !== '0' && process.env.VMAPGEN_TELEPORT_LATE !== '0' && process.env.VMAPGEN_TELEPORT_EXPORT !== '0') {
 				const Wl = lv.width, Hl = lv.height, pl = plans[li], bl = new Uint8Array((li + 1) * Wl * Hl);
+				for (let c = 0; c < Wl * Hl; c++) if ((pl.openMask && !pl.openMask[c]) || (li === 0 && pl.p && pl.p.water && pl.p.water[c])) bl[li * Wl * Hl + c] = OCCUPIED;   // rock and water too: the searches below ask this grid alone (S190)
 				for (const o of pl.objects || []) if ((o.l || 0) === li && o.template && o.template.mask && !sceneryEndFate(o, li))
 					for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < Wl && fy < Hl) bl[li * Wl * Hl + fy * Wl + fx] |= OCCUPIED;
 				require('../biome/gateroad').pickPortalRoads(plans, params.seed || 1);
@@ -3010,6 +3024,17 @@ async function generateMap(params) {
 				if (pp.cut || pp.left) console.error(`[gen] level ${li}: road taken off the picture of gates and monoliths at the end: ${pp.tiles} tile(s) at ${pp.cut} portal(s), ${pp.joined} joined round${pp.cleared ? `, ${pp.cleared} piece(s) of scenery beside a picture cleared for it` : ''}, ${pp.left} left`);
 				if (pp.cut && process.env.VMAPGEN_ROAD_TRIM !== '0') gr.trimRoadStubs(pl, Wl, Hl, li, visitableCells, blockingCells, require('../biome/content').allowedDirs);
 				if (pp.cut) { const tr2 = gr.teleportRoads(pl, Wl, Hl, li, bl, OCCUPIED, visitableCells, blockingCells, { reach: 150 }); if (tr2.joined || tr2.none) console.error(`[gen] level ${li}: gates and monoliths after the end's picture cut: ${tr2.joined} run to the road net, ${tr2.none} not reached`); }
+				// a pair of this level one door of which no road reaches (its land has none) gets no road at all (S046): the other's arm goes. A start's way out keeps its road (S295)
+				const st = gr.settlePortalPairs([{ objects: (pl.objects || []).filter(o => !o._startWay), roadCells }], Wl, visitableCells);
+				if (st.given) {
+					for (const o of pl.objects) if (o._roadWanted === false) delete o._roadStays;
+					gr.portalPictureRoads(pl, Wl, Hl, li, bl, { visitableCells, allowedDirs: require('../biome/content').allowedDirs, isDecor: stepScenery, clearScenery: clearNoted });
+					if (process.env.VMAPGEN_ROAD_TRIM !== '0') gr.trimRoadStubs(pl, Wl, Hl, li, visitableCells, blockingCells, require('../biome/content').allowedDirs);
+					console.error(`[gen] level ${li}: portal pairs no road reaches at one door, given up at the end: ${st.given}`);
+				}
+				// a start's way out keeps its road (S295): where the other door's land has none, a road of its own is laid there, from the door to the nearest mine, town or portal door (S046, S944;
+				// Headquarters 108x108: a door behind its stack with no road within reach)
+				for (const [x, y, u, v] of require('../biome/roadlast').doorRoads(pl, Wl, Hl, li, { visitableCells, allowedDirs, blocked: bl })) console.error(`[gen] level ${li}: a road laid at a portal door in a land with none (${x},${y}), to (${u},${v})`);
 			}
 			// S557: the road run that served a town a squeezed spare start zone yields goes with it (the town itself comes off at the write, below), so no road ends at an empty spot
 			if (roadCells && roadCells.size && plans[li].yielded && plans[li].yielded.length) {
@@ -3036,7 +3061,7 @@ async function generateMap(params) {
 				const under = require('../biome/gateroad').portalPictures(plans[li], lv.width, lv.height, li), rr = require('../biome/roadruns').stepLateRuns(plans[li], lv.width, lv.height, li, { blockingCells, visitableCells, refuse: c => under.has(c) });   // no step under a portal's picture (S754P)
 				if (rr.stepped || rr.left) console.error(`[gen] level ${li}: road runs of more than 18 tiles after the last joins: ${rr.stepped} given a step, ${rr.left} with no ground for one`);
 			}
-			// last of the road passes: a town off the map's road net, on a template (S277, K 2026-11-16: "path out routing completely failed"; the engine: every town hangs on one net, CRoadRandomizer.cpp). A link the template
+			// last of the road passes: a town off the map's road net, on a template (S277, the player 2026-11-16: "path out routing completely failed"; the engine: every town hangs on one net, CRoadRandomizer.cpp). A link the template
 			// gives a road and no road crosses gets one through its doorway, until every town is on the net or no such link is left. S477 took the roads of the portals whose link has none, and the holes they had hidden showed:
 			// 8XM12, six of eight starts off the net. A map whose towns hang together is not touched.
 			if (roadCells && roadCells.size && zonePlan) {
@@ -3055,7 +3080,7 @@ async function generateMap(params) {
 					// no new road on a portal's picture, nor at the door of one that carries none (S053, S477)
 					for (const p of [...blockingCells(o.template, o.x, o.y), ...v, ...(portal ? footprintCells(o.template, o.x, o.y) : [])]) if (inb(p)) on[cellOf(p)] = 1;
 					const sides = v.flatMap(([x, y]) => allowedDirs(o.template).map(([dx, dy]) => [x + dx, y + dy])).filter(inb).map(cellOf);
-					if (/^(town|randomTown)$/.test(o.type)) { if (v.length) gates.push(v[0]); } else if (portal && o._roadWanted === false) for (const c of sides) on[c] = 1; else if (v.length && !REMOVABLE_TYPES.has(o.type)) doors.push([...v.filter(inb).map(cellOf), ...sides]);
+					if (/^(town|randomTown)$/.test(o.type)) { if (v.length) gates.push(v[0]); } else if (portal && o._roadWanted === false) for (const c of sides) on[c] = 1; else if (v.length && !REMOVABLE_TYPES.has(o.type)) doors.push(portal ? v.filter(inb).map(cellOf) : [...v.filter(inb).map(cellOf), ...sides]);   /* a portal's road ends ON its visiting tile: a road beside it did not count, and the pass took the one on it (S046, 108x108 two players) */
 				}
 				const free = c => !on[c] && !(pl.openMask && !pl.openMask[c]) && !(wetHere && wetHere[c]);
 				// a template that sets the least a road tile costs has short ways out of its castles' lands (roadshort.js, S730)
@@ -3072,7 +3097,7 @@ async function generateMap(params) {
 				const rr = require('../biome/roadruns').stepLateRuns(pl, Wl, Hl, li, { blockingCells, visitableCells, refuse: c => walls[c] >= tw.WALL || !(free(c) || (field && clear(c))), clear: field ? clear : null });
 				if (rr.cleared.length) { const gone = new Set(rr.cleared.flatMap(c => woods.get(c))); pl.freed = [...(pl.freed || []), ...[...gone].flatMap(o => blockingCells(o.template, o.x, o.y))]; clearNoted(pl, li, Wl, Hl, new Uint8Array((li + 1) * Wl * Hl), { gone }); }
 				if (rr.stepped || rr.left) console.error(`[gen] level ${li}: road runs of more than 18 tiles at the end: ${rr.stepped} given a step, ${rr.left} with no ground for one`);
-				// the ways round a wall and the steps leave tiles that meet at a corner only, a gap in the picture and a defect whatever the layout (K, 2026-10-22): joined once more, 7 on nine maps before (cornerroads.js, S746)
+				// the ways round a wall and the steps leave tiles that meet at a corner only, a gap in the picture and a defect whatever the layout (the player, 2026-10-22): joined once more, 7 on nine maps before (cornerroads.js, S746)
 				if (process.env.VMAPGEN_ROAD_DIAG !== '0') {
 					const bl = new Uint8Array((li + 1) * Wl * Hl), base = li * Wl * Hl; for (const o of pl.objects) if ((o.l || 0) === li && o.template && o.template.mask && !underRoad(o.type)) for (const p of blockingCells(o.template, o.x, o.y)) if (inb(p)) bl[base + cellOf(p)] = 1;
 					const corners = () => require('../biome/gateroad').closeDiagonalSteps(pl, Wl, Hl, li, bl, 1, blockingCells, { off: require('../biome/gateroad').portalPictures(pl, Wl, Hl, li), allowBlock: true, rimIn: true, visitOf: visitableCells, dirsOf: allowedDirs, isDecor: stepScenery, finalClear: true,
@@ -3109,6 +3134,8 @@ async function generateMap(params) {
 					if (!REMOVABLE_TYPES.has(o.type)) for (const [x, y] of v) { hold(x, y); hold(x, y + 1); if (/^(town|randomTown)$/.test(o.type)) hold(x, y + 2); }
 				}
 				for (const o of pl.openings || []) for (const c of o.hole || []) stay[c] = 1;
+				// and no bend goes under a portal's or a gate's picture, which reaches past what blocks (R5; Headquarters' road over a portal, S956)
+				for (const c of require('../biome/gateroad').portalPictures(pl, Wl, Hl, li)) held[c] = 1;
 				const way = c => !held[c] && !stay[c] && !(pl.openMask && !pl.openMask[c]) && !(wet && wet[c]);
 				const r = require('../biome/roadswing').swing({ W: Wl, H: Hl, cells: roadCells, fixed: c => !!stay[c], rng: xorshift((((params.seed || 1) ^ 0x829f1) + li) >>> 0), open: way });
 				if (r.corners || r.bends) {
@@ -3123,6 +3150,8 @@ async function generateMap(params) {
 					stepped = b.bumps;
 					if (b.bumps) { roadCells.clear(); for (const c of b.cells) roadCells.add(c); console.error(`[gen] level ${li}: road arms stepped aside: ${b.bumps}, corners to 100 road tiles ${b.before.toFixed(0)} to ${b.after.toFixed(0)} (asked ${want})`); }
 				}
+				// a bend moves the leg behind it, and two short runs with a step between them came out as one of 19 to 31 tiles (S428, R10; Jebus Cross and Headquarters): the step once more, on the same free ground
+				if (r.corners || r.bends || stepped) { const rr = require('../biome/roadruns').stepLateRuns(pl, Wl, Hl, li, { blockingCells, visitableCells, refuse: c => !way(c) }); if (rr.stepped || rr.left) console.error(`[gen] level ${li}: road runs of more than 18 tiles after the bends: ${rr.stepped} given a step, ${rr.left} with no ground for one`); }
 				// the roads have moved since their ends and corner steps were last mended: both once more, for nothing comes after this but the drawing (OmniAI Dev, seed 864534: a one-tile stub beside a step, and two
 				// tiles that met at a corner only before a mine's door)
 				if (r.corners || r.bends || stepped) {
@@ -3135,6 +3164,27 @@ async function generateMap(params) {
 					if (cut) corners();
 					if (joined || cut) console.error(`[gen] level ${li}: after the roads' bends: ${joined} corner step(s) joined, ${cut} tile(s) that led nowhere taken up`);
 				}
+			}
+			// the last word on them, the same for every template and the free layout (biome/roadlast.js; S944, S956): no road under a portal's picture, every end at a door or gone. A pair whose one door lost its road by it gives up the other's (S046)
+			if (roadCells && roadCells.size) {
+				const Wl = lv.width, Hl = lv.height, pl = plans[li], bl = new Uint8Array((li + 1) * Wl * Hl), gr = require('../biome/gateroad'), was = roadCells.size;
+				for (let c = 0; c < Wl * Hl; c++) if ((pl.openMask && !pl.openMask[c]) || (li === 0 && pl.p && pl.p.water && pl.p.water[c])) bl[li * Wl * Hl + c] = OCCUPIED;
+				for (const o of pl.objects || []) if ((o.l || 0) === li && o.template && o.template.mask && !underRoad(o.type)) for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < Wl && y < Hl) bl[(li * Hl + y) * Wl + x] = OCCUPIED;
+				// a town a squeezed spare start zone yields comes off at the write (S557): no road leads to it any more, and it holds no ground here
+				const off9 = new Set(pl.yielded || []), yields9 = (pl.objects || []).filter(o => off9.has(o)); if (yields9.length) pl.objects = pl.objects.filter(o => !off9.has(o));
+				const clearNow = (...a) => { pl.freed = [...(pl.freed || []), ...[...a[5].gone].flatMap(o => blockingCells(o.template, o.x, o.y))]; return clearNoted(...a); };
+				const d9 = { visitableCells, blockingCells, allowedDirs, isDecor: stepScenery, blocked: bl, clearScenery: clearNow, corners: () => gr.closeDiagonalSteps(pl, Wl, Hl, li, bl, OCCUPIED, blockingCells, { off: gr.portalPictures(pl, Wl, Hl, li), allowBlock: true, rimIn: true, visitOf: visitableCells, dirsOf: allowedDirs, isDecor: stepScenery, finalClear: true, clearScenery: clearNow }).closed || 0 };
+				// scenery the passes since the plan laid on the two rows before a town's gate goes (S953), as openTownFronts takes it in the plan; the shore stays as it is
+				const f9 = gr.openTownFronts(pl, Wl, Hl, li, bl, { OCCUPIED, visitableCells, blockingCells, clearScenery: clearNow, isDecor: stepScenery, keepWater: true });
+				if (f9.cleared || f9.rock || f9.left) console.error(`[gen] level ${li}: the ground before the towns' gates at the end: ${f9.cleared} scenery piece(s) taken off, ${f9.rock} rock tile(s) opened, ${f9.left} left`);
+				const { settleRoads: settle, doorRoads } = require('../biome/roadlast'), r9 = settle(pl, Wl, Hl, li, d9), own9 = doorRoads(pl, Wl, Hl, li, d9);
+				// a door that lost its road that way gets one of its own to the nearest road or door before its pair is given up: the other door's road led a town out of its land (Coldshadow 72x72, 71 tiles)
+				if (own9.length) { const again = settle(pl, Wl, Hl, li, d9); for (const k of ['off', 'step', 'back', 'parted']) r9[k] += again[k]; }
+				// and where no road can be laid to it, the pair has none at all, a start's way out too: "every portal to a road should go to a portal with a road" (S046), and a way out through a portal is one without a road (S294)
+				const given = gr.settlePortalPairs([{ objects: (pl.objects || []).filter(o => (o.l || 0) === li), roadCells }], Wl, visitableCells).given;
+				if (given) { for (const o of pl.objects) if (o._roadWanted === false) delete o._roadStays; const again = settle(pl, Wl, Hl, li, d9); for (const k of ['off', 'step', 'back', 'parted']) r9[k] += again[k]; }
+				if (yields9.length) pl.objects = [...pl.objects, ...yields9];
+				if (r9.off || r9.step || r9.back || own9.length || given) console.error(`[gen] level ${li}: the last word on the roads: ${r9.off} tile(s) off a portal's picture (${r9.parted} with no way round), ${r9.step} end(s) taken the last step to a door, ${r9.back} tile(s) that led nowhere taken up, ${own9.length} portal door(s) given a road of their own, ${given} pair(s) given up; ${was} road tiles, now ${roadCells.size}`);
 			}
 			const roadArt = solveRoadTiles(roadCells, lv.width, lv.height, roadRng);
 
@@ -3185,7 +3235,8 @@ async function generateMap(params) {
 				far: c => !own.has(pl.zone[c]) && !(weave.fields && weave.fields.south && heart !== undefined && ((c / Wl) | 0) < ((heart / Wl) | 0) - 6) });
 			// what stands on woven ground wears that ground's picture: a mine or an obelisk for dirt stood on the grass 17 times a map (S059, S671)
 			const was = shorts.slice(); patched = c => shorts[c] !== was[c];
-			for (let c = 0; c < shorts.length; c++) if (r.ground[c]) shorts[c] = r.ground[c];
+			// (a player's own land keeps the ground of his town, S954)
+			for (let c = 0; c < shorts.length; c++) if (r.ground[c] && !own.has(pl.zone[c])) shorts[c] = r.ground[c];
 			console.error(`[gen] grounds woven as the template's original has them: ${weave.lead} leads, ${r.stats.woven.length} patch(es) of ${weave.woven ? weave.woven.ground : 'none'} (${r.stats.woven.join(' ')}), ${r.stats.fields.length} field(s) of ${weave.fields ? weave.fields.ground : 'none'} (${r.stats.fields.join(' ')}) on ${r.stats.land} tiles`);
 		}
 		// an open field has two to four wide lands of another ground, or none, as the originals of the type; no town has one of its own (openfield.js wideLands, S746)
@@ -3208,7 +3259,8 @@ async function generateMap(params) {
 			const was = shorts.slice(), wide1 = plan.ground1; if (wide1) { const N1 = Wl * lv.height, code1 = wide1.grounds.map(codeOf), at1 = wide1.at.slice(), id1 = new Int32Array(N1).fill(-1), dry1 = c => nameOf(shorts[c]) !== null;
 				// no town in a patch of its own (S746): a small piece with a gate in it takes the ground round it
 				const l1 = []; for (let s = 0; s < N1; s++) { if (id1[s] >= 0) continue; const q = [s]; id1[s] = l1.length; for (let h = 0; h < q.length; h++) { const c = q[h], x = c % Wl; for (const u of [x ? c - 1 : -1, x < Wl - 1 ? c + 1 : -1, c - Wl, c + Wl]) if (u >= 0 && u < N1 && id1[u] < 0 && at1[u] === at1[s]) { id1[u] = id1[s]; q.push(u); } } l1.push(q); }
-				for (const [gx, gy] of gates) { const q = l1[id1[gy * Wl + gx]]; if (!q || q.length >= 0.04 * N1) continue; const by = new Map(); for (const c of q) for (const u of [c % Wl ? c - 1 : -1, c % Wl < Wl - 1 ? c + 1 : -1, c - Wl, c + Wl]) if (u >= 0 && u < N1 && at1[u] !== at1[c]) by.set(at1[u], (by.get(at1[u]) || 0) + 1); if (by.size) { const to = [...by].sort((a, b) => b[1] - a[1])[0][0]; for (const c of q) at1[c] = to; } }
+				// (not a player's castle that was given the ground of its town: with eight players that land is under the measure, and it took its neighbour's ground, S954)
+				for (const [gx, gy] of gates) { if (plan.townGrounds && homes.some(h => h.at[0] === gx && h.at[1] === gy)) continue; const q = l1[id1[gy * Wl + gx]]; if (!q || q.length >= 0.04 * N1) continue; const by = new Map(); for (const c of q) for (const u of [c % Wl ? c - 1 : -1, c % Wl < Wl - 1 ? c + 1 : -1, c - Wl, c + Wl]) if (u >= 0 && u < N1 && at1[u] !== at1[c]) by.set(at1[u], (by.get(at1[u]) || 0) + 1); if (by.size) { const to = [...by].sort((a, b) => b[1] - a[1])[0][0]; for (const c of q) at1[c] = to; } }
 				for (let c = 0; c < N1; c++) if (dry1(c) && code1[at1[c]] !== null) shorts[c] = code1[at1[c]]; console.error(`[gen] the plan's grounds as wide lands, those of ${require('../biome/bodies').drawCharacter(plan.seed).of}: ${wide1.have.map(p => `${p[0]} ${p[1].toFixed(0)} (edge ${p[2].toFixed(0)})`).join(', ')}`); }
 			const laid = wide1 ? [] : require('../biome/groundpatches').layPatches({ W: Wl, H: lv.height, out: shorts, zone: c => Zp[c], homes, others: lay.roles.map((q, z) => z).filter(z => lay.roles[z] !== 'home'), center: [plan.cx, plan.cy], towns: gates, codeOf, nameOf, rng, its: require('../biome/ownlands').rowFor(plan.seed, Math.min(Wl, lv.height)) }); const strips = require('../biome/groundpatches').noStrips({ W: Wl, H: lv.height, out: shorts, nameOf, towns: gates }); patched = c => shorts[c] !== was[c];
 			console.error(`[gen] patches of another ground in the plan's lands: ${laid.length}${laid.length ? ': ' + laid.map(q => `${nameOf(q.ground)} ${q.tiles} in land ${q.z}`).join(', ') : ''}${strips[0] ? `; ${strips[0]} strip(s) of ground, ${strips[1]} tile(s), given to the ground beside them` : ''}`);
@@ -3236,7 +3288,7 @@ async function generateMap(params) {
 		let art = assignTerrainViews(lv.width, lv.height, terrainAt,
 			viewPatterns, viewRng);
 		// Underground rock that still has no pattern after the smoothing, which may not change rock (it could seal a cave): floor meets it at
-		// a corner only, or rock pokes into floor in a shape the table cannot draw, and it drew as a black square (K, 2026-10-18: "STILL HAVE
+		// a corner only, or rock pokes into floor in a shape the table cannot draw, and it drew as a black square (the player, 2026-10-18: "STILL HAVE
 		// MORE MISSING ROCK TILES"; seed 440782210 level 1 (57,81), (40,89) after the cave passes). It becomes its floor neighbours' ground
 		// under a one-tile obstacle of its zone, so nothing about where a hero walks changes, and the views are taken again. At most 3 rounds.
 		// VMAPGEN_ROCK_CORNER=0 off.
@@ -3275,7 +3327,7 @@ async function generateMap(params) {
 						template: { animation: e.animation, editorAnimation: '', mask: e.mask } });
 					n++;
 				}
-				// floor that has no pattern because of the rock beside it (a lava arm one tile from the wall, K's "two lava tiles with
+				// floor that has no pattern because of the rock beside it (a lava arm one tile from the wall, the player's "two lava tiles with
 				// absolutely no border", seed 1930488414 level 1 (98,24), (98,25)): each rock tile round it tried as floor, the one that leaves
 				// fewest tiles with no pattern near it kept if strictly better, under an obstacle as above
 				const local = (x0, y0) => {
@@ -3355,7 +3407,7 @@ async function generateMap(params) {
 				}
 			}
 
-		// mod grounds take their kin's art, after placement, where the footprint is the same (terrainArt.kinSwap; K 2026-11-02, item 22)
+		// mod grounds take their kin's art, after placement, where the footprint is the same (terrainArt.kinSwap; the player 2026-11-02, item 22)
 		if (process.env.VMAPGEN_MOD_GROUND_KIN !== '0') {
 			const here = objects.filter(o => (o.l || 0) === li);
 			const groundAt = o => { const v = o.template && o.template.mask ? visitableCells(o.template, o.x, o.y)[0] : null; const [x, y] = v || [o.x, o.y]; return x >= 0 && y >= 0 && x < lv.width && y < lv.height ? shortAt(x, y) : null; };
@@ -3373,7 +3425,7 @@ async function generateMap(params) {
 		const riverRoad = new Uint8Array(lv.width * lv.height);
 		for (const c of roadArt.keys()) riverRoad[c] = 1;
 		const riverW = lv.width, riverH = lv.height, riverSeed = () => xorshift((params.seed || 1) + 1717 + li);
-		// a water wheel no river can reach without running beside a road becomes the garden of its own pool (wheelswap.js; the lead 2026-12-21, K's S058 and S449)
+		// a water wheel no river can reach without running beside a road becomes the garden of its own pool (wheelswap.js; the lead 2026-12-21, the player's S058 and S449)
 		const swapWheel = o => {
 			const swapRng = xorshift((params.seed || 1) + 9091 + o.y * riverW + o.x);
 			const add = require('../biome/wheelswap').gardenFor(o, { objects, W: riverW, H: riverH,
@@ -3390,7 +3442,7 @@ async function generateMap(params) {
 		// a mountain or a lake that hangs over cave rock or a shoreline is taken off at the end (sceneryEndFate), so no river starts or ends at one: 35 of 243 cave river ends on 20 Coldshadow 200 maps stopped at bare rock or open floor where
 		// the piece had been, the engine's 0 of 172 (S679, the Checker's read of 0a189b2, 2026-12-22)
 		const riverRng = riverSeed();
-		// a river ends at the sea only where its delta fits (S060, K 2026-11-02: "streams incorrectly interfacing with the beach"; riverdelta.js), drawn from the player's own game and mods
+		// a river ends at the sea only where its delta fits (S060, the player 2026-11-02: "streams incorrectly interfacing with the beach"; riverdelta.js), drawn from the player's own game and mods
 		const sea = li === 0 && water && !planLakes ? water : null;   // the lakes of a plan get rivers of their own, later
 		if ((sea || (li === 0 && planLakes)) && !deltaArt) {
 			deltaArt = require('../parser/h3data').h3ObjectTemplates([roots.userDir, roots.installDir].filter(Boolean), 143, true, null, true);
@@ -3517,7 +3569,7 @@ async function generateMap(params) {
 			for (const o of pl.objects || []) if ((o.l || 0) === li && o.template && o.template.mask)
 				for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < Wm && y < Hm) blk[b + y * Wm + x] |= OCCUPIED;
 		});
-		// every guarded monolith and gate end's guard on its exit spot, the tile straight below (plan.js guardsOnExits; K, 2026-10-24), before the
+		// every guarded monolith and gate end's guard on its exit spot, the tile straight below (plan.js guardsOnExits; the player, 2026-10-24), before the
 		// pair pass copies a guard to a free end and once more after it
 		const onExit = (tag, side = false) => {
 			const q = guardsOnExits(plans, Wm, Hm, blk, { side });
@@ -3528,7 +3580,7 @@ async function generateMap(params) {
 		if (r.sealed || r.guarded || r.opened || r.left) console.error(`[gen] monolith pairs with one end sealed, after the export's passes: ${r.sealed} sealed at the other end too, ${r.guarded} guarded at the other end, ${r.opened} opened at both, ${r.left} left`);
 		onExit('after the pair pass', true);
 		params.linkEnds = linkEndsDump(plans);
-		// one way on and off each end, its one guard on it (plan.js oneExitEnds; K, 2026-10-23). Off since 2026-10-24; VMAPGEN_ONE_EXIT=1 runs it.
+		// one way on and off each end, its one guard on it (plan.js oneExitEnds; the player, 2026-10-23). Off since 2026-10-24; VMAPGEN_ONE_EXIT=1 runs it.
 		if (process.env.VMAPGEN_ONE_EXIT === '1') {
 			const q = oneExitEnds(plans, Wm, Hm, blk, xorshift(((params.seed || 1) ^ 0x1e41) >>> 0), { pairs: true });
 			if (q.ends) console.error(`[gen] monolith ends: ${q.ends}, ways in closed ${q.sealed}, second stacks taken off ${q.removed}, stacks moved onto the way in ${q.moved}, ends left with a second way ${q.left}, free ends given their partner's guard ${q.paired || 0} (${q.pairLeft || 0} could not)`);
@@ -3593,7 +3645,7 @@ async function generateMap(params) {
 			console.error(`[gen] loose treasure as the template's original writes it: ${r.random} pile(s) by name written as random ones, ${r.kept} at the map's edge as gold, ${r.chests} box(es) and scroll(s) near a start castle written as chests`);
 		}
 	}
-	// What each start takes with no fight, evened once more on the finished objects (S048, K's even-starts spec of 2026-10-12): planMap's
+	// What each start takes with no fight, evened once more on the finished objects (S048, the player's even-starts spec of 2026-10-12): planMap's
 	// pass runs before the export's start-town road repair and the declip pass, and the repair clears scenery along its road (seed 5 of
 	// Coldshadow's 36x36 two players: 12 pieces, each start's walk 33 tiles longer, one start then reaches a 30,000 Relic that a stack
 	// stands diagonal to), so a start the pass had evened came out at 0.43. The same rule as planMap's, on a grid made from the objects as
@@ -3626,7 +3678,7 @@ async function generateMap(params) {
 		});
 		if (r)console.error(`[gen] starts' take with no fight, after the export's passes: ${r}`);
 	}
-	// pickups moved out from under the stacks' pictures, last, on the objects as they stand (plan.js displacePickups; K, 2026-10-23: displace,
+	// pickups moved out from under the stacks' pictures, last, on the objects as they stand (plan.js displacePickups; the player, 2026-10-23: displace,
 	// never layer). VMAPGEN_PICKUP_DISPLACE=0 off.
 	if (process.env.VMAPGEN_PICKUP_DISPLACE !== '0') {
 		// only what is written: a piece the export took off the list on purpose (the top and left edge pass) stays in the plans
@@ -3670,7 +3722,7 @@ async function generateMap(params) {
 			console.error(`[gen] guards at portals Off: ${drop.size} monster(s) at a portal end taken away after the late passes`);
 		}
 	}
-	// The same building twice in sight of itself (K, 2026-11-02, items 8 and 12), after placement so nothing else moves (the lead, 11-03: done
+	// The same building twice in sight of itself (the player, 2026-11-02, items 8 and 12), after placement so nothing else moves (the lead, 11-03: done
 	// at placement it moved about 2,500 objects): a building that shows tiles when visited (the object data's revealTiles radius: the
 	// observatory's 20, a mod's own) or a bonus building (economy.js BONUS_POOL: Tree of Knowledge, schools, shrines...) that stands nearer
 	// than its gap (its sight radius, at least VMAPGEN_SAME_TYPE_GAP, 10) to an earlier one of its type on the level is taken off. The
@@ -3706,7 +3758,7 @@ async function generateMap(params) {
 		if (lone.size) { for (const o of lone) if ((o.l || 0) === 0) gaps.push(...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)); const keep = objects.filter(o => !lone.has(o)); objects.length = 0; objects.push(...keep); for (const pl of plans) if (pl.objects) { const k2 = pl.objects.filter(o => !lone.has(o)); pl.objects.length = 0; pl.objects.push(...k2); }
 			console.error(`[gen] ${eyes.length ? 'eyes' : 'huts'} of the magi without ${eyes.length ? 'a hut' : 'an eye'} taken off: ${lone.size}`); } }
 	// A harbour boat takes the boat its nearest town's faction builds (factions/*.json "boat": a Cove town's boatCove), after
-	// placement and only where the footprint is the same, so nothing moves (K 2026-11-03, item 19a). VMAPGEN_FACTION_BOATS=0 off.
+	// placement and only where the footprint is the same, so nothing moves (the player 2026-11-03, item 19a). VMAPGEN_FACTION_BOATS=0 off.
 	if (process.env.VMAPGEN_FACTION_BOATS !== '0') {
 		const boatTpl = new Map();
 		for (const [id, o] of assetIndex.objects) if (o.type === 'boat' && !o.overrides) { const t = placeables(o)[0]; if (t) boatTpl.set(String(o.subtype), { animation: String(t.raw.animation).replace(/.def$/i, ''), mask: t.raw.mask, visitableFrom: t.raw.visitableFrom, mod: id.split(':')[0] }); }
@@ -3742,7 +3794,7 @@ async function generateMap(params) {
 		for (const o of r.posted || []) { objects.push(o); if (plans[0].objects) plans[0].objects.push(o); }
 		if (r.fixed || r.left) console.error(`[gen] starts' walk to the middle (zone ${r.middle}): ${r.bySea || 0} by sea, ${r.fixed} given a way (${r.removed} scenery object(s) taken off, ${(r.posted || []).length} guard(s) posted where it enters another zone), ${r.left} with none`);
 	}
-	// Obelisks and Grail (K, 2026-11-03: "default to template's preference 'Template' but should be toggleable and changeable for any map"),
+	// Obelisks and Grail (the player, 2026-11-03: "default to template's preference 'Template' but should be toggleable and changeable for any map"),
 	// after placement so the rest of the map is the map Template gives: 0 Template, nothing changes; 2 Off, every obelisk taken off and the
 	// map's grail object written with options.grailRadius -1, which DMB's engine (branch dmb-grail-off-1103) reads as no Grail; 1 On, a level
 	// with no obelisk gets them at the engine's rate (its 98 maps: every template carries them, about one per 1,500 tiles), one per open
@@ -3798,9 +3850,9 @@ async function generateMap(params) {
 	// Every object is written with the draw priority the engine gives its art. The engine writes zIndex 100 on a lake, a crater, a fissure, a
 	// lava flow, a canyon or a frozen lake (OBJECTS.TXT column 8, or a mod template's own zIndex), and VCMI draws such an object under every
 	// object without one (CMap::compareObjectBlitOrder). Written without it, the same art was drawn by row like a building, so a lake or a
-	// crater one row below a pickup was drawn over it (the overlap scanner on K's maps, 2026-10-18; the engine's Coldshadow seed 1 carries it on
+	// crater one row below a pickup was drawn over it (the overlap scanner on the player's maps, 2026-10-18; the engine's Coldshadow seed 1 carries it on
 	// 447 objects, ours on none). The game's own rows go by the bare def name; a mod's art, written with its folder path, takes only its own
-	// template's zIndex, as the engine writes a mod template without one at 0 (119 such templates in K's mods; the Opus Reviewer, pass 172).
+	// template's zIndex, as the engine writes a mod template without one at 0 (119 such templates in the player's mods; the Opus Reviewer, pass 172).
 	// VMAPGEN_ZINDEX=0 off.
 	const drawPriorities = () => {
 		if (process.env.VMAPGEN_ZINDEX === '0') return;
@@ -3819,7 +3871,7 @@ async function generateMap(params) {
 		if (set) console.error(`[gen] objects written to be drawn under their neighbours, as the engine draws that art: ${set}`);
 	};
 	drawPriorities();
-	// No scenery over rock or sea (K, 2026-11-12 and 13, S165: "subterranean lava decoration blockers are overlapping the edge of the terrain in some
+	// No scenery over rock or sea (the player, 2026-11-12 and 13, S165: "subterranean lava decoration blockers are overlapping the edge of the terrain in some
 	// places"; S192: "found a random waterfall in the water"). Measured on his Headquarters seed 376966728 by the factory's decor_cells.js
 	// (TemplateFactory\census\measure-decor_cells-K376966728.md): 65 scenery cells on underground rock and 58 on water, against 0 and 0 on the engine's
 	// six Headquarters maps. The last word on the ground is known only here, after the cave shaping and the shore passes, so a scenery piece (no
@@ -3828,7 +3880,7 @@ async function generateMap(params) {
 	if (process.env.VMAPGEN_SCENERY_ON_GROUND !== '0') {
 		let rockOff = 0, seaOff = 0;
 		const gone = new Set();
-		// the rule is sceneryEndFate above (a waterfall with any cell, or its anchor, on water goes whole: K's "random waterfall in the water")
+		// the rule is sceneryEndFate above (a waterfall with any cell, or its anchor, on water goes whole: the player's "random waterfall in the water")
 		for (let li = 0; li < levels.length; li++)
 			for (const o of objects) { const fate = sceneryEndFate(o, li); if (fate) { gone.add(o); if (fate === 'sea') seaOff++; else rockOff++; } }
 		if (gone.size) {
@@ -3869,7 +3921,7 @@ async function generateMap(params) {
 		return require('../biome/shores').lastLandings({ W: Wm, H: params.mapH, C: require('../biome/content'), objects: objects.filter(o => (o.l || 0) === 0), water: c => !!wet[c], ground: c => !wet[c] && !/^(wt|wa|rc)/.test(rows[(c / Wm) | 0][c % Wm]) });
 	};
 	// the roads swing: a corner between two long legs is cut in a slant, a long stretch bends (biome/roadswing.js, S752, S730). Only the road moves, over open ground; a door, a gate and the two tiles before it, a bridge and a stack's
-	// ring keep theirs. With Build Road Network Off the same tiles move unseen (Off is the plan of On, K 2026-11-05)
+	// ring keep theirs. With Build Road Network Off the same tiles move unseen (Off is the plan of On, the player 2026-11-05)
 	// Done a second time (again) when the woods of a planned map are final: laid round what stood before, a road kept its bends when the wood was gone (turns back with nothing in the way to 100 tiles: the originals 0, ours 0.3 and up to 2.1)
 	// where no road is laid while there is another way (S780, 649725916: the road to an idol left a water wheel through its closed back): behind a building's picture, and straight beside its door on a side it cannot be entered from
 	const backsOf = () => { const W1 = params.mapW, H1 = params.mapH, pics = require('../biome/pictures'), rts = pics.spriteRoots(), l = objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask && !/^(monster|randomMonster)/.test(o.type) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o)) && visitableCells(o.template, o.x, o.y).length), out = pics.roadHidden({ objects: l.map(o => ({ x: o.x, y: o.y, animation: o.template.animation })), W: W1, H: H1, roots: rts.length ? rts : [roots.userDir, roots.installDir].filter(Boolean) });
@@ -3903,7 +3955,7 @@ async function generateMap(params) {
 			const lessArms = (road, open, soft, trail = null) => { const A = require('../biome/roadarms'), its = require('../biome/bodies').drawCharacter(params.seed), N1 = Wm * Hm, piece1 = new Int32Array(N1).fill(-1), gate1 = new Uint8Array(N1), door1 = new Uint8Array(N1), towns1 = []; let k = 0, land1 = 0;
 				for (let s = 0; s < N1; s++) { if (/^(wt|wa|rc)/.test(code(s)) || (wet && wet[s])) continue; land1++; if (piece1[s] >= 0) continue; const g = code(s).slice(0, 2), q = [s]; piece1[s] = k; for (let h = 0; h < q.length; h++) for (const u of [q[h] % Wm ? q[h] - 1 : -1, q[h] % Wm < Wm - 1 ? q[h] + 1 : -1, q[h] - Wm, q[h] + Wm]) if (u >= 0 && u < N1 && piece1[u] < 0 && code(u).slice(0, 2) === g && !(wet && wet[u])) { piece1[u] = k; q.push(u); } k++; }
 				for (const o of objects) { if ((o.l || 0) !== 0 || !o.template || !o.template.mask || /^(monster|randomMonster)/.test(o.type) || (REMOVABLE_TYPES.has(o.type) && !oneSided(o))) continue; const town = /^(town|randomTown)$/.test(o.type); for (const [x, y] of visitableCells(o.template, o.x, o.y)) { const l = [[0, 1], [0, 0], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1]].filter(([a, b]) => x + a >= 0 && y + b >= 0 && x + a < Wm && y + b < Hm).map(([a, b]) => (y + b) * Wm + x + a); if (town) towns1.push(l); for (const c of town ? l : l.slice(0, 2)) (town ? gate1 : door1)[c] = 1; } }
-				const base = { W: Wm, H: Hm, gate: c => !!gate1[c], door: c => !!door1[c], piece: c => piece1[c], towns: towns1, passes: (its.passes || [0])[0], rng: xorshift(((params.seed || 1) ^ (again ? 0x61a3 : 0x41a3)) >>> 0) }, goal = Math.round(its.arms[0] * land1 / 1000), a = A.spareArms({ ...base, cells: road, goal }), b = A.oneOfTwo({ ...base, cells: a.cells, open: c => c % Wm > 0 && c % Wm < Wm - 1 && c >= Wm && c < N1 - Wm && open(c), soft, goal: Math.max(3, its.arms[2]) });
+				const base = { W: Wm, H: Hm, gate: c => !!gate1[c], door: c => !!door1[c], piece: c => piece1[c], towns: towns1, passes: (its.passes || [0])[0], rng: xorshift(((params.seed || 1) ^ (again ? 0x61a3 : 0x41a3)) >>> 0) }, goal = Math.round(its.arms[0] * land1 / 1000), a = A.spareArms({ ...base, cells: road, goal, least: (q => (q && q.roads === 'own' ? Math.round((q.roadGoal || 0) * land1 / 1000) : 0))((params.biomes || {}).mapPlan) }), b = A.oneOfTwo({ ...base, cells: a.cells, open: c => c % Wm > 0 && c % Wm < Wm - 1 && c >= Wm && c < N1 - Wm && open(c), soft, goal: Math.max(3, its.arms[2]) });
 				if (trail) for (const [c, u] of b.from) if (!trail.has(c)) trail.set(c, u); if (a.off || b.joined) console.error(`[gen] the plan's roads to doors that are no castle's: ${a.was}, ${a.now} left (its original's number gives ${goal}), ${a.off} tile(s) taken up; road with another arm beside it ${b.was.toFixed(0)} percent, now ${b.now.toFixed(0)} (its original ${its.arms[2]}), ${b.joined} arm(s) led over to the other`); return b; };
 			// a planned net has as many rings as its map drew, and few maps draw more than one
 			// the road runs along every lane of a plan with lanes (S883)
@@ -3926,12 +3978,14 @@ async function generateMap(params) {
 			const doors9 = objects.filter(o => (o.l || 0) === 0 && /^(town|randomTown)$/.test(o.type) && o.template && o.template.mask).map(o => { const v = visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y]; return [[0, 1], [0, 0], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]].map(([a, b]) => [v[0] + a, v[1] + b]).filter(([x, y]) => x >= 0 && y >= 0 && x < Wm && y < Hm).map(([x, y]) => y * Wm + x); }), nets9 = RS.netsOf({ W: Wm, H: Hm, cells: old9.length ? cells : had, towns: doors9 });
 			let passed = null, castled = [0, 0], free9 = null, soft9 = null; const onePass = () => { const its = own4.passes || [12, 1], pieceAt = new Int32Array(Wm * Hm).fill(-1); let k = 0; for (let s = 0; s < Wm * Hm; s++) { if (pieceAt[s] >= 0 || /^(wt|wa|rc)/.test(code(s)) || (wet && wet[s])) continue; const g = code(s).slice(0, 2), q = [s]; pieceAt[s] = k; for (let h = 0; h < q.length; h++) for (const u of [q[h] % Wm ? q[h] - 1 : -1, q[h] % Wm < Wm - 1 ? q[h] + 1 : -1, q[h] - Wm, q[h] + Wm]) if (u >= 0 && u < Wm * Hm && pieceAt[u] < 0 && code(u).slice(0, 2) === g && !(wet && wet[u])) { pieceAt[u] = k; q.push(u); } k++; }
 				const ends = new Set(), houses = []; for (const o of objects) if ((o.l || 0) === 0 && o.template && o.template.mask && !/^(monster|randomMonster)/.test(o.type) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o))) { const at = []; for (const [x, y] of visitableCells(o.template, o.x, o.y)) { at.push(y * Wm + x); for (const [a, b] of allowedDirs(o.template)) if (!a !== !b && x + a >= 0 && x + a < Wm && y + b >= 0 && y + b < Hm) at.push((y + b) * Wm + x + a); } for (const c of at) ends.add(c); houses.push({ at, keep: /^(town|randomTown)$/.test(o.type) }); }
+				// what a step asks about a tile does not change while it works: the answer is kept for the length of one call (140 seconds of a 252x252 map went into these questions, S952)
+				const once9 = f => { const m = new Int8Array(Wm * Hm); return c => { const v = m[c]; if (v) return v > 0; const y = !!f(c); m[c] = y ? 1 : -1; return y; }; };
 				const round9 = c => [-1, 0, 1].flatMap(b => [-1, 0, 1].map(a => { const x = c % Wm + a, y = ((c / Wm) | 0) + b; return x >= 0 && y >= 0 && x < Wm && y < Hm ? y * Wm + x : -1; })), free1 = c => dry1(c) && !river1(c) && !back[c] && c % Wm > 0 && c % Wm < Wm - 1 && c >= Wm && c < Wm * (Hm - 1);
 				free9 = c => free1(c) && !over.has(c); soft9 = c => free1(c) && over.has(c) && new Set(round9(c).map(u => (u < 0 ? -1 : ground[u])).filter(g => g >= 0)).size <= 1;
-				const p = RS.onePassage({ W: Wm, H: Hm, cells: lessArms(r.cells, c => dry1(c) && !river1(c) && !back[c] && !over.has(c) && !ring1[c], soft9, r.from).cells, towns: doors9, piece: c => pieceAt[c], /* the outer lanes join the middle one at both ends, and castles come to it (S883) */ cap: Math.max(1, its[1]) + (lanes9 ? lanes9.k : 0), goal: Math.ceil(1.25 * its[0]) + (lanes9 ? 2 * lanes9.k : 0), houses, door: c => ends.has(c), open: c => free1(c) && !over.has(c) && !ring1[c], soft: c => free1(c) && over.has(c) && round9(c).every(u => u < 0 || pieceAt[u] === pieceAt[c]) && new Set(round9(c).map(u => (u < 0 ? -1 : ground[u])).filter(g => g >= 0)).size <= 1, rng: rngD });
+				const p = RS.onePassage({ W: Wm, H: Hm, cells: lessArms(r.cells, c => dry1(c) && !river1(c) && !back[c] && !over.has(c) && !ring1[c], soft9, r.from).cells, towns: doors9, piece: c => pieceAt[c], /* the outer lanes join the middle one at both ends, and castles come to it (S883) */ cap: Math.max(1, its[1]) + (lanes9 ? lanes9.k : 0), goal: Math.ceil(1.25 * its[0]) + (lanes9 ? 2 * lanes9.k : 0), houses, door: c => ends.has(c), open: once9(c => free1(c) && !over.has(c) && !ring1[c]), soft: once9(c => free1(c) && over.has(c) && round9(c).every(u => u < 0 || pieceAt[u] === pieceAt[c]) && new Set(round9(c).map(u => (u < 0 ? -1 : ground[u])).filter(g => g >= 0)).size <= 1), rng: rngD });
 				// off the foot of any other building too: the landmark of the middle was set on a tile of the road (R4, seed 649725915 at 35,38)
 				const bodies9 = objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask && !/^(monster|randomMonster|town|randomTown)/.test(o.type) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o))).map(o => { const v = visitableCells(o.template, o.x, o.y); if (!v.length) return null; const own = new Set(v.map(([x, y]) => y * Wm + x)), l = blockingCells(o.template, o.x, o.y).filter(([x, y]) => x >= 0 && y >= 0 && x < Wm && y < Hm).map(([x, y]) => y * Wm + x).filter(c => !own.has(c)); return l.some(c => p.cells.has(c)) ? new Set(l) : null; }).filter(Boolean);
-				const q9 = RS.clearOf({ W: Wm, H: Hm, cells: p.cells, pics: [...(back.towns || []), ...bodies9], piece: c => pieceAt[c], door: c => ends.has(c), open: c => free1(c) && !over.has(c) && !ring1[c], soft: c => free1(c) && over.has(c) && new Set(round9(c).map(u => (u < 0 ? -1 : ground[u])).filter(g => g >= 0)).size <= 1, rng: rngD }); for (const [c, u] of q9.from) if (!p.from.has(c)) p.from.set(c, u); p.cells = q9.cells; castled = [q9.moved + q9.gone, q9.left];
+				const q9 = RS.clearOf({ W: Wm, H: Hm, cells: p.cells, pics: [...(back.towns || []), ...bodies9], piece: c => pieceAt[c], door: c => ends.has(c), open: once9(c => free1(c) && !over.has(c) && !ring1[c]), soft: once9(c => free1(c) && over.has(c) && new Set(round9(c).map(u => (u < 0 ? -1 : ground[u])).filter(g => g >= 0)).size <= 1), rng: rngD }); for (const [c, u] of q9.from) if (!p.from.has(c)) p.from.set(c, u); p.cells = q9.cells; castled = [q9.moved + q9.gone, q9.left];
 				r.cells = p.cells; for (const [c, u] of p.from) if (!r.from.has(c)) r.from.set(c, u); passed = passed ? { ...p, was: passed.was, joined: passed.joined + p.joined, parted: passed.parted + p.parted } : p; }; if (again) onePass();
 			const light = c => !planRange || !planRange[c]; /* the woods make way for a road, the ranges and the walls between two grounds do not (which piece stands on a tile is drawn anew after this: artpass.js) */
 			const inW1 = (x, y) => (x >= 0 && y >= 0 && x < Wm && y < Hm ? y * Wm + x : -1); let idle = 0; if (again) { const doorAt = new Uint8Array(Wm * Hm), things = []; for (const o of objects) { if ((o.l || 0) !== 0 || !o.template || !o.template.mask || /^(monster|randomMonster)/.test(o.type)) continue; const v = visitableCells(o.template, o.x, o.y); if (!v.length) continue; things.push([...blockingCells(o.template, o.x, o.y), ...v].filter(([x, y]) => x >= 0 && y >= 0 && x < Wm && y < Hm).map(([x, y]) => y * Wm + x)); if (REMOVABLE_TYPES.has(o.type) && !oneSided(o)) continue; for (const [x, y] of v) { put(doorAt, x, y); for (const [a, b] of allowedDirs(o.template)) if (!a !== !b) put(doorAt, x + a, y + b); } }
@@ -3976,7 +4030,7 @@ async function generateMap(params) {
 				if (hit < 0) continue; let c = hit, last = hit; for (; c >= 0; c = prev.get(c)[0]) { r.cells.add(c); squared++; last = c; } if (side(last).includes(inW(...v))) r.cells.add(inW(...v)); }
 			{ const e = RS.stepLong({ W: Wm, H: Hm, cells: r.cells, open: c => !back[c] && !ring1[c] && (okT(c) || (over.has(c) && dry1(c) && !river1(c) && !r.cells.has(c) && new Set([-1, 0, 1].flatMap(b => [-1, 0, 1].map(a => ground[c + b * Wm + a])).filter(g => g >= 0)).size <= 1)), fixed: c => !!stay[c] }); if (e.stepped) { r.cells = e.cells; for (const [c, u] of e.from) if (!r.from.has(c)) r.from.set(c, u); squared += e.stepped; } } }
 			// no way out and back round nothing
-			if (again && free9) { const gates9 = new Set(doors9.map(l => l.find(c => r.cells.has(c))).filter(c => c !== undefined)); for (const o of objects) if ((o.l || 0) === 0 && o.template && o.template.mask && !/^(monster|randomMonster|town|randomTown)/.test(o.type) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o))) for (const [x, y] of visitableCells(o.template, o.x, o.y)) { gates9.add(y * Wm + x); gates9.add((y + 1) * Wm + x); } const e = require('../biome/roadarms').shortcuts({ W: Wm, H: Hm, cells: r.cells, open: c => free9(c) && !ring1[c], soft: c => soft9(c) && light(c) && !ring1[c], keep: c => gates9.has(c) || river1(c), /* before a castle; the road elsewhere on 649725946 is as Kaylan has seen it */ at: (l => c => l.some(t => Math.max(Math.abs(t % Wm - c % Wm), Math.abs(((t / Wm) | 0) - ((c / Wm) | 0))) <= 2))(doors9.map(l => l[0]).filter(c => c !== undefined)) }); if (e.cut) { r.cells = e.cells; for (const [c, u] of e.from) if (!r.from.has(c)) r.from.set(c, u); squared += e.off; console.error(`[gen] ${e.cut} way(s) out and back round nothing taken straight, ${e.off} tile(s) less`); }
+			if (again && free9) { const gates9 = new Set(doors9.map(l => l.find(c => r.cells.has(c))).filter(c => c !== undefined)); for (const o of objects) if ((o.l || 0) === 0 && o.template && o.template.mask && !/^(monster|randomMonster|town|randomTown)/.test(o.type) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o))) for (const [x, y] of visitableCells(o.template, o.x, o.y)) { gates9.add(y * Wm + x); gates9.add((y + 1) * Wm + x); } const e = require('../biome/roadarms').shortcuts({ W: Wm, H: Hm, cells: r.cells, open: c => free9(c) && !ring1[c], soft: c => soft9(c) && light(c) && !ring1[c], keep: c => gates9.has(c) || river1(c), /* before a castle; the road elsewhere on 649725946 is as the player has seen it */ at: (l => c => l.some(t => Math.max(Math.abs(t % Wm - c % Wm), Math.abs(((t / Wm) | 0) - ((c / Wm) | 0))) <= 2))(doors9.map(l => l[0]).filter(c => c !== undefined)) }); if (e.cut) { r.cells = e.cells; for (const [c, u] of e.from) if (!r.from.has(c)) r.from.set(c, u); squared += e.off; console.error(`[gen] ${e.cut} way(s) out and back round nothing taken straight, ${e.off} tile(s) less`); }
 				// and no box or ladder of road that several of the last roads made side by side (649725946: rungs at 64 to 67, 6 to 11 beside the town; R8)
 				const b9 = require('../biome/roadarms').noBoxes({ W: Wm, H: Hm, cells: r.cells, door: c => gates9.has(c), most: 36 }); if (b9.off) { r.cells = b9.cells; squared += b9.off; console.error(`[gen] small boxes of road among the last roads: ${b9.boxes} opened, ${b9.off} tile(s) less`); } }
 			// the bends once more, for the arms led anew since the first time (S824: "the original's road goes diagonally, step by step, where ours turns at right angles"); trees and bushes make way, no mountain and no lake
@@ -4039,7 +4093,7 @@ async function generateMap(params) {
 	// beside them, by scenery or by that stack a tile on, never by a new one: which piece has a guard at all is settled earlier (guardhigh.js)
 	const DEAR = /^(randomArtifactRelic|randomArtifactMajor|pandoraBox|artifact|spellScroll)$/;
 	// and on every level of a template's map (S811: Coldshadow's high dwellings stand on both); Classic's open field is the surface's alone
-	const highFronts = (again, li = 0) => { const dw = !!params.biomes && Number(params.biomes.guardDwellings) !== 0, dear = again && !!params.biomes && (params.biomes.guardTreasure === undefined || Number(params.biomes.guardTreasure) !== 0); /* and once on a template whose settings ask for it (`dwellFront`): 6 of 11 Golem Factories were entered past their stack (S055, S730) */ if ((zonePlan ? ownSet.dwellFront && !again : params.biomes && ((params.biomes.openGround && params.biomes.openGround.field) || params.biomes.mapPlan)) && (dw || dear) && levels[li] && tilesByLevel[levels[li].name] && plans[li] && plans[li].zone) {
+	const highFronts = (again, li = 0, last = false) => { const dw = !!params.biomes && Number(params.biomes.guardDwellings) !== 0, dear = again && !!params.biomes && (params.biomes.guardTreasure === undefined || Number(params.biomes.guardTreasure) !== 0); /* and once on a template whose settings ask for it (`dwellFront`): 6 of 11 Golem Factories were entered past their stack (S055, S730) */ if ((last || (zonePlan ? ownSet.dwellFront && !again : params.biomes && ((params.biomes.openGround && params.biomes.openGround.field) || params.biomes.mapPlan))) && (dw || dear) && levels[li] && tilesByLevel[levels[li].name] && plans[li] && plans[li].zone) {
 		const Wm = params.mapW, Hm = params.mapH, rows = tilesByLevel[levels[li].name], pl = plans[li], wet = pl.p && pl.p.water, code = c => rows[(c / Wm) | 0][c % Wm], isRoad = c => /^..\d+[_|+-]./.test(code(c)) || (li === 0 && undrawnRoad.has(c));
 		const { coverFronts } = require('../biome/dwellfront'), { stepsHeld, holdsFrom, watchedBy } = require('../biome/stepguard'), { staysJoined } = require('../biome/openfield'), { singleTemplate } = require('../biome/decor'), { xorshift } = require('../wfc/solver');
 		const isStack = o => /^(monster|randomMonster)/.test(o.type), inb = (x, y) => x >= 0 && y >= 0 && x < Wm && y < Hm, rng = xorshift(((Number(params.seed) || 1) ^ (again ? 0x3a77 : 0x55d4)) >>> 0 || 1);
@@ -4050,6 +4104,8 @@ async function generateMap(params) {
 			const own = blockingCells(o.template, o.x, o.y), g = REMOVABLE_TYPES.has(o.type) && !oneSided(o) ? loot : taken; for (const [x, y] of [...own, ...v]) if (inb(x, y)) g[y * Wm + x] = OCCUPIED;
 			if (!v.length) continue; const front = v.flatMap(([x, y]) => allowedDirs(o.template).map(([a, b]) => [x + a, y + b])).filter(([x, y]) => inb(x, y)).map(([x, y]) => y * Wm + x), d = { front, o, at: v[0][1] * Wm + v[0][0] }; doors.push(d);
 			if (/^(town|randomTown|monolith|subterraneanGate)/.test(o.type)) for (const c of front) gate[c] = 1;
+			// and the second row before a town's gate stays open too (S953): no scenery and no stack of this pass on it
+			if (/^(town|randomTown)$/.test(o.type)) for (const [x, y] of v) for (let a = -1; a <= 1; a++) if (inb(x + a, y + 2)) gate[(y + 2) * Wm + x + a] = 1;
 			if (/^creatureGenerator/.test(o.type)) { d.level = Math.max(dwellingLevels.get(`${o.type}|${o.subtype}`) || 0, zonePlan && (ownSet.extraDwellings || []).some(q => q.subtype === o.subtype) ? 4 : 0);   // a Golem Factory is listed by its first creature, a stone golem
 				if (dw && d.level >= 4) dwellings.push(d); }
 			if (dear && DEAR.test(o.type)) pieces.push(d); else if (dear && own.length === 1 && /^(resource|randomResource|treasureChest|campfire)$/.test(o.type)) cheap.push(d);
@@ -4085,7 +4141,7 @@ async function generateMap(params) {
 				if (h !== g && !strong(h, g)) for (const k of ['type', 'subtype', 'options', 'guardCreature', 'template']) { const a = g.o[k], z = h.o[k]; if (z === undefined) delete g.o[k]; else g.o[k] = z; if (a === undefined) delete h.o[k]; else h.o[k] = a; }
 				[d.o.x, d.o.y, q.o.x, q.o.y] = [q.o.x, q.o.y, d.o.x, d.o.y]; [d.front, d.at, q.front, q.at] = [q.front, q.at, d.front, d.at]; for (const o of [d.o, q.o, g.o, h.o]) o.instanceName = name(o); traded++; } }
 		if (b.fronts) console.error(`[gen] dear pieces with a stack beside them: ${behind.length}, ${b.fronts} open from behind: ${b.closed} tile(s) closed with scenery (${refused() - no0} refused), ${b.moved} stack(s) moved, ${traded} traded places with a cheap one behind a stack, ${b.left - traded} left`);
-		if (r.fronts) console.error(`[gen] ${zonePlan ? `dwelling fronts, level ${li}` : 'Open Country'}: ${dwellings.length} dwelling(s) of level 4 and up, ${r.fronts} entered past the stack: ${r.closed} tile(s) closed with scenery (refused: ${kept.road} on a road or at a gate, ${kept.door} the last way in of a building, ${kept.way} the only way, ${kept.walk} the only way without a fight), ${r.moved} stack(s) moved, ${r.posted} set, ${r.left} front(s) left${again ? ', once more at the end' : ''}`);
+		if (r.fronts) console.error(`[gen] ${zonePlan || last ? `dwelling fronts, level ${li}` : 'Open Country'}: ${dwellings.length} dwelling(s) of level 4 and up, ${r.fronts} entered past the stack: ${r.closed} tile(s) closed with scenery (refused: ${kept.road} on a road or at a gate, ${kept.door} the last way in of a building, ${kept.way} the only way, ${kept.walk} the only way without a fight), ${r.moved} stack(s) moved, ${r.posted} set, ${r.left} front(s) left${again ? ', once more at the end' : ''}`);
 	} };
 	for (let li = 0; li < (zonePlan ? levels.length : 1); li++) highFronts(false, li);
 	// stacks that guard nothing go, on neutral land and never at a way between two lands (biome/idlestacks.js, R46, S730)
@@ -4175,6 +4231,11 @@ async function generateMap(params) {
 		let fs0 = (Math.imul((Number(params.seed) || 1) ^ 0x728c5, 0x9e3779b1) >>> 0) || 1; const rng = () => { fs0 = (fs0 + 0x6D2B79F5) >>> 0; let t = fs0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 		const blk = new Uint8Array(Wm * Hm), hold = new Uint8Array(Wm * Hm), taken = new Uint8Array(Wm * Hm), ring = new Uint8Array(Wm * Hm), calm = new Uint8Array(Wm * Hm), code = c => rows[(c / Wm) | 0][c % Wm], put = (g, x, y) => { if (x >= 0 && y >= 0 && x < Wm && y < Hm) g[y * Wm + x] = 1; };
 		for (let c = 0; c < Wm * Hm; c++) { if (/^(wt|wa|rc)/.test(code(c)) || (wet && wet[c])) taken[c] = 1; if (/^..\d+[_|+-]./.test(code(c)) || undrawnRoad.has(c)) hold[c] = 1; }
+		// what stands on the water is no part of the land: the steps below drew reefs anew as grass hills (R28) and let a sea building and a land building of the same foot change places, so camps stood in the sea and buoys on
+		// land (S951, S956). All of it waits outside until they are done; where a boat lands is read before
+		const shore = landings();
+		const atSea = objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask && [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)].some(([x, y]) => x >= 0 && y >= 0 && x < Wm && y < Hm && /^(wt|wa)/.test(code(y * Wm + x)))), sea1 = new Set(atSea);
+		if (atSea.length) { for (const o of atSea) for (const [x, y] of [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)]) put(taken, x, y); const dry1 = objects.filter(o => !sea1.has(o)); objects.length = 0; for (const o of dry1) objects.push(o); }
 		for (const o of objects) {
 			if ((o.l || 0) !== 0 || !o.template || !o.template.mask) continue;
 			// a pickup and a stack leave their tile open once taken or beaten; without a fight a stack's ring is a wall
@@ -4183,7 +4244,7 @@ async function generateMap(params) {
 			for (const [x, y] of blockingCells(o.template, o.x, o.y)) put(soft ? hold : taken, x, y);
 			for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) { put(soft ? hold : taken, vx, vy); put(hold, vx, vy); if (stack) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { put(hold, vx + a, vy + b); put(ring, vx + a, vy + b); } else if (!soft) for (const [a, b] of allowedDirs(o.template)) put(hold, vx + a, vy + b); }
 		}
-		const shore = landings(); for (const c of shore) hold[c] = 1;
+		for (const c of shore) hold[c] = 1;
 		for (let c = 0; c < blk.length; c++) { if (taken[c]) blk[c] = OCCUPIED; if (taken[c] || ring[c]) calm[c] = OCCUPIED; }
 		// the ways stay whole, with a fight and without one: the open tiles round a clump reach each other without it
 		const joined = g => cells => require('../biome/openfield').staysJoined({ W: Wm, H: Hm, open: c => !g[c], cells }), walk = joined(blk), noFight = joined(calm);
@@ -4258,7 +4319,7 @@ async function generateMap(params) {
 			if (Math.min(Wm, Hm) >= 140) {
 				const { gather, woodsOf } = require('../biome/gatherwoods'), { isPlainScenery } = require('../biome/artpass'), inMap = (x, y) => x >= 0 && y >= 0 && x < Wm && y < Hm, fixed = new Uint8Array(Wm * Hm), wood = new Uint8Array(Wm * Hm), stay = new Uint8Array(Wm * Hm);
 				// the ranges and the walls round the side lands and the middle stay as the plan has them; what stands inside a walled middle is gathered like the rest (72x72, seed 60010: small plants at even distances all over the sand)
-				for (let c = 0; c < Wm * Hm; c++) { if (planRange[c]) fixed[c] = 1; const x = c % Wm, y = (c / Wm) | 0; if (mapPlan.big && roles[Z[c]] === 'middle') continue;   // the wall of a wild land stands on the countries' side: its own woods may leave the seam, or it is walled twice
+				for (let c = 0; c < Wm * Hm; c++) { if (planRange[c] || /^(wt|wa|rc)/.test(code(c))) fixed[c] = 1; /* no wood is gathered on the water (R28) */ const x = c % Wm, y = (c / Wm) | 0; if (mapPlan.big && roles[Z[c]] === 'middle') continue;   // the wall of a wild land stands on the countries' side: its own woods may leave the seam, or it is walled twice
 					for (let b = -2; b <= 2 && !fixed[c]; b++) for (let a = -2; a <= 2; a++) if (inMap(x + a, y + b) && Z[(y + b) * Wm + x + a] !== Z[c]) { fixed[c] = 1; break; } }
 				const off = new Set(); for (const o of objects) { if ((o.l || 0) !== 0 || !isPlainScenery(o)) continue; const at = blockingCells(o.template, o.x, o.y).filter(([x, y]) => inMap(x, y)).map(([x, y]) => y * Wm + x); if (!at.length || at.some(c => fixed[c] || wood[c])) continue; off.add(o); for (const c of at) wood[c] = 1; }
 				const others = new Set(); for (const o of objects) if (!off.has(o) && (o.l || 0) === 0 && o.template && o.template.mask) for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (inMap(x, y)) others.add(y * Wm + x); for (const c of others) wood[c] = 0;
@@ -4275,7 +4336,7 @@ async function generateMap(params) {
 			}
 			// the woods first, with room for the treasure rooms that are dug into them
 			shapeWoods(woodShare + 0.01 + 0.0006 * (own1.rooms || 0) * ((own1.roomSize || 0) + 2), 'before the ways'); told('shaped');
-			// the special buildings keep their kind (S350, K's slider): each comes once or twice, so the step that makes fewer kinds of building, each more often, had turned the university and the sanctuary into something frequent
+			// the special buildings keep their kind (S350, the player's slider): each comes once or twice, so the step that makes fewer kinds of building, each more often, had turned the university and the sanctuary into something frequent
 			const SPECIAL = new Set(Object.keys(require('../biome/special').RATES).map(k => k.replace(/Snow$/, '')));
 			const list = here.filter(o => !FIXED.test(o.type) && !SPECIAL.has(o.type.replace('DUPLICATE', '')) && !isStack(o) && !REMOVABLE_TYPES.has(o.type) && visitableCells(o.template, o.x, o.y).length).map(o => ({ o, key: `${o.type}|${o.subtype}`, bank: /^(creatureBank|dragonUtopia|crypt)$/.test(o.type), land: Z[tileOf(o)] })), kindsBefore = new Set(list.map(b => b.key)).size;
 			// one building may stand for another where its feet fall on the other's, its door is at the same tile and is entered from every side the other's was; the tiles it does not need get scenery
@@ -4444,7 +4505,7 @@ async function generateMap(params) {
 				const inner = c => { for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const x = c % Wm + a, y = ((c / Wm) | 0) + b; if (x >= 0 && y >= 0 && x < Wm && y < Hm && Z[y * Wm + x] !== Z[c]) return false; } return true; }, solid = new Set(objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask && !gone.has(o) && !isStack(o) && visitableCells(o.template, o.x, o.y).length).flatMap(o => [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)].map(([x, y]) => y * Wm + x))), firmAt = c => !solid.has(c), housed = new Set(objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask && !gone.has(o) && !isStack(o) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o))).flatMap(o => visitableCells(o.template, o.x, o.y)).map(([x, y]) => y * Wm + x));   // housed: a building's own tile, where a road ends
 				const jail = new Set(objects.filter(o => (o.l || 0) === 0 && o.type === 'prison' && o.template && !gone.has(o)).flatMap(o => [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)]).map(([x, y]) => y * Wm + x)), takes = c => !jail.has(c) && !housed.has(c) /* no road goes on through a building (S780) */ && (!taken[c] || (inner(c) && (alone.get(c) || []).some(o => !gone.has(o)) && firmAt(c))),   /* no road under a prison (S053, R17) */ back1 = backsOf(), dearR = c => (back1[c] ? 8 : 0) + ([c % Wm ? c - 1 : c, c % Wm < Wm - 1 ? c + 1 : c, c - Wm, c + Wm].some(u => u >= 0 && u < Wm * Hm && String(code(u)).slice(0, 2) !== String(code(c)).slice(0, 2)) ? 3 : 0) + (taken[c] ? 4 : 0) + (lootAt[c] ? 6 : 0) + (ring[c] ? 5 : 0) + (near8(c) > 3 ? 1.2 : 0), net1 = mapPlan.roads === 'net', letters = ['pd', 'pg', 'pc'], had1 = new Set(); if (net1) for (let c = 0; c < Wm * Hm; c++) if ((partsR(c) || [])[2]) had1.add(c);
 				const OR = require('../biome/ownroads'), r = net1 ? { roads: [], none: 0, why: [], ...(a => { const b = OR.branches({ ...a, cells: a.cells, goals: keen1 }); if (b.cells.size >= 0.85 * want1) return b; const b2 = OR.branches({ ...a, cells: b.cells, goals: doors1, want: 0.85 * want1, ends: b.ends }); for (const [c, u] of b2.from) if (!b.from.has(c)) b.from.set(c, b.from.get(u) === undefined ? u : b.from.get(u)); return { cells: b2.cells, from: b.from, laid: b.laid + b2.laid }; })({ W: Wm, H: Hm, cells: had1, open: takes, land: c => Z[c], dear: dearR, shut: c => housed.has(c), rng, want: want1, most: 40, ends: Math.max(0, Math.round(require('../biome/bodies').drawCharacter(params.seed).arms[0] * ground1 / 1000) - require('../biome/roadarms').endsOf({ W: Wm, H: Hm, cells: had1, gate: (g => c => g.has(c))(new Set(objects.filter(isTown).flatMap(t => { const v = wayIn(t); return v && v.front !== undefined ? [v.front, v.door, v.front + 1, v.front - 1] : []; }))) })) }) } : OR.ownRoads({ W: Wm, H: Hm, castles, open: (c, k) => Z[c] === k.land && takes(c), dear: dearR, rng });
-				// every start has a road at its gate, and no road stops short of a town's (R14, the lead 2026-12-27; Kaylan: "pavillion town that doesn't have a road"): such a town gets a short one, to the nearest road or door of its land. Of the other towns as many stay without as on the map's own original, those farthest from a road
+				// every start has a road at its gate, and no road stops short of a town's (R14, the lead 2026-12-27; the player: "pavillion town that doesn't have a road"): such a town gets a short one, to the nearest road or door of its land. Of the other towns as many stay without as on the map's own original, those farthest from a road
 				const gated = [0, 0]; { const rngT = xorshift(((params.seed || 1) ^ 0x6a7e) >>> 0), doorsT = here.filter(o => !gone.has(o) && (o.l || 0) === 0 && o.type !== 'prison' && !isStack(o) && !isTown(o) && !(REMOVABLE_TYPES.has(o.type) && !oneSided(o)) && visitableCells(o.template, o.x, o.y).length).map(o => ({ ...wayIn(o), land: Z[tileOf(o)] })).filter(g => g.front !== undefined);
 					const all1 = objects.filter(isTown).map(t => ({ t, w: wayIn(t) })).filter(v => v.w), near1 = v => Math.min(99, ...[...r.cells].map(c => farT(c, v.w.door))), own1 = require('../biome/bodies').drawCharacter(params.seed).bareTowns, may = own1 === null || own1 === undefined ? all1.length : Math.floor(own1 * all1.length); let lone1 = all1.filter(v => !r.cells.has(v.w.front)).length;
 					for (const { t, w } of all1.map(v => [first1.some(q => q[0] === v.t) ? -1 : near1(v), v]).sort((p, q) => p[0] - q[0]).map(v => v[1])) { if (r.cells.has(w.front)) continue; if (lone1 <= may && !first1.some(v => v[0] === t) && near1({ w }) > 3) continue; lone1--; const land = Z[tileOf(t)], goal = [...doorsT.filter(g => g.land === land), ...[...r.cells].filter(c => Z[c] === land && !housed.has(c)).map(c => ({ door: c, front: c }))];
@@ -4669,12 +4730,12 @@ async function generateMap(params) {
 			{ recount(); const starts = (pl.playerStarts || []).map((q, i) => { const t = here.find(o => /^(town|randomTown)$/.test(o.type) && Math.max(Math.abs(o.x - q.x), Math.abs(o.y - q.y)) <= 4 && Z[tileOf(o)] === i); if (!t) return null; const c = tileOf(t), f = allowedDirs(t.template).map(([a, b]) => c + b * Wm + a).find(u => u >= 0 && u < Wm * Hm && !calm[u]); return f === undefined ? null : [f, i]; }).filter(Boolean);
 				const own = new Map(roles.map((r, z) => [z, r === 'bay' && pl.mapLay.owners[z] ? pl.mapLay.owners[z][0] : -1])), a = keepApart({ W: Wm, H: Hm, zone: Z, from: starts, calm: c => !calm[c], mine: (land, z) => z === land || (bare1 && own.get(z) === land), shut: c => !hold[c] && whole([c]) && lay(c), post: c => { if (taken[c] || lootAt[c]) return false; post(c, usual); return !!ring[c]; } });
 				if (starts.length < (pl.playerStarts || []).length || a.shut || a.posted || a.left) console.error(`[gen] the plan's starts kept apart: ${starts.length} of ${(pl.playerStarts || []).length} walked, ${a.shut} tile(s) shut, ${a.posted} stack(s) posted${a.left ? `, ${a.left} STILL OPEN at ${a.steps.map(([c, z]) => `${c % Wm},${(c / Wm) | 0} from land ${z}`).join(' ')}` : ''}`); }
-			// piles, chests, artifacts and stacks to the numbers of the map's own original (S824, Kaylan on another template: "ours looks rich"; Shadow Valleys has 36 piles, 10 artifacts and 88 stacks, ours had 66, 1 and 62): what lies behind a stack becomes an artifact, the piles past the number
+			// piles, chests, artifacts and stacks to the numbers of the map's own original (S824, the player on another template: "ours looks rich"; Shadow Valleys has 36 piles, 10 artifacts and 88 stacks, ours had 66, 1 and 62): what lies behind a stack becomes an artifact, the piles past the number
 			// go, from the lands that have most of them, and stacks come to loot, mines and dwellings that have none. No start loses its way without a fight to its sawmill and its ore pit
 			{ recount(); lootAt.fill(0); for (const o of objects) if ((o.l || 0) === 0 && o.template && REMOVABLE_TYPES.has(o.type) && !isStack(o) && !oneSided(o)) lootAt[tileOf(o)] = 1; eyes(); const rk = xorshift(((params.seed || 1) ^ 0x71c5) >>> 0); for (let k = 0; k < 6; k++) rk();
 				let land9 = 0; const size9 = roles.map(() => 0); for (let c = 0; c < Wm * Hm; c++) if (!/^(wt|wa|rc)/.test(code(c)) && !(wet && wet[c])) { land9++; if (Z[c] >= 0) size9[Z[c]]++; } const goal9 = k => own1[k] * land9 / 1000, live = re => objects.filter(o => (o.l || 0) === 0 && o.template && !gone.has(o) && re.test(o.type) && !(oneSided(o) && !/^prison/.test(o.type))), ART = /^(randomArtifact|artifact|spellScroll|pandoraBox)/, PILE = /^(resource|randomResource|campfire)$/, CHEST = /^treasureChest$/, STACK = /^(monster|randomMonster)/;
 				const n8 = c => { const x = c % Wm, y = (c / Wm) | 0, l = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && x + a >= 0 && y + b >= 0 && x + a < Wm && y + b < Hm) l.push((y + b) * Wm + x + a); return l; }, far = (a, b) => Math.max(Math.abs(a % Wm - b % Wm), Math.abs(((a / Wm) | 0) - ((b / Wm) | 0))), count = () => [ART, PILE, CHEST, STACK].map(k => live(k).length), was = count(), mix = l => l.map(v => [rk(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
-				const watch = c => objects.filter(o => (o.l || 0) === 0 && isStack(o) && o.template && !gone.has(o) && far(tileOf(o), c) <= 1), turn = (o, type) => { /* the chest it is made after is taken before it is one itself: it read its own 'object', and the engine refused the map (Unknown entity 'treasureChest::object') */ const chest9 = type === 'treasureChest' ? live(CHEST).find(q => q !== o && q.subtype !== 'object') : null, t = type === 'treasureChest' ? (chest9 || {}).template : OBJECT_TEMPLATES.randomArtifact; if (!t) return false; o.type = type; o.subtype = chest9 ? chest9.subtype : 'object'; delete o.options; o.template = JSON.parse(JSON.stringify({ animation: t.animation, editorAnimation: t.editorAnimation || '', mask: t.mask, ...(t.visitableFrom ? { visitableFrom: t.visitableFrom } : {}) })); o.instanceName = `${type}_${o.x}_${o.y}_k`; return true; };
+				let seen9 = '', at9 = new Map(); const watch = c => { const key = `${objects.length} ${gone.size}`; if (key !== seen9) { seen9 = key; at9 = new Map(); for (const o of objects) if ((o.l || 0) === 0 && isStack(o) && o.template && !gone.has(o)) { const t = tileOf(o); if (!at9.has(t)) at9.set(t, []); at9.get(t).push(o); } } return [c, ...n8(c)].flatMap(u => at9.get(u) || []); }, turn = (o, type) => { /* the chest it is made after is taken before it is one itself: it read its own 'object', and the engine refused the map (Unknown entity 'treasureChest::object') */ const chest9 = type === 'treasureChest' ? live(CHEST).find(q => q !== o && q.subtype !== 'object') : null, t = type === 'treasureChest' ? (chest9 || {}).template : OBJECT_TEMPLATES.randomArtifact; if (!t) return false; o.type = type; o.subtype = chest9 ? chest9.subtype : 'object'; delete o.options; o.template = JSON.parse(JSON.stringify({ animation: t.animation, editorAnimation: t.editorAnimation || '', mask: t.mask, ...(t.visitableFrom ? { visitableFrom: t.visitableFrom } : {}) })); o.instanceName = `${type}_${o.x}_${o.y}_k`; return true; };
 				// one after the other from each land, so that the players' lands stay alike
 				const byLand = l => { const m = new Map(); for (const o of mix(l)) { const z = Z[tileOf(o)]; if (!m.has(z)) m.set(z, []); m.get(z).push(o); } const out = []; for (let k = 0; [...m.values()].some(v => v.length > k); k++) for (const z of mix([...m.keys()])) if (m.get(z)[k]) out.push(m.get(z)[k]); return out; };
 				let art = 0; { let need = Math.round(goal9('artifacts')) - was[0]; if (need > 0) for (const o of byLand(live(/^(resource|randomResource|treasureChest)$/).filter(o => ring[tileOf(o)]))) { if (art >= need) break; const c = tileOf(o); if (CHEST.test(o.type) ? live(CHEST).length <= goal9('chests') : live(PILE).length <= 0.9 * goal9('piles')) continue; const open1 = n8(c).filter(u => !taken[u] && !ring[u]); if (open1.some(u => lootAt[u] || hold[u] || !lay(u, true))) continue; if (open1.some(u => !(whole([u]) && peace([u])))) continue; const strong = Math.max(0, ...watch(c).map(might)); for (const u of open1) lay(u); if (turn(o, strong >= 2500 && rk() < 0.45 ? 'randomArtifactMinor' : 'randomArtifactTreasure')) art++; } }
@@ -4740,8 +4801,11 @@ async function generateMap(params) {
 			lay });
 		console.error(`[gen] Open Country: ${r.clumps} clump(s) of scenery (${r.large} large), ${r.tiles} tiles, stand in the open field; bare ground ${(100 * r.before).toFixed(0)} to ${(100 * r.after).toFixed(0)} percent of the open tiles`);
 		}
+		for (const o of atSea) objects.push(o);
 	}
 	if (mapPlan) { swingAll(true); if (guardPasses) guardPasses(); highFronts(true); }
+	// every other map too, on each level, once everything stands: the free layout ran no such pass and let a hero walk into a high dwelling past its stack, or take a dear piece from behind it (S055, S166, S956)
+	else for (let li = 0; li < levels.length; li++) highFronts(true, li, true);
 	// two kinds of road where the map's own original has them, and the ground decides which: so it is on 27 of the 34 originals with two kinds, on 17 of them for every road tile (roadground.js, 2026-12-25; found in self test 9: the road was earth on grass and gravel on
 	// stones). The countries of the players have one kind, whatever their grounds: nobody rides faster than another. A map with a road slider moved keeps the player's kind
 	if (mapPlan && mapPlan.roadGoal && mapPlan.roadKinds > 1 && !undrawnRoad.size) {
@@ -4815,7 +4879,8 @@ async function generateMap(params) {
 	// a planned map's mines, buildings and pickups in the picture of the ground they stand on, once nothing moves any more (terrainArt.js wearGround; R68, R130). Where the ground's own picture has other tiles, scenery makes room for it or closes the tiles it leaves
 	if (planRivers) {
 		const { isPlainScenery } = require('../biome/artpass'), { singleTemplate } = require('../biome/decor'), Wm = params.mapW, Hm = params.mapH, rows = tilesByLevel[levels[0].name], rng = xorshift(((params.seed || 1) ^ 0x7ea4) >>> 0), code = c => String(rows[(c / Wm) | 0][c % Wm]), at = ([x, y]) => (x >= 0 && y >= 0 && x < Wm && y < Hm ? y * Wm + x : -1);
-		const here = objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask), wood = new Map(), firm = new Map(), front = new Set(), add = (m, c, o) => { if (!m.has(c)) m.set(c, new Set()); m.get(c).add(o); }, feet = (t, x, y) => blockingCells(t, x, y).map(at), seen = (t, x, y) => t.mask.flatMap((r, j) => [...String(r)].map((k, i) => (k === '0' || k === ' ' ? -1 : at([x - (String(r).length - 1 - i), y - (t.mask.length - 1 - j)])))).filter(c => c >= 0);
+		// (what stands on the water stays out here too: a jetsam on the line between sea and shore was stepped aside onto the land, S956)
+		const wetTile = ([x, y]) => /^(wt|wa)/.test(String((tilesByLevel[levels[0].name][y] || [])[x])), here = objects.filter(o => (o.l || 0) === 0 && o.template && o.template.mask && ![...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)].some(wetTile)), wood = new Map(), firm = new Map(), front = new Set(), add = (m, c, o) => { if (!m.has(c)) m.set(c, new Set()); m.get(c).add(o); }, feet = (t, x, y) => blockingCells(t, x, y).map(at), seen = (t, x, y) => t.mask.flatMap((r, j) => [...String(r)].map((k, i) => (k === '0' || k === ' ' ? -1 : at([x - (String(r).length - 1 - i), y - (t.mask.length - 1 - j)])))).filter(c => c >= 0);
 		for (const o of here) { const p = isPlainScenery(o); for (const c of feet(o.template, o.x, o.y)) add(p ? wood : firm, c, o); if (p) continue; const v = visitableCells(o.template, o.x, o.y); for (const c of v.map(at)) add(firm, c, o); if (/^(monster|randomMonster)/.test(o.type) || (REMOVABLE_TYPES.has(o.type) && !oneSided(o))) continue; /* a doorstep is a building's: a pile's neighbors are no doorsteps */ for (const [x, y] of v) for (const [a, b] of allowedDirs(o.template)) front.add(at([x + a, y + b])); }
 		// a pile of loot laid where a river ran before, or behind a castle's picture, steps a tile or two aside, under the same stacks' eyes (R23, R83)
 		let dried = 0, veil1 = null; { const { artPix } = require('../biome/content'), { pop } = require('../biome/pictures'), veil = veil1 = new Set(); for (const o of here) if (/^(town|randomTown)$/.test(o.type)) for (const [dx, dy, rows1] of artPix(o.template)) { let n = 0; for (const v of rows1) n += pop(v); if (n >= 230) veil.add(at([o.x + dx, o.y + dy])); }
@@ -5012,7 +5077,7 @@ async function generateMap(params) {
 		if (ban.length) allowLists.allowedArtifacts = { ...lists, noneOf: [...new Set([...(lists.noneOf || []), ...ban])] };
 		if (q.huts) console.error(`[gen] seer's huts: ${q.huts}, asked artifact put on the map ${q.replaced}, lying there already ${q.there}, asking for resources ${q.resources} (${pool.treasure.length} treasure and ${pool.minor.length} minor artifacts to ask for)`);
 	}
-	let creatureSwap = null, creatureRec = null, lastSolid = null;
+	let creatureSwap = null, creatureRec = null, lastSolid = null, creatureLower = null, narrowAgain = null, seeLoot = null;
 	// no creature two hexes wide in a way one tile wide, wherever the way is (S586): asked here, after the last pass that lays, moves or takes off anything
 	if (rollRest || picked.size) {
 		const block = new Uint8Array(levels.length * params.mapW * params.mapH), GOES = /^(monster|randomMonster|resource|randomResource|treasureChest|campfire|randomArtifact|artifact|spellScroll|pandoraBox|seaChest|flotsam|prison)/;
@@ -5023,11 +5088,15 @@ async function generateMap(params) {
 			walk: (l, x, y) => !block[(l * params.mapH + y) * params.mapW + x] && !solid(String(tilesByLevel[levels[l].name][y][x]).slice(0, 2)) });
 		if (n.swapped || n.left) console.error(`[gen] wide creatures in ways one tile wide: ${n.swapped} written as another creature of their level and strength, ${n.left} with no such creature`);
 		creatureSwap = S.swap; creatureRec = S.recOf; lastSolid = solid;
+		creatureLower = o => { const lr = xorshift(((Number(params.seed) || 1) ^ 0x10e7) >>> 0); return S.toLevel(o, 4, 1, lr); };
+		// and once more when everything stands: a planned map's last passes move scenery and stacks after this one
+		narrowAgain = () => { block.fill(0); for (const o of objects) if (o.template && !GOES.test(o.type)) for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < params.mapW && y < params.mapH) block[((o.l || 0) * params.mapH + y) * params.mapW + x] = 1;
+			return narrowWays(objects, { W: params.mapW, H: params.mapH, swapper: S, stand: o => visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y], walk: (l, x, y) => !block[(l * params.mapH + y) * params.mapW + x] && !solid(String(tilesByLevel[levels[l].name][y][x]).slice(0, 2)) }); };
 	}
 	// what lies on the map is seen: no pickup a third or more under a creature, scenery or a building, whatever pass put either there (showloot.js; S731, S616). A template that keeps its pickups where they landed (declipArt false) keeps them
 	{
 		const sprites = require('../biome/pictures'), Wl = params.mapW, codeAt = (l, c) => String(tilesByLevel[levels[l].name][(c / Wl) | 0][c % Wl]), wetOrRock = lastSolid || (s => /^(wt|wa|rc)/.test(s));
-		if (sprites.spriteRoots().length) {
+		if (sprites.spriteRoots().length) (seeLoot = () => {
 			const { tileLayers } = require('../rulecheck/sight'), r = require('../biome/showloot').showLoot(objects, { W: Wl, H: params.mapH, NL: levels.length, C: { blockingCells, visitableCells, allowedDirs: require('../biome/content').allowedDirs }, pics: sprites, roots: sprites.spriteRoots(),
 				ground: (l, c) => !wetOrRock(codeAt(l, c).slice(0, 2)), road: (l, c) => (l === 0 && undrawnRoad.has(c)) || tileLayers(codeAt(l, c)).length > 0,   // a road, also one that is laid and not drawn (Build Road Network Off), or a river: neither is a place to put a pickup down
 				river: (l, c) => tileLayers(codeAt(l, c)).some(k => /^(rw|ri|rm|rl|ra|lr|ww|ut|pw|sr)$/.test(k)),
@@ -5036,7 +5105,7 @@ async function generateMap(params) {
 			if (r.narrow) console.error(`[gen] guarded ways one tile wide: ${r.narrow}, ${r.widened} given a second tile beside their stack`);
 			if (r.bare) console.error(`[gen] dear piece(s) with no stack beside them at the end: ${r.bare}, ${r.watched} changed places with a cheap one a stack strong enough watches`);
 			if (r.seen) console.error(`[gen] pickups a third or more hidden: ${r.seen}; ${r.creature} stack(s) written as another creature, ${r.moved} pickup(s) moved, ${r.scenery} piece(s) of scenery laid anew, ${r.traded} dear one(s) put in a cheap one's place, ${r.gone} cheap one(s) taken off, ${r.left} left${r.names.length ? ': ' + r.names.join(', ') : ''}`);
-		}
+		})();
 	}
 	// the pass above takes hidden pieces away and moves others: the starts of a template that evens them are looked at once more, and the poorest gets chests in place of random piles until it has its share (biome/startwatch.js, S829)
 	if (zonePlan && ownSet.startRing && ownSet.startRing.stacks && levels[0] && tilesByLevel[levels[0].name] && plans[0]) {
@@ -5059,7 +5128,7 @@ async function generateMap(params) {
 		if (gone.size) { const keep = objects.filter(o => !gone.has(o)); objects.length = 0; objects.push(...keep); console.error(`[gen] level ${li}: Guards on dwellings off: ${gone.size} stack(s) taken off dwelling doors`); }
 	}
 	// the last word on pictures (S671, R130; biome/terrainArt.js groundArt): a mod's ground takes the mod's own picture for it, and a pickup moved onto another ground takes one made for it
-	{
+	const groundPictures = only => {
 		const made = new Map(), bare = s => String(s).split(':').pop().toLowerCase(), groundName = g => bare((assetIndex.terrains.get(g) || {}).name || '');
 		for (const e of useMods ? assetIndex.objects.values() : []) for (const t of (e && e.templates) || []) {
 			if (!t.allowedTerrains || !t.raw || !t.raw.animation || !t.raw.mask) continue;
@@ -5067,18 +5136,22 @@ async function generateMap(params) {
 			made.get(key).push({ animation: t.raw.animation, mask: t.raw.mask, visitableFrom: t.raw.visitableFrom, grounds: t.allowedTerrains.map(bare) });
 		}
 		let st = (Math.imul((Number(params.seed) || 1) ^ 0x671a7, 0x9e3779b1) >>> 0) || 1; const rng = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+		if (only) return (o, g) => (made.get(`${o.type}|${o.subtype}`) || []).filter(t => t.grounds.includes(groundName(g)));
 		for (let li = 0; li < levels.length; li++) {
 			const rows = tilesByLevel[levels[li].name]; if (!rows) continue;
 			const groundAt = o => { const v = visitableCells(o.template, o.x, o.y)[0], [x, y] = v || [o.x, o.y]; return x >= 0 && y >= 0 && x < params.mapW && y < params.mapH ? String(rows[y][x]).slice(0, 2) : null; };
 			const n = require('../biome/terrainArt').groundArt(objects.filter(o => (o.l || 0) === li), groundAt, (o, g) => (made.get(`${o.type}|${o.subtype}`) || []).filter(t => t.grounds.includes(groundName(g))), rng);
 			if (n) console.error(`[gen] level ${li}: ${n} object(s) given a picture made for the ground they ended on`);
 		}
-	}
+	};
+	groundPictures();
+
 	// a stack in a start's land with nothing on its nine tiles guards nothing: what it guarded went in a later pass (S811, the lead 2026-12-30). After the last of them; no start comes to one thing more for it
 	// (biome/idlestacks.js bare). A template that sets stacks round its start castles on purpose (startRing) keeps them, as does a player who asks for roaming monsters or for more of them
-	// A planned map (S893, the lead 2026-12-30: "Kaylan sees a stack that stands for nothing"): every stack that shuts nothing, on any land, down to as many stacks as its original has
+	// A planned map (S893, the lead 2026-12-30: "the player sees a stack that stands for nothing"): every stack that shuts nothing, on any land, down to as many stacks as its original has
 	const plan46 = !zonePlan && params.biomes && params.biomes.mapPlan && plans[0] && plans[0].mapLay ? params.biomes.mapPlan : null;
-	if ((zonePlan ? ownSet.idleStacks !== true && !(ownSet.startRing && ownSet.startRing.stacks) : plan46 && !(Number((params.biomes || {}).guardDensity) === 0)) && Number((params.biomes || {}).guardTreasure) !== 0 && !(Number((params.biomes || {}).guardShare) < 1) && !(zonePlan ? Number((params.biomes || {}).guardDensity) > 1 : plan46 && (plan46.levers || {}).guardDensity !== undefined))
+	// The free layout too (S956: a stack in the open with nothing near it on 40 in 100 of its maps, none on 0.3.41's): a start's land bare of anything, neutral land nothing within two tiles
+	if ((zonePlan ? ownSet.idleStacks !== true && !(ownSet.startRing && ownSet.startRing.stacks) : !(Number((params.biomes || {}).guardDensity) === 0)) &&Number((params.biomes || {}).guardTreasure) !== 0 && !(Number((params.biomes || {}).guardShare) < 1) && !(zonePlan ? Number((params.biomes || {}).guardDensity) > 1 : plan46 && (plan46.levers || {}).guardDensity !== undefined))
 		for (let li = 0; li < levels.length; li++) {
 			const pl = plans[li], rows = tilesByLevel[levels[li].name]; if (!pl || !pl.zone || !rows) continue;
 			const Wm = params.mapW, wet = pl.p && pl.p.water, homes = new Set((pl.zoneMeta || []).map((m, z) => (m && (m.ownerColor || (m.spec && /^(playerStart|cpuStart)$/.test(m.spec.type))) ? z : -1)).filter(z => z >= 0));
@@ -5099,6 +5172,31 @@ async function generateMap(params) {
 				while (can.size) { const o = [...can].sort((a, b) => over(gOf(b)) - over(gOf(a)) || lone(b.y * Wm + b.x) - lone(a.y * Wm + a.x))[0]; if (over(gOf(o)) <= 1 && room <= 0) break; can.delete(o); off.push(o); count[gOf(o)]--; room--; } gone.clear(); for (const o of off) gone.add(o); }
 			if (gone.size) { const keep = objects.filter(o => !gone.has(o)); objects.length = 0; objects.push(...keep); console.error(`[gen] level ${li}: stacks with nothing left to guard: ${gone.size} taken off, at ${[...gone].map(o => { const [x, y] = visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y]; return `${x},${y}`; }).join(' ')}`); }
 		}
+	// no land of a planned map is in two pieces (biome/landswhole.js; mapsight's "split zones", S944, S956)
+	if (plan46) { const rows = tilesByLevel[levels[0].name], pl = plans[0], Wm = params.mapW, wet = pl.p && pl.p.water, plain = require('../biome/artpass').isPlainScenery;
+		const r = require('../biome/landswhole').landsWhole({ W: Wm, H: params.mapH, objects: objects.filter(o => (o.l || 0) === 0), zone: c => (/^(wt|wa|rc)/.test(rows[(c / Wm) | 0][c % Wm]) || (wet && wet[c]) ? -1 : pl.zone[c]), wall: c => /^(wt|wa|rc)/.test(rows[(c / Wm) | 0][c % Wm]) || !!(wet && wet[c]),
+			isScenery: plain, isSoft: o => (REMOVABLE_TYPES.has(o.type) && !oneSided(o)) || /^(monster|randomMonster)/.test(o.type), blockingCells, visitableCells });
+		if (r.gone.size) { const keep = objects.filter(o => !r.gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o); }
+		if (r.joined.length || r.left) console.error(`[gen] lands of the plan that lay in pieces: ${r.joined.map(([z, n]) => `land ${z} (${n} tiles)`).join(', ')} joined, ${r.gone.size} piece(s) of scenery taken away, ${r.left} left`);
+		// and every start comes to the middle past no other start's land (R84)
+		const isStack9 = o => /^(monster|randomMonster)/.test(o.type), zone9 = c => (/^(wt|wa|rc)/.test(rows[(c / Wm) | 0][c % Wm]) || (wet && wet[c]) ? -1 : pl.zone[c]), towns9 = objects.filter(o => (o.l || 0) === 0 && /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner && o.template), middle9 = pl.mapLay.roles.indexOf('middle');
+		const starts9 = towns9.map(t => { const v = visitableCells(t.template, t.x, t.y)[0]; return { gate: allowedDirs(t.template).map(([a, b]) => (v[1] + b) * Wm + v[0] + a), land: pl.zone[v[1] * Wm + v[0]] }; });
+		const w9 = middle9 < 0 ? null : require('../biome/landswhole').startWays({ W: Wm, H: params.mapH, objects: objects.filter(o => (o.l || 0) === 0), zone: zone9, wall: c => zone9(c) < 0, isScenery: plain, isSoft: o => REMOVABLE_TYPES.has(o.type) && !oneSided(o), isStack: isStack9, kinOf: o => (/^monolith/.test(o.type) ? String(o.subtype) : null), blockingCells, visitableCells, starts: starts9, middle: middle9 });
+		if (w9 && w9.gone.size) {
+			const keep = objects.filter(o => !w9.gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o);
+			for (const { tile, like } of w9.posts) { const v = visitableCells(like.template, 0, 0)[0] || [0, 0], x = tile % Wm - v[0], y = ((tile / Wm) | 0) - v[1]; objects.push({ ...like, template: { ...like.template }, ...(like.options ? { options: { ...like.options } } : {}), x, y, instanceName: `${like.type}_${x}_${y}_w` }); }
+		}
+		// and no stack watches a castle's gate (36x36 with eight players, seed 889: one stood two tiles before it): it steps to the nearest free tile three and more away
+		{ const full = new Set(); for (const o of objects) if ((o.l || 0) === 0 && o.template && o.template.mask) for (const [x, y] of [...blockingCells(o.template, o.x, o.y), ...visitableCells(o.template, o.x, o.y)]) full.add(y * Wm + x); let n = 0;
+			for (const t of towns9) { const [gx, gy] = visitableCells(t.template, t.x, t.y)[0]; for (const o of objects) { if ((o.l || 0) !== 0 || !isStack9(o) || !o.template) continue; const [vx, vy] = visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y]; if (Math.max(Math.abs(vx - gx), Math.abs(vy - gy)) > 2) continue;
+				let best = null; for (let b = -8; b <= 8; b++) for (let a = -8; a <= 8; a++) { const x = vx + a, y = vy + b; if (x < 1 || y < 1 || x >= Wm - 1 || y >= params.mapH - 1 || towns9.some(q => { const [qx, qy] = visitableCells(q.template, q.x, q.y)[0]; return Math.max(Math.abs(x - qx), Math.abs(y - qy)) <= 2; })) continue; const c = y * Wm + x; if (zone9(c) < 0 || full.has(c)) continue; const d = Math.max(Math.abs(a), Math.abs(b)) + 0.1 * (Math.abs(a) + Math.abs(b)); if (!best || d < best[0]) best = [d, a, b, c]; }
+				if (best) { o.x += best[1]; o.y += best[2]; full.add(best[3]); o.instanceName = `${o.type}_${o.x}_${o.y}_g`; n++; } } }
+			if (n) console.error(`[gen] stacks that watched a castle's gate stepped off: ${n}`); }
+		{ const worth9 = new Set(); for (const o of objects) if ((o.l || 0) === 0 && o.template && !isStack9(o) && !plain(o) && !/^(resource|randomResource|treasureChest|campfire)$/.test(o.type)) for (const [x, y] of visitableCells(o.template, o.x, o.y)) { worth9.add(y * Wm + x); if (!REMOVABLE_TYPES.has(o.type) || oneSided(o)) for (const [a, b] of allowedDirs(o.template)) worth9.add((y + b) * Wm + x + a); }
+			const s9 = require('../biome/landswhole').startRoom({ W: Wm, H: params.mapH, objects: objects.filter(o => (o.l || 0) === 0), zone: zone9, wall: c => zone9(c) < 0, isSoft: o => REMOVABLE_TYPES.has(o.type) && !oneSided(o), isStack: isStack9, dear: c => worth9.has(c), blockingCells, visitableCells, starts: starts9, least: Wm > 48 ? 51 : 9 });
+			if (s9.gone.size) { const keep = objects.filter(o => !s9.gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o); }
+			if (s9.moved || s9.left || s9.gone.size) console.error(`[gen] starts with too little room before the first fight: ${s9.moved} given it by a stack that stepped outward, ${s9.gone.size} by one that watched nothing dear, ${s9.left} left`); }
+		if (w9 && (w9.opened.length || w9.left.length)) console.error(`[gen] starts with no way to the middle but through another's land: ${w9.opened.length} opened (${w9.gone.size} piece(s) of scenery taken away, ${w9.posts.length} stack(s) on the way), ${w9.left.length} left`); }
 	// a free layout's starts find about as much without a fight, counted on the finished objects; pieces are written as others where they lie, nothing moves (biome/evenlast.js; S906, S681). VMAPGEN_EVEN_LAST=0 skips it
 	if (!zonePlan && process.env.VMAPGEN_EVEN_TAKES !== '0' && process.env.VMAPGEN_EVEN_LAST !== '0') {
 		const { pileTemplate } = require('../biome/economy'), Wm = params.mapW, wetOrRock = lastSolid || (s => /^(wt|wa|rc)/.test(s)), tpls = { chest: ['treasureChest', 'treasureChest', chestTemplate()], pile: ['randomResource', 'randomResource', pileTemplate('randomResource')], gold: ['resource', 'gold', pileTemplate('gold')], wood: ['resource', 'wood', pileTemplate('wood')], ore: ['resource', 'ore', pileTemplate('ore')] };
@@ -5111,6 +5209,55 @@ async function generateMap(params) {
 			write: (o, kind, edge) => { const [type, subtype, tpl] = tpls[kind === 'pile' && edge ? 'gold' : kind]; o.type = type; o.subtype = subtype; o.template = { ...tpl }; delete o.options; o.instanceName = `${type}_${o.x}_${o.y}_0`; } });
 		if (r) console.error(`[gen] starts' free take on the finished map, poorest over richest: in all ${r.before[0].toFixed(2)} to ${r.after[0].toFixed(2)}, within 30 steps ${r.before[1].toFixed(2)} to ${r.after[1].toFixed(2)}; ${r.up} pile(s) written as chests, ${r.down} chest(s) and pile(s) as cheaper ones; ${r.starts.map(s => `${s[0]} to ${s[1]}`).join(', ')}`);
 	}
+	// a planned map draws its roads after the shared passes that take up what leads nowhere: those run once more on its finished roads and objects (biome/planroadends.js; S944, S956)
+	if (plan46 && !plan46.roadsOff) { const ends46 = () => { for (const [li, lv] of levels.entries()) {
+		const rows = tilesByLevel[lv.name]; if (!rows) continue;
+		const r = require('../biome/planroadends').planRoadEnds({ W: params.mapW, H: params.mapH, l: li, rows, objects, water: plans[li] && plans[li].p && plans[li].p.water, solve: solveRoadTiles, flips: FLIP_CODES, rng: xorshift(((params.seed || 1) ^ 0x95644 ^ (li * 7919)) >>> 0), blockingCells, visitableCells, allowedDirs,
+			isScenery: require('../biome/artpass').isPlainScenery, isSoft: o => (REMOVABLE_TYPES.has(o.type) && !oneSided(o)) || /^(monster|randomMonster)/.test(o.type), zone: plans[li] && plans[li].zone });
+		if (r && r.gone.size) { const keep = objects.filter(o => !r.gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o); }
+		if (r) console.error(`[gen] level ${li}: the ends of the plan's roads on the finished map: ${r.on} taken on to a door, ${r.off} tile(s) that led nowhere taken up, ${r.round} portal(s) gone round, ${r.towns} town(s) given a road${r.bare ? ` and ${r.bare} the tiles before the gate alone` : ''}, ${r.gone.size} piece(s) of scenery off, ${r.tiles[0]} road tiles, now ${r.tiles[1]}`);
+	} };
+		ends46();
+		// both doors of a pair have a road or neither has (S046), on one level or two: a road the pass above took to one door, or away from one, is settled for the pair and the ends are set right once more
+		const PORTAL = /^(monolith|subterraneanGate)/, sets = levels.map(lv => { const rows = tilesByLevel[lv.name], R = new Set(); if (rows) rows.forEach((r, y) => r.forEach((v, x) => { if (/^..\d+[_|+-]p/.test(v)) R.add(y * params.mapW + x); })); return R; });
+		for (const o of objects) if (PORTAL.test(o.type) && o.template) { o._roadWanted = visitableCells(o.template, o.x, o.y).some(([x, y]) => sets[o.l || 0].has(y * params.mapW + x)); delete o._roadStays; }
+		const st = require('../biome/gateroad').settlePortalPairs(levels.map((lv, li) => ({ objects: objects.filter(o => (o.l || 0) === li), roadCells: sets[li] })), params.mapW, visitableCells);
+		if (st.given) { console.error(`[gen] portal pairs of the plan with a road at one door, given up: ${st.given}`); ends46(); }
+	}
+	// and it is dressed in that ground's own things (homeground.js dressAs; the Opus Reviewer's finding 21)
+	const dressLand = (li, to, cells) => {
+		const T = require('../biome/terrainArt'), RT = require('../biome/retile'), { singleTemplate } = require('../biome/decor'), rng = xorshift(((params.seed || 1) ^ 0x21d5e ^ (li * 7919) ^ (cells[0] || 0)) >>> 0), ownArt = groundPictures(true), S = RT.setsOrPieces(to), pieces = S ? Object.entries(S).flatMap(([type, l]) => l.flatMap(q => (q.templates || []).map(t => ({ type, ...t })))) : [], low = a => String(a || '').toLowerCase().replace(/\.def$/, '');
+		const soft = o => (REMOVABLE_TYPES.has(o.type) && !oneSided(o)) || /^(monster|randomMonster)/.test(o.type), kin = T.kinOf(to);
+		const artOf = o => { const now = low(o.template.animation); if (/^(town|randomTown|prison|boat)/.test(o.type)) return []; if (/^(mine|abandonedMine)$/.test(o.type)) { const l = new Map(); for (let k = 0; k < 8; k++) try { const t = require('../biome/economy').mineTemplate(o.subtype, to, true); if (t) l.set(low(t.animation), t); } catch (e) { break; } if (l.has(now)) return []; return [...l.values()].filter(t => /[/]/.test(t.animation) || T.artNeutral(o.template.animation) === false); }
+			const own = ownArt(o, to).filter(t => t.mask); if (own.some(t => low(t.animation) === now)) return []; if (own.length) return own; if (T.artNeutral(o.template.animation) !== false) return []; return (T.artsOf(o.type, o.subtype) || []).filter(q => T.artNeutral(q.anim)).map(q => ({ animation: q.anim, mask: q.mask, visitableFrom: q.visitableFrom })); };
+		const r = require('../biome/homeground').dressAs({ W: params.mapW, H: params.mapH, objects: objects.filter(o => (o.l || 0) === li), cells, pieces, zonePieces: pieces.length ? RT.zoneTemplates(to, rng) : [], single: () => { const t = singleTemplate(to, rng) || singleTemplate(kin, rng); return t ? { type: t.type, subtype: t.subtype, animation: t.tpl.animation, mask: t.tpl.mask } : null; }, artOf, isScenery: require('../biome/artpass').isPlainScenery, isPickup: soft, blockingCells, visitableCells, allowedDirs, rng });
+		if (r.gone.size || r.laid.length) { const keep = objects.filter(o => !r.gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o); for (const o of r.laid) objects.push({ ...o, l: li }); }
+		console.error(`[gen] level ${li}: a land of ${(assetIndex.terrains.get(to) || {}).identifier} dressed in its own things: ${pieces.length} kind(s) of piece for it, ${r.gone.size} piece(s) of scenery on ${r.tiles} tiles made ${r.laid.length}, ${r.worn} building(s) in its picture, ${r.kept} tile(s) with a single piece`);
+	};
+	// a player's land whose town is at home on a mod's ground is painted as that ground now that everything stands on it (biome/homeground.js, S954)
+	if (plan46 && plan46.paint) {
+		const rows = tilesByLevel[levels[0].name], W9 = params.mapW, H9 = params.mapH, kin9 = require('../biome/terrainArt').kinOf, terrainOf = c => terrainProps.get(c) || FALLBACK_TERRAIN, solid = c => /^(wt|wa|rc)/.test(rows[(c / W9) | 0][c % W9]);
+		const extras = [...terrainProps.keys()].filter(k => { const t = assetIndex.terrains.get(k), q = terrainProps.get(k); return (q.isDirt || q.isSand) && String(t.name || '').startsWith('core:') && (t.allowedLayers || []).includes('surface'); });
+		const n = require('../biome/homeground').repaint({ W: W9, H: H9, rows, paint: plan46.paint, from: kin9, flips: FLIP_CODES, smooth: ids => smoothForPatterns(W9, H9, ids, terrainOf, viewPatterns, 6, solid, extras),
+			views: ids => assignTerrainViews(W9, H9, (x, y) => terrainOf(ids[y * W9 + x]), viewPatterns, xorshift((params.seed || 1) + 9545)) });
+		console.error(`[gen] lands painted as their town's own mod ground: ${n} tile(s) of ${plan46.paint.map(v => v[0]).join(', ')}`); for (const to of new Set(plan46.paint.map(v => v[0]))) dressLand(0, to, plan46.paint.filter(v => v[0] === to).flatMap(v => v[1]).filter(c => String(rows[(c / W9) | 0][c % W9]).startsWith(to)));
+	}
+	// the free layout and the templates the same way: a land claimed for a town at home on a mod's ground was laid out as its kin (plan.js, S954)
+	for (const [li, lv] of levels.entries()) {
+		const pl = plans[li], rows = tilesByLevel[lv.name];
+		if (!pl || !pl.modPaint || !pl.modPaint.length || !pl.zone || !rows || (li === 0 && plan46 && plan46.paint)) continue;
+		const W9 = params.mapW, H9 = params.mapH, kin9 = require('../biome/terrainArt').kinOf, terrainOf = c => terrainProps.get(c) || FALLBACK_TERRAIN, solid = c => /^(wt|wa|rc)/.test(rows[(c / W9) | 0][c % W9]);
+		const extras = [...terrainProps.keys()].filter(k => { const t = assetIndex.terrains.get(k), q = terrainProps.get(k); return (q.isDirt || q.isSand) && String(t.name || '').startsWith('core:') && (t.allowedLayers || []).includes('surface'); });
+		const paint = pl.modPaint.map(([to, b]) => [to, Array.from({ length: W9 * H9 }, (_, c) => c).filter(c => pl.zone[c] === b)]);
+		const n = require('../biome/homeground').repaint({ W: W9, H: H9, rows, paint, from: kin9, flips: FLIP_CODES, smooth: ids => smoothForPatterns(W9, H9, ids, terrainOf, viewPatterns, 6, solid, extras),
+			views: ids => assignTerrainViews(W9, H9, (x, y) => terrainOf(ids[y * W9 + x]), viewPatterns, xorshift((params.seed || 1) + 9545 + li)) });
+		console.error(`[gen] level ${li}: lands painted as their town's own mod ground: ${n} tile(s) of ${pl.modPaint.map(v => v[0]).join(', ')}`); for (const to of new Set(paint.map(v => v[0]))) dressLand(li, to, paint.filter(v => v[0] === to).flatMap(v => v[1]).filter(c => String(rows[(c / W9) | 0][c % W9]).startsWith(to)));
+	}
+	// a planned map's scenery in pictures of the ground it stands on (homeground.js rightGround, S954)
+	if (plan46) { const rows = tilesByLevel[levels[0].name], RT = require('../biome/retile'), CORE9 = require('../biome/terrainArt').CORE, said9 = require('../parser/h3data').h3GroundsOf([roots.userDir, roots.installDir].filter(Boolean)), W9 = params.mapW, r = require('../biome/homeground').rightGround({ fits: (a, g) => !!CORE9[g] && !!said9.get(a) && said9.get(a).has(CORE9[g]), W: W9, H: params.mapH, objects: objects.filter(o => (o.l || 0) === 0), groundOf: c => String(rows[(c / W9) | 0][c % W9]).slice(0, 2),
+		piecesOf: g => { if (/^(wt|wa|rc)$/.test(g)) return []; const S = RT.setsOrPieces(g); return S ? Object.entries(S).flatMap(([type, l]) => l.flatMap(q => (q.templates || []).map(t => ({ type, ...t })))) : []; },
+		isScenery: require('../biome/artpass').isPlainScenery, isPickup: o => (REMOVABLE_TYPES.has(o.type) && !oneSided(o)) || /^(monster|randomMonster)/.test(o.type), blockingCells, visitableCells, rng: xorshift(((params.seed || 1) ^ 0x954e) >>> 0) });
+		console.error(`[gen] scenery in the pictures of the ground it stands on: ${r.worn} piece(s) changed, ${r.left} with no piece of the same feet`); }
 	// every mod whose content lies on the map is named in its file, whatever pass put it there (modsUsed.js; S393)
 	if (useMods) {
 		const named = new Set(declaredMods.map(m => m.__id)), had = named.size, own = ownersOf(assetIndex, h3ArtTerrains([roots.userDir, roots.installDir]));
@@ -5126,8 +5273,87 @@ async function generateMap(params) {
 		const r = require('../biome/riverhide').hideRiverEnds({ W: Wm, H: params.mapH, rows, objects: objects.filter(o => (o.l || 0) === li), road: c => li === 0 && undrawnRoad.has(c), shut: c => behind.has(c), pixels: require('../biome/content').artPix, solve: solveRiverTiles, flips: FLIP_CODES, rng: xorshift(((params.seed || 1) ^ 0x52d17 ^ (li * 7919)) >>> 0) });
 		if (r) console.error(`[gen] level ${li}: river ends under a mountain or a lake ${r.hidden[0]} of ${r.ends}, now ${r.hidden[1]}, ${r.open} in the open; ${r.on} tile(s) put on, ${r.back} taken back, ${r.gone} gone, ${r.tiles[0]} tiles, now ${r.tiles[1]}, ${Date.now() - t0} ms`);
 	}
+	// the two rows before every town's gate, once more on the finished objects (S953): woods, dunes and barrels laid since the roads were drawn stood on them. Scenery only; water and rock are painted and stay (biome/gateroad.js openTownFronts)
+	for (const [li, lv] of levels.entries()) {
+		const pl = plans[li], rows = tilesByLevel[lv.name], Wm = lv.width, Hm = lv.height; if (!pl || !pl.zone || !rows) continue;
+		const grid = new Uint8Array((li + 1) * Wm * Hm), base = li * Wm * Hm, here = objects.filter(o => (o.l || 0) === li);
+		for (let c = 0; c < Wm * Hm; c++) if (/^(wt|wa|rc)/.test(rows[(c / Wm) | 0][c % Wm])) grid[base + c] = OCCUPIED;
+		for (const o of here) if (o.template && o.template.mask && !underRoad(o.type) && !/^(monster|randomMonster)/.test(o.type)) for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < Wm && y < Hm) grid[base + y * Wm + x] = OCCUPIED;
+		const gone = new Set(), f = require('../biome/gateroad').openTownFronts({ objects: here, zone: pl.zone.slice(), p: {} }, Wm, Hm, li, grid, { OCCUPIED, visitableCells, blockingCells, isDecor: require('../biome/artpass').isPlainScenery,
+			clearScenery: (p, l, w, h, b, spot) => { for (const o of spot.gone) gone.add(o); p.objects = p.objects.filter(o => !spot.gone.has(o)); for (const o of spot.gone) for (const [x, y] of blockingCells(o.template, o.x, o.y)) if (x >= 0 && y >= 0 && x < w && y < h && !p.objects.some(q => q.template && q.template.mask && Math.abs(q.x - x) < 10 && Math.abs(q.y - y) < 10 && blockingCells(q.template, q.x, q.y).some(([a, c]) => a === x && c === y))) b[l * w * h + y * w + x] &= ~OCCUPIED; return spot.gone.size; } });
+		if (gone.size) { const keep = objects.filter(o => !gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o); }
+		if (gone.size || f.left) console.error(`[gen] level ${li}: the ground before the towns' gates on the finished map: ${gone.size} scenery piece(s) taken off, ${f.left} tile(s) left shut`);
+	}
+	// the map rules a late pass can leave broken, mended on the finished objects (biome/lastrules.js; R28, R42, R50, R55, R57, R65, the lead S957)
+	{
+		const { lastRules } = require('../biome/lastrules'), plainArt = require('../biome/artpass').isPlainScenery, done = { edge: 0, water: 0, prison: 0, gold: 0, start: 0, guard: 0 };
+		const guardsOn = ['guardDensity', 'guardTreasure', 'lootGuardWeight'].every(k => Number((params.biomes || {})[k]) !== 0);
+		const levelOfName = new Map(); for (const [id, c] of assetIndex.creatures) if (c && c.level) levelOfName.set(String(id).replace(/^.*:/, '').toLowerCase(), c);
+		for (const [li, lv] of levels.entries()) {
+			const pl = plans[li], rows = tilesByLevel[lv.name]; if (!pl || !pl.zone || !rows) continue;
+			const Wm = lv.width, wet = pl.p && pl.p.water, code = c => String(rows[(c / Wm) | 0][c % Wm]), sea = c => /^(wt|wa)/.test(code(c)) || !!(li === 0 && wet && wet[c]);
+			const r = lastRules({ W: Wm, H: lv.height, objects, li, ground: c => !/^rc/.test(code(c)) && !sea(c), road: c => /^..\d+[_|+-]p/.test(code(c)) || (li === 0 && undrawnRoad.has(c)), wet: sea, zone: c => pl.zone[c],
+				start: z => { const m = pl.zoneMeta && pl.zoneMeta[z]; return !!(m && (m.ownerColor || (m.spec && /^(playerStart|cpuStart)$/.test(m.spec.type)))); }, scenery: plainArt, guards: guardsOn,
+				level: o => { const q = /^randomMonsterLevel(\d)/.exec(o.type); if (q) return Number(q[1]); const c = (creatureRec && creatureRec(o)) || levelOfName.get(String(o.subtype).replace(/^.*:/, '').toLowerCase()); return c ? c.level : 0; },
+				lower: o => { if (o.type === 'monster' && creatureLower) { creatureLower(o); return; } o.type = 'randomMonsterLevel4'; o.subtype = 'object'; o.instanceName = `randomMonsterLevel4_${o.x}_${o.y}_${li}`; if (o.options) { o.options = { ...o.options }; delete o.options.amount; } } });
+			for (const k of Object.keys(done)) done[k] += r[k];
+		}
+		const n = narrowAgain ? narrowAgain() : null;
+		if (Object.values(done).some(Boolean) || (n && n.swapped)) console.error(`[gen] rules mended on the finished map: ${done.edge} over the edge, ${done.water} scenery in the water, ${done.prison} great prison(s), ${done.gold} second stack(s) at a gold mine, ${done.start} stack(s) before a start's mine weakened, ${done.guard} dear piece(s) given a stack, ${n ? n.swapped : 0} wide creature(s) in a narrow way`);
+		if (seeLoot) seeLoot();   // and what lies on the map is seen, whatever a pass after the first asking put beside it
+		// and no start is shut in by a fight, whichever pass stood the stack there (biome/startfree.js, S956)
+		const { freeStarts } = require('../biome/startfree'), free = { gone: 0, moved: 0, kept: 0, weakened: 0, open: 0, shut: 0 }, notes = [];
+		for (const [li, lv] of levels.entries()) {
+			const pl = plans[li], rows = tilesByLevel[lv.name]; if (!pl || !pl.zone || !rows) continue;
+			const Wm = lv.width, wet = pl.p && pl.p.water, code = c => String(rows[(c / Wm) | 0][c % Wm]);
+			const r = freeStarts({ W: Wm, H: lv.height, objects, li, ground: c => !/^(rc|wt|wa)/.test(code(c)) && !(li === 0 && wet && wet[c]), zone: c => pl.zone[c],
+				level: o => { const q = /^randomMonsterLevel(\d)/.exec(o.type); if (q) return Number(q[1]); const c = (creatureRec && creatureRec(o)) || levelOfName.get(String(o.subtype).replace(/^.*:/, '').toLowerCase()); return c ? c.level : 0; },
+				road: c => /^..\d+[_|+-]p/.test(code(c)) || (li === 0 && undrawnRoad.has(c)),
+				lower: o => { if (o.type === 'monster' && creatureLower) { creatureLower(o); return; } o.type = 'randomMonsterLevel4'; o.subtype = 'object'; o.instanceName = `randomMonsterLevel4_${o.x}_${o.y}_${li}`; if (o.options) { o.options = { ...o.options }; delete o.options.amount; } },
+				tier: o => dwellingLevels.get(`${o.type}|${o.subtype}`) || 4, apart: li === 0 && !!plan46 });
+			for (const k of Object.keys(free)) free[k] += r[k];
+			notes.push(...(r.notes || []));
+		}
+		if (Object.values(free).some(Boolean)) console.error(`[gen] starts let out: ${free.gone} stack(s) that shut a start in taken off, ${free.moved} moved aside, ${free.kept} only guard(s) of a dear thing left in the way (${free.weakened} weakened), ${free.open} portal(s), mine(s) or low dwelling(s) left unguarded, ${free.shut} start(s) still shut${notes.length ? `; ${notes.join('; ')}` : ''}`);
+	}
+	// the roads of the finished map asked once more, both levels together, after the last pass that moves or takes a building (biome/roadlast.js finishRoads; S944, S046, S477). Nothing touches a road after this
+	{
+		const { finishRoads } = require('../biome/roadlast'), ROAD9 = /^(..\d+[_|+-])(p[a-z])(\d+)([_|+-])(.*)$/, BARE9 = /^(..\d+[_|+-])(.*)$/, plain9 = require('../biome/artpass').isPlainScenery, off9 = new Set(plans.flatMap(pl => pl.yielded || [])), offAt = new Set([...off9].map(o => o.instanceName));
+		const set9 = levels.map((lv, li) => { const rows = tilesByLevel[lv.name], pl = plans[li] || {}, Wm = lv.width, wet = li === 0 && pl.p && pl.p.water, kind = new Map(); if (rows) rows.forEach((r, y) => r.forEach((v, x) => { const m = ROAD9.exec(v); if (m) kind.set(y * Wm + x, m[2]); }));
+			return { l: li, W: Wm, H: lv.height, rows, kind, R: new Set(kind.keys()), zone: pl.zone, objects: objects.filter(o => (o.l || 0) === li && !off9.has(o) && !offAt.has(o.instanceName)), river: c => { const t = rows[(c / Wm) | 0][c % Wm], m = ROAD9.exec(t), b = m || BARE9.exec(t); return !!(b && b[m ? 5 : 2]); }, dry: c => !/^(wt|wa|rc)/.test(rows[(c / Wm) | 0][c % Wm]) && !(wet && wet[c]) }; });
+		if (set9.some(v => v.R.size)) {
+			const had = new Set(set9.flatMap(v => v.objects)), r = finishRoads(set9.filter(v => v.rows && v.zone), { visitableCells, blockingCells, allowedDirs, isDecor: plain9 });
+			const stay = new Set(set9.flatMap(v => v.objects)); if (stay.size < had.size) { const keep = objects.filter(o => !had.has(o) || stay.has(o)); objects.length = 0; for (const o of keep) objects.push(o); }
+			for (const v of set9) {
+				if (!v.rows || (v.R.size === v.kind.size && [...v.R].every(c => v.kind.has(c)))) continue; const Wm = v.W, at = c => v.rows[(c / Wm) | 0][c % Wm], near = c => { const q = [c], seen = new Set(q); for (let h = 0; h < q.length; h++) { if (v.kind.has(q[h])) return v.kind.get(q[h]); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = q[h] % Wm + a, y = ((q[h] / Wm) | 0) + b, u = y * Wm + x; if (x >= 0 && y >= 0 && x < Wm && y < v.H && v.R.has(u) && !seen.has(u)) { seen.add(u); q.push(u); } } } return [...v.kind.values()][0] || 'pd'; };
+				const kinds = new Map([...v.R].map(c => [c, near(c)])); for (const c of v.kind.keys()) if (!v.R.has(c)) { const m = ROAD9.exec(at(c)); v.rows[(c / Wm) | 0][c % Wm] = m[1] + m[5]; }
+				for (const [c, t] of solveRoadTiles(v.R, Wm, v.H, xorshift(((params.seed || 1) ^ 0x94461 ^ (v.l * 7919)) >>> 0))) { const m = ROAD9.exec(at(c)), b = m || BARE9.exec(at(c)); if (b) v.rows[(c / Wm) | 0][c % Wm] = `${b[1]}${kinds.get(c)}${t.dir}${FLIP_CODES[t.flip]}${m ? m[5] : b[2]}`; }
+			}
+			if (r.wet || r.rings || r.blocks || r.under || r.corners || r.on || r.back || r.joined || r.nets || r.doors || r.given || r.towns || r.left.length) console.error(`[gen] the finished map's roads: ${r.wet} tile(s) off rock and water, ${r.rings} branch(es) that ended in a ring taken up, ${r.blocks} small ring(s) of four tiles opened, ${r.under} tile(s) off a portal's picture, ${r.corners} corner step(s) mended, ${r.on} end(s) taken on to a door, ${r.back} tile(s) that led nowhere taken up, ${r.joined} break(s) joined, ${r.nets} road(s) between towns led together again, ${r.doors} portal door(s) given a road, ${r.given} pair(s) given up, ${r.towns} town(s) led on to a road, ${r.gone} piece(s) of scenery off; road tiles ${set9.map(v => `${v.kind.size} to ${v.R.size}`).join(', ')}${r.left.length ? '; LEFT ' + r.left.join(', ') : ''}`);
+		}
+	}
+	// nothing a hero comes for stays shut behind the trees of a planned map (biome/landswhole.js openShut; R63, S951)
+	if (plan46) for (const [li, lv] of levels.entries()) {
+		const rows = tilesByLevel[lv.name], pl = plans[li]; if (!rows || !pl || !pl.zone) continue;
+		const Wm = params.mapW, Hm = params.mapH, wet = li === 0 && pl.p && pl.p.water, sea = c => /^(wt|wa)/.test(rows[(c / Wm) | 0][c % Wm]) || !!(wet && wet[c]), wall = c => sea(c) || /^rc/.test(rows[(c / Wm) | 0][c % Wm]);
+		const r = require('../biome/landswhole').openShut({ W: Wm, H: Hm, objects: objects.filter(o => (o.l || 0) === li), zone: c => (wall(c) ? -1 : pl.zone[c]), wall, coast: c => { const x = c % Wm, y = (c / Wm) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (x + a >= 0 && y + b >= 0 && x + a < Wm && y + b < Hm && sea(c + b * Wm + a)) return true; return false; },
+			isScenery: require('../biome/artpass').isPlainScenery, isSoft: o => REMOVABLE_TYPES.has(o.type) && !oneSided(o), isStack: o => /^(monster|randomMonster)/.test(o.type), blockingCells, visitableCells, allowedDirs });
+		if (r.gone.size) { const keep = objects.filter(o => !r.gone.has(o)); objects.length = 0; for (const o of keep) objects.push(o); }
+		if (r.opened || r.left.length) console.error(`[gen] level ${li}: things shut in by scenery at the end: ${r.opened} opened, ${r.gone.size} piece(s) taken away, ${r.left.length} left${r.left.length ? ': ' + r.left.slice(0, 6).map(v => v.join(' ')).join('; ') : ''}`);
+	}
+	// the river ends once more, on every map and after every pass that takes, moves or re-dresses scenery: an end the rule calls open is run on under a picture or cut back (biome/riverhide.js, last; R21, S679). A map with none stays as it is
+	if (require('../biome/pictures').spriteRoots().length) for (const [li, lv] of levels.entries()) {
+		const rows = tilesByLevel[lv.name]; if (!rows) continue; const behind = new Set([...castleClear(li), ...riverOff(li)]);
+		const r = require('../biome/riverhide').hideRiverEnds({ last: true, W: params.mapW, H: params.mapH, rows, objects: objects.filter(o => (o.l || 0) === li), road: c => li === 0 && undrawnRoad.has(c), shut: c => behind.has(c), pixels: require('../biome/content').artPix, solve: solveRiverTiles, flips: FLIP_CODES, rng: xorshift(((params.seed || 1) ^ 0x6c617374 ^ (li * 7919)) >>> 0) });
+		if (r) console.error(`[gen] level ${li}: river ends left open by a later pass: ${r.on} tile(s) put on under a picture, ${r.back + r.cut} taken back, ${r.gone} gone; ${r.tiles[0]} river tiles, now ${r.tiles[1]}`);
+	}
 	phase('ink');
+	// Scenario Information of the running game names the map (S948, S950): template (and that Random picked it), size, players, levels, water and the map's number
+	const byRandom = require('./stockChoices').isRandomTemplate(params.cliOptions && params.cliOptions.template);
+	const description = ['Generated by OmniMapGen', `Template: ${params.scenario ? 'Classic Scenarios' : params.template || 'Classic'}${byRandom ? ' (picked by Random)' : ''}${params.scenario ? `, ${params.scenario}` : ''}`,
+		`${params.mapW}x${params.mapH}, ${players.length} players, ${levels.length > 1 ? 'two levels' : 'one level'}, ${waterMap ? 'with water' : 'no water'}`, `Map number: ${params.seed}`].join('\n');
 	const header = makeHeader({
+		description,
 		width: params.mapW, height: params.mapH,
 		players, levels,
 		modIds: declaredMods,
@@ -5140,7 +5366,7 @@ async function generateMap(params) {
 	});
 
 	// the planner's own marks on link ends and their guards (plan.js endGuardTag, endGuardPosted, endGuardSkip) stay out of the map file
-	for (const o of objects) for (const k of ['_endGuard', '_guardPosted', '_guardDraw', '_guardSkip', '_linkRoad', '_joinGuard']) if (o && k in o) delete o[k];
+	for (const o of objects) for (const k of ['_endGuard', '_guardPosted', '_guardDraw', '_guardSkip', '_linkRoad', '_joinGuard', '_net']) if (o && k in o) delete o[k];
 	// The duplicate-name check above runs before the rock-corner pass, zoneFloorLate's new piles and the export's syncs, and every one
 	// of them names objects by anchor: Coldshadow 144 two levels seed 1 (cold_h8's option line) wrote two rock_69_87_1 (a rock-corner
 	// obstacle on an anchor another rock already had) and the engine refused the map ("Object instance name duplicated"; 0.3.23 and
@@ -5164,7 +5390,7 @@ async function generateMap(params) {
 		if (r.exits) console.error(`[gen] one-way exits on ground no start walks to (no boats counted): ${r.stuck.length} of ${r.exits}`
 			+ (r.stuck.length ? `: ${r.stuck.map(o => `${o.x},${o.y} level ${o.l || 0}`).join('; ')}` : ''));
 	}
-	// S557 (K, 2026-11-27, on S037): the neutral towns a squeezed spare start zone yields come off last, after every draw the map makes, so only that zone differs
+	// S557 (the player, 2026-11-27, on S037): the neutral towns a squeezed spare start zone yields come off last, after every draw the map makes, so only that zone differs
 	{
 		const gone = new Set(plans.flatMap(pl => pl.yielded || []));
 		if (gone.size) { const names = new Set([...gone].map(o => o.instanceName)); for (let i = objects.length - 1; i >= 0; i--) if (gone.has(objects[i]) || names.has(objects[i].instanceName)) objects.splice(i, 1); }
@@ -5179,15 +5405,15 @@ async function generateMap(params) {
 	// assignment never reach the .vmap, so value-vs-zone-distance metrics
 	// (vmap_zonevalue.js) cannot compute them after the fact. Written only
 	// when asked; the map file itself is unchanged.
-	// written beside every map (VMAPGEN_ZONE_DUMP=0 turns it off), so tools/mapsight can compare a map from K's own game
+	// written beside every map (VMAPGEN_ZONE_DUMP=0 turns it off), so tools/mapsight can compare a map from the player's own game
 	// zone by zone too
 	const sideFile = params.outFile + '.zones.json', side = process.env.VMAPGEN_ZONE_DUMP === '0' ? null : {
-			// the command line this map was made with (the paths are K's own, the seed and every setting are in it) and the choices left to chance
+			// the command line this map was made with (the paths are the player's own, the seed and every setting are in it) and the choices left to chance
 			options: params.cliOptions || null, rolled: params.rolled || null,
 			// the template, the base set and the levers that differ from it (generate-cli.js), for people and for the mapsight card
 			settings: params.settingsLine || null,
 			// every monolith and gate end: its visit tile, whether the generator posted a guard for it (its link's strength and the settings call
-			// for one), and where that guard stands; an end with posted false is a link the generator left unguarded (K, 2026-10-24: it stays bare)
+			// for one), and where that guard stands; an end with posted false is a link the generator left unguarded (the player, 2026-10-24: it stays bare)
 			linkEnds: params.linkEnds || null,
 			// a planned map: its sentence and what each land of the surface is, home, middle or bay (biome/mapplan.js)
 			plan: plans[0] && plans[0].mapLay ? { of: require('../biome/bodies').drawCharacter(params.seed).of /* the original it follows: the checker holds the map against that one's own share (S781) */, say: params.biomes.mapPlan.say, layout: params.biomes.mapPlan.layout, center: params.biomes.mapPlan.center, roles: plans[0].mapLay.roles, owners: plans[0].mapLay.owners, free: plans[0].mapLay.free } : null,
@@ -5207,21 +5433,27 @@ async function generateMap(params) {
 			})),
 		};
 	if (side) fs.writeFileSync(sideFile, JSON.stringify(side));
-	// Kaylan's map rules on the map as it is written, after the last pass (src/rulecheck; S781): each broken rule is a line here and all of it goes into the sidecar. The map stays as it is, and a check that fails stops nothing
-	let shut = [];   // a start with no way of its own to the middle (R84), a thing no hero can come to (R63)
+	// the map rules on the map as it is written, after the last pass (src/rulecheck; S781): each broken rule is a line here and all of it goes into the sidecar. The map stays as it is, and a check that fails stops nothing
+	let shut = [];   // a start with no way of its own to the middle (R84), a thing no hero can come to (R63), and two more on maps whose plan can be tried again
 	try {
 		const bare = id => String(id).replace(/^.*:/, ''), made = new Map(), known = new Map([...assetIndex.creatures].map(([id, c]) => [bare(id), c])), of = o => known.get(bare(made.get(o.type + '|' + o.subtype))) || null; for (const o of assetIndex.objects.values()) if (o && /^creatureGenerator/.test(o.type)) made.set(o.type + '|' + o.subtype, o.creature || (o.creatures || [])[0]);
 		const RC = require('../rulecheck'), res = RC.checkMap(params.outFile, { roots: require('../biome/pictures').spriteRoots(), levelOf: o => (of(o) || {}).level || null, creature: id => known.get(bare(id)) || null, dwelling: of, names: askName });
 		for (const line of RC.linesOf(res)) console.error(`[rule] ${line}`);
 		shut = res.places.filter(p => p.r === 'R84' || p.r === 'R63');
+		// and where the plan is tried again from the next original (up to 108x108 with two levels, generate-cli.js): a start that walks into another player's castle without a fight (R140, the player, S781), and a castle whose road has nowhere to
+		// go, for its land had no room for a mine (R1; 36x36 with four players and water, S972)
+		if (params.mapW * params.mapH * levels.length <= 2 * 108 * 108) {
+			const gates9 = new Set(objects.filter(o => /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner && o.template).flatMap(o => visitableCells(o.template, o.x, o.y).map(([x, y]) => `${o.l || 0} ${x} ${y}`)));
+			shut.push(...res.places.filter(p => (p.r === 'R140' && /'s town/.test(p.what) && !/as asked/.test(p.what)) || (p.r === 'R1' && gates9.has(`${p.l} ${p.x} ${p.y}`))));
+		}
 		console.error(`[gen] map rules: ${Object.values(res.rules).filter(v => v.broken).length} of ${Object.keys(res.rules).length} broken${res.unjudged.length ? `, ${res.unjudged.length} not judged` : ''}, ${res.ms} ms`);
 		if (side) fs.writeFileSync(sideFile, JSON.stringify({ ...side, rules: { template: res.template, rules: res.rules, places: res.places, unjudged: res.unjudged } }));
 		// the tests' own list of what their maps break (test/_vcmi.js names the file; tools/rulecheck/rulecheck.js --log reads it), for a test's map is gone when the test ends
 		if (process.env.VMAPGEN_RULES_LOG) fs.appendFileSync(process.env.VMAPGEN_RULES_LOG, JSON.stringify({ test: process.env.VMAPGEN_RULES_TEST || null, map: params.outFile, template: res.template, options: params.cliOptions || null, unjudged: res.unjudged, rules: Object.fromEntries(Object.entries(res.rules).filter(([, v]) => v.places).map(([r, v]) => [r, { places: v.places, broken: v.broken }])), places: res.places.filter((p, i, a) => a.findIndex(q => q.r === p.r) === i) }) + '\n');
 	} catch (e) { console.error(`[gen] map rules: not checked (${e.message})`); }
-	// S638 (the lead, December 30th, 2026; Kaylan: "we abandoned the game ... the only path through to the rest of the map was through another player's area"): such a planned map is no map, its plan
+	// S638 (the lead, December 30th, 2026; the player: "we abandoned the game ... the only path through to the rest of the map was through another player's area"): such a planned map is no map, its plan
 	// failed, and generate-cli.js makes it again (the next original of the pool, then Classic without a plan)
-	if (shut.length && params.biomes && params.biomes.mapPlan) throw new Error(`the planned map shuts something off: ${shut.slice(0, 3).map(p => `${p.r} ${p.what} at ${p.x},${p.y}`).join('; ')}`);
+	if (shut.length && params.biomes && params.biomes.mapPlan) throw new Error(`the planned map shuts something off or leaves it open: ${shut.slice(0, 3).map(p => `${p.r} ${p.what} at ${p.x},${p.y}`).join('; ')}`);
 	return { outFile: params.outFile, L, stitchWidth, mods: ordered.length,
 		tiles: tiles.length, objects: objects.length, levels: levels.length,
 		biomes: plans.map(pl => pl.classes.length) };

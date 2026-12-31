@@ -3,8 +3,8 @@
  * pileseal.js - a valuable pile a hero can reach without a fight moves into a dead end of its zone, with its guard on the dead
  * end's one open neighbour, so the pile is closed with no new wall. The engine lays a guarded pile only where the tiles round it,
  * the guard's aside, touch no free path, road or other object's way in, and blocks them (TreasurePlacer.cpp, createTreasures);
- * ours lays the loot first and walls it after, and the walls a road, a door or another object's way in needs stay open: on K's
- * 252 eight-player map 199 high piles of the underground stood open with a guard beside them, the engine's maps 3 to 24 (K,
+ * ours lays the loot first and walls it after, and the walls a road, a door or another object's way in needs stay open: on the player's
+ * 252 eight-player map 199 high piles of the underground stood open with a guard beside them, the engine's maps 3 to 24 (the player,
  * 2026-10-04, on much loot out in the open whose guards had no scenery behind them). Runs before guardhigh.js, which guards what is left. Plain generator behaviour, no switch.
  *
  * A dead end: a free tile off roads, doors and other objects' ways in, with exactly one free tile among its eight neighbours,

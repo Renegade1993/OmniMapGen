@@ -1,5 +1,5 @@
 /**
- * cave-widen.test.js - no cave passage one tile wide and no floor meeting floor at a corner only, after the carve (K, 2026-10-18: "single-with
+ * cave-widen.test.js - no cave passage one tile wide and no floor meeting floor at a corner only, after the carve (the player, 2026-10-18: "single-with
  * underground branches, which i'm pretty sure are impassible and therefore erroneous", "two lava tiles with absolutely no border"; the terrain
  * table has no picture for a floor tile with rock on two opposite sides nor for floor touching floor at a corner only, so the game drew them
  * flat). splinecave.widenPassages opens rock beside such floor, and only where every floor tile round it is already one piece, so no new way

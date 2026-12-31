@@ -1,5 +1,5 @@
 /**
- * monster_clip.js - monsters whose sprite is drawn over another object (K, 2026-10-04: "multi-grid creatures improperly placed
+ * monster_clip.js - monsters whose sprite is drawn over another object (the player, 2026-10-04: "multi-grid creatures improperly placed
  * clipping onto loot"). Every core creature's map sprite is 64x64 (tools/harness/creature_extents.js: 130 of 141 cover the tile to
  * the left and the tile above the anchor, the rest one of them), so a monster at (x,y) hides what stands on (x-1,y), (x,y-1) and
  * (x-1,y-1). Counted per other object by class: footprint cells of the object on one of those tiles.

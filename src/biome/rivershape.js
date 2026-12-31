@@ -1,6 +1,6 @@
 'use strict';
 /**
- * rivershape.js - the rivers of a planned map as a maker draws them (S752, S679, K 2026-10-07: "instances of these creeks running through objects and dead-ending out in the open"; two blind readers named our maps by their rivers,
+ * rivershape.js - the rivers of a planned map as a maker draws them (S752, S679, 2026-10-07: "instances of these creeks running through objects and dead-ending out in the open"; two blind readers named our maps by their rivers,
  * 2026-12-26). Counted by the pixels a player sees (31 originals, 28 maps of ours): where a river's water runs out it goes on under a picture at 90 of 100 ends there, two tiles deep as a rule (a mountain 22, trees 21, a water wheel 18, a
  * lake 17, a mine 5), 2 in 100 stop in plain ground; ours stopped there at 53. A blocked tile somewhere round the end, which is what the passes before asked for, says nothing of that. And 46 of 100 river tiles of ours lay in straight
  * runs of exactly three, theirs 29, runs of eight and more 2 against 7: the cost of the fourth tile in a line (riverends.js windRivers) made stairs with steps of three.
@@ -78,7 +78,7 @@ function shapeRuns({ W, H, river, free, fixed = () => false, goal, rng, tries = 
  * hideEnds({ W, H, river: Set, under(c, side), free(c), done(c), rng, reach }) -> { river, on, back, gone, left }
  *   drop  a river of so many tiles and fewer that can end nowhere goes whole
  *   under(c, side)  how much of the water a picture covers in the last quarter of tile c on that side (0 E, 1 S, 2 W, 3 N): 0 to 1; side -1: in the middle of the tile
- *   free(c)   the river may run here;  done(c)  an end that is right as it is (the sea, the map's edge, a water wheel's pool);  out(c, side)  that side leads off the map or into the sea;  bar(c)  no river ends here (at no mountain and no lake, or near a road: Kaylan, 2026-12-26, "terminates on the road dead-end style")
+ *   free(c)   the river may run here;  done(c)  an end that is right as it is (the sea, the map's edge, a water wheel's pool);  out(c, side)  that side leads off the map or into the sea;  bar(c)  no river ends here (at no mountain and no lake, or near a road: the player, 2026-12-26, "terminates on the road dead-end style")
  */
 function hideEnds({ W, H, river, under, free, done = () => false, rng, reach = 9, least = 4, drop = 14, bar = () => false, out: leaves = () => false, shy = () => 0 }) {
 	const R = new Set(river), near4 = c => { const x = c % W, y = (c / W) | 0, l = []; D4.forEach(([a, b], d) => { if (x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) l.push([(y + b) * W + x + a, d]); }); return l; }, sides = c => near4(c).filter(([q]) => R.has(q)), out = { on: 0, back: 0, gone: 0, left: 0 }, first = R.size, COVER = 0.6;
@@ -132,7 +132,7 @@ function noStubs({ W, H, river, seen, keep = () => false, goal, least = 3, rng, 
 }
 
 /**
- * Every water wheel has its river, and it begins at the wheel's pool (S058, S614, Kaylan 2026-11-28 on a river that ended a tile short of one: "incorrect river start"). A wheel at whose pool a stack or a road stood when the rivers were laid had
+ * Every water wheel has its river, and it begins at the wheel's pool (S058, S614, the player 2026-11-28 on a river that ended a tile short of one: "incorrect river start"). A wheel at whose pool a stack or a road stood when the rivers were laid had
  * its river beside the building, and the trimming of a planned map's rivers took that for a river that leads nowhere (test/wheel-river-start.test.js, 108x108, seed 3: two wheels of four dry). From the pool the shortest way to another river, or to
  * a tile five steps off and more where a picture covers the river's end; beside a road only on its first two tiles.
  * feedWheels({ W, H, river: Set, pools: [[c, ..]], under, free(c), near(c), rng }) -> { river, fed, dry }; pools: the tiles of a wheel's pool, the one a hero enters first; near(c): 3 on or beside a road
@@ -168,7 +168,7 @@ function coverOf({ W, H, objects, pixels }) {
 }
 
 /**
- * Rivers keep off the roads (S345, S449, Kaylan 2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"; and 2026-12-26, on a planned map, where the roads were laid anew over finished
+ * Rivers keep off the roads (S345, S449, the player 2026-11-21: "IT CAN CROSS, BUT RUNNING UNDER IT, ACTUALLY UNDER IT AND PARALLEL WITH IT SHOULD NEVER HAPPEN"; and 2026-12-26, on a planned map, where the roads were laid anew over finished
  * rivers: "a river running paralllel with multiple roads, and then one that terminates on the road dead-end style"). The roads stay. A crossing that is right stays: one river tile on the road, the river straight through it and the road
  * straight across, and nothing else of the river touches the road, not with a corner either. Every other river tile on a road or beside one goes, and so does a straight run of four and more that has a road one to three tiles off all along; what
  * they joined is joined again by a way that keeps three tiles off every road and crosses one only so, two tiles straight on either side of it.

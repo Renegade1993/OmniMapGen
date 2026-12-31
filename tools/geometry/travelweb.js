@@ -1,6 +1,6 @@
 'use strict';
 /**
- * travelweb.js MAP... [--mp 1560] [--days 6] [--guards army|pass|wall] [--json]: K's start-fairness measure, his "coalescing
+ * travelweb.js MAP... [--mp 1560] [--days 6] [--guards army|pass|wall] [--json]: the player's start-fairness measure, his "coalescing
  * travel web" (2026-10-04 00:40: "you can't make it specific to two days, it needs multiple checkpoints, and you need
  * to measure opportunities within each day's travel of distance").
  *
@@ -24,7 +24,7 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i
 const MP = Number(opt('--mp', 1560)), DAYS = Number(opt('--days', 6)), GUARDS = opt('--guards', 'army');
 // --guards army (the default): a guard is passed on the first day a hero's army is worth its stack (creature aiValue
 // times amount, creature_values.json; a mod creature at its level's mean). The army by day is Nullkiller's, read off
-// the TRUTH lines of a 59-day engine game on K's 36x36 s203860797 (2026-10-04, .tmp/opus-seeing/pathtest).
+// the TRUTH lines of a 59-day engine game on the player's 36x36 s203860797 (2026-10-04, .tmp/opus-seeing/pathtest).
 const ARMY = [[1, 4145], [2, 11673], [8, 11897], [10, 14413], [12, 16444], [20, 21489], [30, 76011]];
 const armyOn = day => {
 	if (day <= ARMY[0][0]) return ARMY[0][1];

@@ -1,5 +1,5 @@
 /**
- * river-road.test.js - rivers over roads (S345, K 2026-11-19: "rivers should generally avoid roads, or perhaps run under them, but they should never run longwise
+ * river-road.test.js - rivers over roads (S345, 2026-11-19: "rivers should generally avoid roads, or perhaps run under them, but they should never run longwise
  * under a road, that looks awful"). On a finished map no river tile that shares a tile with a road touches another such tile (a crossing is one tile at a time);
  * VMAPGEN_RIVER_ROAD=0 is the earlier routing, which ran rivers along roads for many tiles.
  */

@@ -1,5 +1,5 @@
 /**
- * town-again.test.js - a neutral town that stood in the only way between two pieces of its land is set down again in the same land (seatTownAgain, plan.js; K's review of castles, S748,
+ * town-again.test.js - a neutral town that stood in the only way between two pieces of its land is set down again in the same land (seatTownAgain, plan.js; the player's review of castles, S748,
  * 2026-12-24: 2 of 77 were given up without a word): clear of the way opened, on no pickup or road, reached at its gate, and cutting nothing off.
  */
 'use strict';

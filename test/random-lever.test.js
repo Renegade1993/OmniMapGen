@@ -1,5 +1,5 @@
 /**
- * random-lever.test.js - a lever left to chance (K, 2026-10-03: "each setting should have a random setting (sliders: a checkbox?)"): --bio.<key> random
+ * random-lever.test.js - a lever left to chance (the player, 2026-10-03: "each setting should have a random setting (sliders: a checkbox?)"): --bio.<key> random
  * rolls a value in the lever's own range, on its step, the same for the same seed, from its own stream; the map reports it.
  */
 'use strict';

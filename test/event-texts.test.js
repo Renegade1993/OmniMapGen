@@ -1,5 +1,5 @@
 /**
- * event-texts.test.js - the module writes the stock triggered-event texts (MapGen Dev, 2026-10-17; K's picture of a blank line shown to the other players when someone is
+ * event-texts.test.js - the module writes the stock triggered-event texts (MapGen Dev, 2026-10-17; the player's picture of a blank line shown to the other players when someone is
  * eliminated). Stock: lib/mapping/CMapHeader.cpp setupEvents and config/mapOverrides.json: toOtherMessage core.genrltxt.8 (defeat) and .5 (victory), the winner's text .659.
  * DMB Dev read the three ids in a running client on 2026-10-17: .5 'has been vanquished', .8 'heroes have abandoned him, and he is banished', .659 'Congratulations! ...'.
  */

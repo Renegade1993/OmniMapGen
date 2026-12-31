@@ -1,6 +1,6 @@
 'use strict';
 /**
- * portalends.js - Guards at portals Off means no monster in front of any portal end (K, 2026-10-05: "with that setting off i got
+ * portalends.js - Guards at portals Off means no monster in front of any portal end (the player, 2026-10-05: "with that setting off i got
  * guards in front of portals"; 59 of 60 monolith ends on a k1005c map had a monster within a tile, nearly all of them the template
  * link's own guard carried through Guards at bottlenecks). Run after every pass that places a monster: a monster whose tile or whose
  * ring touches a monolith's visiting tile or the tiles round it goes, whatever placed it (link guard, pile guard, dear-loot guard,

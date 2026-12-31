@@ -1,6 +1,6 @@
 /**
  * teleport_roads.js - subterranean gates, monoliths and the other enterable teleports whose visiting tile is more than one tile from
- * a road (K, 2026-10-04: "portals and subterranean gates are still being missed by roads"). The real engine puts the road on the
+ * a road (the player, 2026-10-04: "portals and subterranean gates are still being missed by roads"). The real engine puts the road on the
  * visiting tile of the ones it connects, so a teleport that shares no road within one tile is a miss.
  *   node tools/harness/teleport_roads.js <map.vmap>...     one line per map, then every miss with its distance to the nearest road
  * TELE_VERBOSE=1 lists every object, not only the misses.

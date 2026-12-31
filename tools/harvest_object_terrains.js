@@ -1,7 +1,7 @@
 /**
  * harvest_object_terrains.js - which ground each object's art stands on in real maps.
  *
- * K, 2026-09-30: a cold (frost) magic well and a lean-to on dirt and lava biomes. The
+ * the player, 2026-09-30: a cold (frost) magic well and a lean-to on dirt and lava biomes. The
  * game's own object table gives most buildings several templates, one per ground
  * (a frost well for snow, a plain one for grass), and the engine takes the one the
  * ground allows. Our templates were harvested one per type, so a type drew whichever

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * lakes.js - the lakes of a planned map (S893, Kaylan on December 29th, 2026, of a map that follows When Dragons Clash: "also, pay attention to the other map features (i see almost mirrored lakes on the original)").
+ * lakes.js - the lakes of a planned map (S893, the player on December 29th, 2026, of a map that follows When Dragons Clash: "also, pay attention to the other map features (i see almost mirrored lakes on the original)").
  *
  * A plan asks for them with a row of LAKES, by the original it follows. Read on When Dragons Clash (72 by 72 tiles, one level): 101 tiles of water at x 6 to 17, y 48 to 60 and 100 at x 53 to 65, y 29 to 38, one on either side of the bare lane, near to
  * mirrored through the middle of the map, each outside the roads that go along the lane, a drop with a round end and a narrow one, three rocks in the first and two in the second, a river that ends in each.

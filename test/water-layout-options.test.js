@@ -1,6 +1,6 @@
 /**
  * water-layout-options.test.js - Water layout gets Random (7) and Template (8, the picker's default) beside Lakes to Archipelago
- * (0 to 6) (K, 2026-10-05: "water layout should have a option for random, and a option for template"), and content Islands and layout
+ * (0 to 6) (the player, 2026-10-05: "water layout should have a option for random, and a option for template"), and content Islands and layout
  * Islands are one state.
  */
 'use strict';

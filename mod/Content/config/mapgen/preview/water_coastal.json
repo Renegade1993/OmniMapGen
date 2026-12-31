@@ -7,6 +7,6 @@
  "levels": 1,
  "players": 4,
  "water": "coastal",
- "contentSha256": "b297fb13e2790258c2bd415aa0a6696d2640a307bbf0de72505db3b7cea6e5ae",
+ "contentSha256": "68f5eea171ba0f70cb3e70d4c26ab0cea14a8210e40d4fe98bfa764b3ebc1dd8",
  "note": "frame 1 of water_coastal.frames.json (the preferred setup)"
 }

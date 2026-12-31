@@ -1,7 +1,7 @@
 /**
  * lean.js - a building leans on scenery (S727, rule 5 of the study of the originals' scenery).
  *
- * K, S727: "THIS IS A GOOD CASE STUDY IN HOW WE DO SCENEREY VS HOW THE BASEGAME DOES IT". On 113 originals 69 percent of the tiles round a mine, less its way in, are scenery, 71 round a dwelling and 63 round any
+ * the player, S727: "THIS IS A GOOD CASE STUDY IN HOW WE DO SCENEREY VS HOW THE BASEGAME DOES IT". On 113 originals 69 percent of the tiles round a mine, less its way in, are scenery, 71 round a dwelling and 63 round any
  * other building (each third of the maps within three points of that); on Classic 42, 60 and 45: the fill took the first tile a building fits on, most of them out in the open.
  *
  * So the fill draws how far a building leans from the originals' own spread, looks at a few of the places it may stand on, and takes the one nearest to that. Which places are allowed, how many buildings a map has and what

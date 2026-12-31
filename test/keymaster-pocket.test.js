@@ -1,5 +1,5 @@
 /**
- * keymaster-pocket.test.js - keymaster pockets (S340, K 2026-11-19: "a smattering of maps where there are keymasters like the oldschool maps").
+ * keymaster-pocket.test.js - keymaster pockets (S340, 2026-11-19: "a smattering of maps where there are keymasters like the oldschool maps").
  * A pocket is one zone shut by border guards of one colour, with a tent of that colour elsewhere. Checked here on the finished map, by a walk of
  * its own: with the guards in place no start reaches a tile of the pocket, every start reaches the tent, and the starts reach each other; with the
  * guards taken away (the tent visited) a start walks into the pocket. A map whose pocket found no place is made without it, never refused.

@@ -1,6 +1,6 @@
 /**
  * stockChoices.js - the game's own Random Map Setup choices, as the generator
- * takes them (K, 2026-09-27: DMB and its mods never do less than stock VCMI).
+ * takes them (the player, 2026-09-27: DMB and its mods never do less than stock VCMI).
  *
  * The in-game tab's classic Map page offers what that screen offers, and the
  * generator reads it here: human or computer players and computer only
@@ -48,7 +48,7 @@ function rangeTakes(range, n) {
  * template's range, as the engine's CMapGenOptions picks counts the template
  * takes. Counts that fit no map are kept, and the template check says why.
  * A roll keeps to the counts allowed(nPlayers, humans) accepts when any does (generate-cli: the seats must fall in two teams or more under
- * the lobby's teams, else the map has no opponent and the game declares victory on day 1: K's lobby, 2026-10-24, seed 594231613, red and
+ * the lobby's teams, else the map has no opponent and the game declares victory on day 1: the player's lobby, 2026-10-24, seed 594231613, red and
  * pink together, computer players random, rolled 0). Counts asked for exactly are kept.
  * Returns { nPlayers, humans }.
  */
@@ -98,7 +98,7 @@ function playerCounts({ players, humans, compOnly, templatePlayers, allowed }, r
  * made a dry map while the page read Normal (DMB Dev, 2026-09-27).
  */
 function applyWaterContent(biomes, roll, { islandsShape, defaultCoverage }) {
-	// Water layout's two extra values (K, 2026-10-05, "a option for random, and a option for template"): 7 Random picks one of the five
+	// Water layout's two extra values (the player, 2026-10-05, "a option for random, and a option for template"): 7 Random picks one of the five
 	// land layouts (Lakes, Coastal, Continental, Mediterranean, Highland) from the map's seed, 8 Template (the picker's default) is what
 	// the template does with its water, which is Lakes' engine-style water, and the free layout's default too. Islands is one state with
 	// content Islands: either one sets the other, so the stored layout and content agree.
@@ -107,7 +107,7 @@ function applyWaterContent(biomes, roll, { islandsShape, defaultCoverage }) {
 		if (v === 7) { biomes.waterShape = roll.pick([0, 1, 2, 3, 4]); roll.rolled.push(`water layout ${['lakes', 'coastal', 'continental', 'mediterranean', 'highland'][biomes.waterShape]}`); }
 		else if (v === 8) biomes.waterShape = 0;
 		if (Math.round(Number(biomes.waterShape)) === islandsShape && biomes.waterContent !== undefined && Math.round(biomes.waterContent) === 1) biomes.waterContent = 2;
-		// a land layout chosen on purpose (Coastal, Continental, Mediterranean, Highland) puts content Islands back to Normal (K, 2026-10-05:
+		// a land layout chosen on purpose (Coastal, Continental, Mediterranean, Highland) puts content Islands back to Normal (the player, 2026-10-05:
 		// "setting the water layout to anything but islands should take water content back to normal"); Lakes (0, the old default) and
 		// Template do not count as a choice
 		if (v >= 1 && v <= 4 && biomes.waterContent !== undefined && Math.round(biomes.waterContent) === 2) biomes.waterContent = 1;
@@ -117,7 +117,7 @@ function applyWaterContent(biomes, roll, { islandsShape, defaultCoverage }) {
 	if (w < 0) {
 		w = roll.pick([0, 1, 2]);
 		roll.rolled.push(`water ${['none', 'normal', 'islands'][w]}`);
-		// Random water content also draws the amount, 20% to 60% in steps of 5, from the map's seed (K, 2026-11-16, S278: "'Random' water content to also
+		// Random water content also draws the amount, 20% to 60% in steps of 5, from the map's seed (the player, 2026-11-16, S278: "'Random' water content to also
 		// mean that the 'amount of water' is effectively randomized between 20% and 60%"); the Amount of water lever is not read then
 		if (w > 0 && process.env.VMAPGEN_WATER_RANDOM_AMOUNT !== '0') {
 			biomes.waterCoverage = 0.2 + 0.05 * Math.floor(roll.next() * 9);
@@ -148,7 +148,7 @@ function applyMonsterStrength(biomes, roll) {
  * the toggles alone gave. VMAPGEN_ROAD_TYPE_PICK=0 is the old rule.
  */
 function roadFromToggles(biomes) {
-	// Build Road Network Off is "no roads at all" (K 2026-11-05: "roads being off should mean no visual roads and no road bonuses"): the same 'none'
+	// Build Road Network Off is "no roads at all" (the player 2026-11-05: "roads being off should mean no visual roads and no road bonuses"): the same 'none'
 	// that stock's three toggles all off give, so the two controls agree. The plan's own roads stay as open ground, so nothing else moves.
 	if (biomes.roadNetwork !== undefined && Number(biomes.roadNetwork) < 0.5) return 'none';
 	const on = ['roadDirt', 'roadGravel', 'roadCobblestone'].map(k => biomes[k]);
@@ -178,7 +178,7 @@ function randomTemplate(names, fits, roll) {
 }
 
 /**
- * The underground-starts control (K, 2026-10-03: "all overworld, all underground, mixed, and random", then "maybe 5: with the
+ * The underground-starts control (the player, 2026-10-03: "all overworld, all underground, mixed, and random", then "maybe 5: with the
  * addition being Template preference"): 0 All Overworld, 1 Mixed (the game's split: a start whose picked town is native
  * to the surface stays up, Dungeon goes down, a random town lands on either level), 2 All Underground, 3 Random (each seed
  * picks one of those three), 4 Template preference (the template's own start-level rule: a start zone it forces to a
@@ -187,7 +187,7 @@ function randomTemplate(names, fits, roll) {
  * has no underground, so every start is on the surface whatever is chosen.
  * Returns {mode: 0|1|2 as assignLevels takes it, label, note: a log line when the choice could not be kept, or null}.
  */
-// S684 (K, 2026-12-03, Decisions tab, on the underground-starts question): "YES, COLDSHADOWS HAS NO REASON TO HAVE ANY RESTRICTION, AND THE TEMPLATE IS BASED OFF THE RICH DRAGON ZONES WHICH
+// S684 (the player, 2026-12-03, Decisions tab, on the underground-starts question): "YES, COLDSHADOWS HAS NO REASON TO HAVE ANY RESTRICTION, AND THE TEMPLATE IS BASED OFF THE RICH DRAGON ZONES WHICH
 // CAN BIND PRETTY WELL TO MOST IF NOT ALL MAP CRITERIA WITH THE ADAPTATION PARAMETERS I HAVE GIVEN (OVERWORLD IF NO UNDERGROUND, MULTIPLE SMALL ISLANDS OR A LARGE ONE IN THE MIDDLE OF ANY WATER
 // TEMPLATE)". The templates whose starts may land on either level by default, the engine's own level order (stock's Coldshadow: a median 0.33 of start towns underground, 19 of 20 two-level maps with
 // at least one; ours 0 of 60). Template preference reads Mixed for them, as for a template that forces start levels; a map with one level keeps every start on the surface. Other templates keep
@@ -220,9 +220,9 @@ function resolveUndergroundStarts(value, { seed = 1, hasTemplate = false, templa
 }
 
 /**
- * The map-size row's Random (K, 2026-10-04: "we need a random map size button"): --w random (or -1, the value the tab stores) picks
+ * The map-size row's Random (the player, 2026-10-04: "we need a random map size button"): --w random (or -1, the value the tab stores) picks
  * one of the sizes the row offers, S 36 to G 252 cells a side, square, from the seed and reports it. The row's sizes below what
- * the players need are left out (a baseline for K to correct: up to 2 players 36, up to 4 players 72, up to 6 players 108, more 144);
+ * the players need are left out (a baseline for the player to correct: up to 2 players 36, up to 4 players 72, up to 6 players 108, more 144);
  * the template accommodates whatever is picked, as for any size. VMAPGEN_RANDOM_SIZES=36,72,... changes the offered list.
  */
 const SIZE_ROW = [36, 72, 108, 144, 180, 216, 252];
@@ -239,7 +239,7 @@ function randomSize(players, roll) {
 }
 
 /**
- * A lever left to chance (K, 2026-10-03: "each setting should have a random setting (sliders: a checkbox?)"): --bio.<key> random rolls a value in
+ * A lever left to chance (the player, 2026-10-03: "each setting should have a random setting (sliders: a checkbox?)"): --bio.<key> random rolls a value in
  * the lever's own range, a whole step at a time for a lever that steps (a choice lever picks one of its stops), else any value rounded to its
  * step. Each lever rolls from its own stream (the map's seed mixed with the lever's name), so leaving one lever to chance moves no other roll of
  * the map. Returns the value.
@@ -248,7 +248,7 @@ function isRandomLever(v) {
 	return typeof v === 'string' && v.trim().toLowerCase() === 'random';
 }
 function randomLever(knob, seed) {
-	// the Water content has a Random of its own, which draws the amount too (K, S278); a roll in its range would also give Template, or Random again
+	// the Water content has a Random of its own, which draws the amount too (the player, S278); a roll in its range would also give Template, or Random again
 	if (knob.key === 'waterContent') return -1;
 	let h = 2166136261;
 	for (const ch of String(knob.key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The neutral values of a named template (S386, K: "reset should set to template, but template for the numerical sliders should be a numerical setting that represents
+ * The neutral values of a named template (S386, the player: "reset should set to template, but template for the numerical sliders should be a numerical setting that represents
  * what the template defaults to at that given size, so the player can easily adjust it up or down from there").
  *
  * mod/template-info.json, templates.<name>.neutral: { "<side>": { "<players>": { zoneCells, startZoneShare, zoneCap } } }, measured by tools/neutral_measure.js (the layout the

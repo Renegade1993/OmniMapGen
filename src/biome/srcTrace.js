@@ -1,7 +1,7 @@
 'use strict';
 /**
  * srcTrace.js - VMAPGEN_SRC_TRACE only: a monster entry records the tile it was posted on and every later move with the caller
- * that made it (monster stacking, K, 2026-10-31: "still have a lot of monster stacking"). x and y become accessors on the traced
+ * that made it (monster stacking, the player, 2026-10-31: "still have a lot of monster stacking"). x and y become accessors on the traced
  * entry; nothing changes when the variable is unset.
  */
 function caller() {

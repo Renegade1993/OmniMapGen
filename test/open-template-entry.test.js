@@ -1,5 +1,5 @@
 'use strict';
-// The open layout is a named entry of the template list (K, 2026-10-18: "we need to add the open template to the templates list").
+// The open layout is a named entry of the template list (the player, 2026-10-18: "we need to add the open template to the templates list").
 // Choosing it means no template; its details entry carries a Template value for every lever.
 const test = require('node:test');
 const assert = require('node:assert');

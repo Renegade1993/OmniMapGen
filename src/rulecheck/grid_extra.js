@@ -1,17 +1,17 @@
 'use strict';
 /**
- * grid_extra.js - the grid checks from K's October 8th playtest (roster\QUEUE-MapGen Dev.md, K's lines of 2026-10-07 and 2026-10-08), merged into
+ * grid_extra.js - the grid checks from the player's October 8th playtest (roster\QUEUE-MapGen Dev.md, the player's lines of 2026-10-07 and 2026-10-08), merged into
  * playtest_checks.js (node tools/harness/playtest_checks.js MAP|DIR --only start-road,town-spacing,...). The measures are Opus Map Vision's where he
  * wrote them first (edge_objects.js, rivers.js, prison_tiers.js, stack_effect.js, sight.roadEnds); here they return a PASS or FAIL with a limit.
  *
- *   start-road       every start town has a road on its front or entrance tile, joined to a road of at least 8 tiles [K 10-08 15:5x islands start]
- *   town-spacing     two towns closer than 15 walking tiles are the extreme exception; never two starts, never a start and a neutral [K 10-08 15:0x]
- *   road-breaks      a gap of 1 to 4 tiles between two road ends, near a town especially [K 10-08 15:0x "the first incorrect road break"]
- *   road-ends        a road that stops at a small building's door with another road piece 3 to 6 tiles beyond, or ends 6 tiles or less from another road piece or an unroaded town front [K 10-08 15:0x tavern and castle]
- *   prison-tiers     prisons of 90000 or more experience stay out of start and town zones and keep a monster beside them [K 10-07 18:3x]
- *   edge-objects     no visited object's picture crosses the top or left edge of the map [K 10-08 14:3x outcasts and school of magic]
- *   free-standing    stacks that close nothing (no object, no passage) [K 10-08 15:2x "essentially freestanding"]
- *   river-ends       a river ends at a map edge or at water, never in the open, and runs under no visited object [K 10-07 18:3x creeks]
+ *   start-road       every start town has a road on its front or entrance tile, joined to a road of at least 8 tiles [the player 10-08 15:5x islands start]
+ *   town-spacing     two towns closer than 15 walking tiles are the extreme exception; never two starts, never a start and a neutral [the player 10-08 15:0x]
+ *   road-breaks      a gap of 1 to 4 tiles between two road ends, near a town especially [the player 10-08 15:0x "the first incorrect road break"]
+ *   road-ends        a road that stops at a small building's door with another road piece 3 to 6 tiles beyond, or ends 6 tiles or less from another road piece or an unroaded town front [the player 10-08 15:0x tavern and castle]
+ *   prison-tiers     prisons of 90000 or more experience stay out of start and town zones and keep a monster beside them [the player 10-07 18:3x]
+ *   edge-objects     no visited object's picture crosses the top or left edge of the map [the player 10-08 14:3x outcasts and school of magic]
+ *   free-standing    stacks that close nothing (no object, no passage) [the player 10-08 15:2x "essentially freestanding"]
+ *   river-ends       a river ends at a map edge or at water, never in the open, and runs under no visited object [the player 10-07 18:3x creeks]
  */
 const sight = require('./sight');
 

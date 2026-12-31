@@ -1,5 +1,5 @@
 /**
- * zone-reach.test.js - no zone of a water map is swept empty (K, 2026-10-05: "some areas still have 0 loot in them"). At K's own water
+ * zone-reach.test.js - no zone of a water map is swept empty (the player, 2026-10-05: "some areas still have 0 loot in them"). At the player's own water
  * settings (144x144 one level, 2 players, Mediterranean 20%) four maps of twelve lost a whole zone: a monolith end whose only way off was
  * its guard read as sealed, a doorway's far side was water, a neutral town stood on the one land bridge of a zone the water cut. The hard
  * check of mapsight (empty zones) is the measure: every zone holds an object a hero visits, fights or picks up.
@@ -14,7 +14,7 @@ const { spawnSync } = require('child_process');
 const { genEnv, testTmp } = require('./_vcmi');
 const sight = require('../tools/mapsight/lib/sight');
 
-// K's settings of 2026-10-05 21:21 (the recorded options of mapgen_144x144_p2_s9932150), the seed changed per map
+// the player's settings of 2026-10-05 21:21 (the recorded options of mapgen_144x144_p2_s9932150), the seed changed per map
 const K = JSON.parse('{"w":"144","h":"144","players":"2","humans":"2","factions":"random,random","bio.compOnly":"0","template":"Coldshadow\'s Fantasy","preset":"nostalgia","bio.artifactDensity":"0.006","bio.artifactRichness":"0.5","bio.biomeWobble":"0.6","bio.bonusDensity":"1","bio.borderSolidity":"1","bio.chokeGuardRatio":"0.7","bio.decorDensity":"1","bio.dwellingDensity":"1","bio.guardBottlenecks":"1","bio.guardDensity":"1","bio.guardDwellings":"1","bio.guardMines":"1","bio.guardPortals":"0","bio.guardTreasure":"1","bio.highLootRatio":"0.25","bio.interconnectPortal":"0.2","bio.interconnectivity":"0.6","bio.lootGuardWeight":"1","bio.lowLootRatio":"0.25","bio.mineDensity":"1","bio.mineGuardWeight":"1","bio.monsterStrength":"0","bio.guardShare":"1","bio.openPathNoRoad":"0.55","bio.openPathRoad":"0.26","bio.pickupDensity":"1","bio.resourceDensity":"1","bio.riverAmount":"1","rivers":"1","bio.roadCobblestone":"1","bio.roadDirt":"1","bio.roadGravel":"1","bio.roadNetwork":"1","bio.roadType":"2","bio.stackScale":"1","bio.starterMines":"1","bio.subterraneanGateRatio":"1","bio.subterraneanNarrow":"0.6","bio.subterraneanOpen":"0.57","bio.teams":"1","bio.townRatio":"0.1","bio.undergroundStarts":"4","bio.waterAccess":"2","bio.waterBuildings":"1","bio.waterContent":"1","bio.waterCoverage":"0.2","bio.waterShape":"3","bio.waterTreasure":"1","bio.zoneCap":"300","bio.zoneCells":"400"}');
 
 function emptyZones(seed) {
@@ -40,11 +40,11 @@ function emptyZones(seed) {
 	return { empty: [...land].filter(([z, n]) => n >= 100 && !loot.get(z)).map(([z]) => z), bare };
 }
 
-test('K water settings, 144x144 one level 2 players: no zone is swept empty (seeds 3, 4 and 5 each lost one or two)', { timeout: 1900000 }, () => {
+test('The player water settings, 144x144 one level 2 players: no zone is swept empty (seeds 3, 4 and 5 each lost one or two)', { timeout: 1900000 }, () => {
 	for (const seed of [3, 4, 5]) assert.deepStrictEqual(emptyZones(seed).empty, [], `seed ${seed}`);
 });
 
-test('K water settings seed 7: the plain inside the hub zone is filled (16 bare 12x12 windows before the fill joined the pieces of a zone, 2 after)', { timeout: 1300000 }, () => {
+test('The player water settings seed 7: the plain inside the hub zone is filled (16 bare 12x12 windows before the fill joined the pieces of a zone, 2 after)', { timeout: 1300000 }, () => {
 	// seeds 7 and 8 summed, at most 5 a map: seed 7 alone read 7, 4 and 6 on successive builds of 2026-10-08 with the layout reshuffled each
 	// time (the 80-map grid: 3 and 4 bare windows over all of it), so one map swung across the bound; a broken fill reads 16 on seed 7 alone
 	const a = emptyZones(7), b = emptyZones(8);

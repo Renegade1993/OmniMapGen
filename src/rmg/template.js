@@ -139,11 +139,11 @@ function* modTemplateFiles() {
 }
 
 /**
- * The approved-templates list (K, 2026-10-02: "ONLY THOSE THAT HAVE BEEN APPROVED GO IN"). A module carries
+ * The approved-templates list (the player, 2026-10-02: "ONLY THOSE THAT HAVE BEEN APPROVED GO IN"). A module carries
  * `approved-templates.json` beside its mod.json (mod/approved-templates.json in the repository, copied by make_mod),
  * outside generator/ so editing it does not change the code pin. Every template not on it, mod-shipped ones included,
  * is not offered: listTemplates() leaves it out, loadTemplate() does not find it, "random" does not roll it. The
- * file reads {"approved": {"Template name": "date K approved it", ...}} (an array of {name, date} works too); an
+ * file reads {"approved": {"Template name": "date the player approved it", ...}} (an array of {name, date} works too); an
  * empty list offers no template (free layouts are unaffected). A generator not inside a module (the repository's own
  * runs and tests) has no such file beside it and offers every template; VMAPGEN_APPROVED_TEMPLATES=<file> names one
  * explicitly, and =off turns the filter off.
@@ -157,7 +157,7 @@ function approvedFile() {
 }
 let approvedSet; // undefined: not read yet; null: no filter
 /**
- * The open layout as a named entry of the template list (K, 2026-10-18: "we need to add the open template to the templates list"). template-info.json, beside
+ * The open layout as a named entry of the template list (the player, 2026-10-18: "we need to add the open template to the templates list"). template-info.json, beside
  * approved-templates.json in a module (mod/ in the repository), carries one entry flagged "openLayout": true; its key is the name the picker shows. isOpenLayoutName(name)
  * is true for that name (case and punctuation ignored), and then the generator treats the choice as no template: the open layout. Renaming the entry is editing its key in the
  * two json files; no code reads the name.
@@ -192,7 +192,7 @@ function isOpenLayoutName(name) {
 	return openLayoutIndex().has(n) || openAliases.has(n);
 }
 /**
- * Whether a template's map can have its second level made like the overworld (S341, K: "note that for arrogance, this option should/would do nothing"): false
+ * Whether a template's map can have its second level made like the overworld (S341, the player: "note that for arrogance, this option should/would do nothing"): false
  * when the template's entry in template-info.json lists mirrorLevels in originalPreferences.leversWithNoEffectOnTemplates, the list of levers a template
  * ignores (the lobby greys them). A template with no entry can be mirrored.
  */
@@ -222,6 +222,8 @@ function approvedTemplates() {
 	const a = j && j.approved;
 	const names = Array.isArray(a) ? a.map(x => (x && x.name) || x) : Object.keys(a || {});
 	approvedSet = new Set(names.map(n => String(n).toLowerCase()));
+	// the file is also the lobby's list: with Classic Scenarios listed the pack takes its scenarios' names out of it (S947, make_mod.js), and their templates are still read here
+	for (const s of require('./classicTypes').scenariosOn()) if (s.template) approvedSet.add(String(s.template).toLowerCase());
 	return approvedSet;
 }
 
@@ -446,7 +448,7 @@ function checkConstraints(raw, zones, req, accommodations) {
  * level holds; a start whose player picked a town native to the surface
  * stays up, and one native to the underground alone (Dungeon) goes down; a
  * start with a random town, and every other zone, then goes to the level
- * holding fewer zones so far, the surface on a tie. K (2026-09-27): starts
+ * holding fewer zones so far, the surface on a tie. the player (2026-09-27): starts
  * underground by default, as in the game, and the player's to override.
  *
  * req.starts[owner - 1]: 'surface', 'underground' or null (a random town, or
@@ -594,7 +596,7 @@ function finishZonePlan(raw, zones, req, perLevel) {
  * town, a spanning tree over the towns; and a townless zone left with a single
  * road loses it, again and again, so no road runs into a zone to end there.
  * A coin per link used to decide, which left roads ending in townless zones
- * (K, 2026-09-27: "tails going nowhere"). A wide link never has a road
+ * (the player, 2026-09-27: "tails going nowhere"). A wide link never has a road
  * (CZonePlacer::RemoveRoadsForWideConnections, run before the draw). Every
  * other link takes part whatever its type, as in the engine, which does not
  * look at the type: a portal link with a road gets one to each monolith, and a
@@ -726,7 +728,7 @@ const MINE_SUBTYPE = {
 /**
  * A template on a map far below its own sizes keeps fewer, larger zones. The engine refuses such a map; ours makes it,
  * and Coldshadow's 21 zones on a 36x36 one-level map came to about 60 tiles each, which the zone walls nearly filled:
- * starts without their sawmill or ore pit, most towns and mines without room (K, 2026-10-03: "small coldshadow's is
+ * starts without their sawmill or ore pit, most towns and mines without room (the player, 2026-10-03: "small coldshadow's is
  * scuffed"). Where the map's tiles over the zones come to under VMAPGEN_ZONE_MIN_TILES (default 180):
  *  - a start with a player keeps its own zone, and its size is raised so it gets at least VMAPGEN_START_MIN_TILES
  *    (default 260: a start zone holds two towns, about 20 blocked tiles each, and at 200 the towns split a 36x36 two-level
@@ -746,7 +748,7 @@ function fitZonesToMap(raw, req) {
 	const MIN = Number(process.env.VMAPGEN_ZONE_MIN_TILES || 180);
 	const START_MIN = Number(process.env.VMAPGEN_START_MIN_TILES || 260);
 	const zones = resolveZones(raw).map(z => ({ ...z }));
-	// Most biomes per level on a template (K, 2026-10-05: every lever acts on every template): a cap under the template's zones a level merges them the same way
+	// Most biomes per level on a template (the player, 2026-10-05: every lever acts on every template): a cap under the template's zones a level merges them the same way
 	// (the smallest linked pair first, the richer keeps its spec), the cap counted over the levels; the default 300 never binds
 	const capZones = Number.isFinite(req.zoneCap) && req.zoneCap >= 1 ? Math.floor(req.zoneCap) * Math.max(1, req.levels || 1) : Infinity;
 	if (!zones.length || (tiles / zones.length >= MIN && zones.length <= capZones)) return { raw, notes };
@@ -796,7 +798,7 @@ function fitZonesToMap(raw, req) {
 		for (const z of starts) if ((z.size || 0) < x) z.size = x;
 	}
 	// an idle start that survives a merge keeps one town (the one standing in for its missing player), not its extra
-	// neutral one too: with both, a two-player 36x36 two-level Coldshadow read as a four-player map (K, 2026-10-04:
+	// neutral one too: with both, a two-player 36x36 two-level Coldshadow read as a four-player map (the player, 2026-10-04:
 	// "almost made a 4 player map out of a small with two towns for each player"). VMAPGEN_IDLE_ONE_TOWN=0 keeps both.
 	let trimmed = 0;
 	if (process.env.VMAPGEN_IDLE_ONE_TOWN !== '0')
@@ -816,7 +818,7 @@ function fitZonesToMap(raw, req) {
 }
 
 /**
- * A map for more players than the template has start zones gets a start zone of its own for each extra player (K,
+ * A map for more players than the template has start zones gets a start zone of its own for each extra player (the player,
  * 2026-10-01: "it should not make players share biomes ... extra start zones yes"). Before, the extra towns went to the
  * template-blind default corners, inside whichever zone was nearest: Jebus Cross at 8 players had three players in each of
  * two zones. Each missing owner slot clones a start zone of the template, taken in turn (same type, size, towns, mines,
@@ -852,7 +854,7 @@ function addStartZones(raw, req) {
 }
 
 /**
- * S341 (K 2026-11-19: "set the subterranean layer to mimic the overworld ... in coldshadows with this new setting ticked, you would get two layers
+ * S341 (the player 2026-11-19: "set the subterranean layer to mimic the overworld ... in coldshadows with this new setting ticked, you would get two layers
  * with coldshadow dragons, or in jebus cross, you would get two layers with jebus crosses and high loot centers and player and neutral starts").
  * The template as a ONE-level map runs it (its zones up, the dragon zones among them), twice: a copy on each level, the second copy's zone ids
  * raised by the first's highest. Each zone carries mirrorLevel (0 or 1), which assignLevels honours before anything else. The start zones of both

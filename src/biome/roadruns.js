@@ -1,5 +1,5 @@
 /**
- * roadruns.js - no dead straight road past a length (S428, K 2026-11-21, a road "running dead straight down" about 30 tiles: "i don't think long straight narrow roads like this are supposed to be
+ * roadruns.js - no dead straight road past a length (S428, 2026-11-21, a road "running dead straight down" about 30 tiles: "i don't think long straight narrow roads like this are supposed to be
  * normal"; S430). The engine's search (roadsplines.js engineWay) runs straight down a zone's middle line for as long as the zone goes: its own Coldshadow maps have a longest run of 45 tiles at the median.
  * On a template map every run of more than `limit` tiles gets a step where the ground allows it: 6 to 10 of its tiles, near its middle, move one tile to the side, the two corners stay, so the road is still
  * one four-way line and nothing joined to it is cut off.

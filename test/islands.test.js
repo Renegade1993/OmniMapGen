@@ -19,7 +19,7 @@
  *   - a template's crossroads on Mediterranean water is an island of its own while
  *     boats can sail there (Harbours above None) and bridged when they cannot; its
  *     zone keeps the shore ring; harbours stand on ground the players walk to, never
- *     on the island, and every player's hero gets there by boat (K, 2026-09-29: "I
+ *     on the island, and every player's hero gets there by boat (the player, 2026-09-29: "I
  *     NEVER ASKED FOR A ROAD PATH OVER THE WATER")
  */
 'use strict';
@@ -333,7 +333,7 @@ test('Islands 72x72, 2 players, seed 7, Every zone, no portals: every player wal
 	fs.rmSync(out, { force: true });
 });
 
-// K, 2026-09-29, Jebus Cross with Mediterranean water: the template's crossroads is kept dry in the
+// the player, 2026-09-29, Jebus Cross with Mediterranean water: the template's crossroads is kept dry in the
 // middle of the sea, and the "one land mass" rule bridged it to the shore with a land strip.
 // "I NEVER ASKED FOR A ROAD PATH OVER THE WATER. IT'S MEDITERANEAN, AND THEY CAN GET THERE BY BOAT."
 // With boats to sail there (Harbours above None) the crossroads is an island of its own.

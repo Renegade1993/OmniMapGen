@@ -1,6 +1,6 @@
 /**
  * playtest-checks.test.js - the grid checks of tools/harness/playtest_checks.js on hand-built maps, so each check is shown to
- * fail on the thing K showed (2026-10-06) and pass on its absence without a generation run.
+ * fail on the thing the player showed (2026-10-06) and pass on its absence without a generation run.
  */
 'use strict';
 
@@ -42,7 +42,7 @@ test('guard-clusters: four stacks within two tiles of each other fail; stacks sp
 	assert.strictEqual(CHECKS['guard-clusters'](fake(40, 40, () => false, { monsters: spread })).pass, true);
 });
 
-test('towns-per-start: a start zone with two towns against one with one fails (K 36x36 seed 1750425233: red 2, blue 1)', () => {
+test('towns-per-start: a start zone with two towns against one with one fails (the player 36x36 seed 1750425233: red 2, blue 1)', () => {
 	const town = (x, y, zone) => ({ l: 0, cls: 'town', type: 'town', at: [x, y], x, y, zone });
 	const objs = [town(5, 5, 1), town(8, 5, 1), town(30, 30, 2)];
 	const M = fake(40, 40, () => false, {

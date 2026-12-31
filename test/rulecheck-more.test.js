@@ -1,5 +1,5 @@
 /**
- * rulecheck-more.test.js - each rule of src/rulecheck/rules_more.js on a map drawn with its fault and on the same map without it (S781, Kaylan, December 26th, 2026: "Why do we not have a universal flagging algorithm that triggers
+ * rulecheck-more.test.js - each rule of src/rulecheck/rules_more.js on a map drawn with its fault and on the same map without it (S781, the player, December 26th, 2026: "Why do we not have a universal flagging algorithm that triggers
  * whenever a map building rule is broken"). A rule that names nothing on a map known to be bad is no rule; one that names a sound map cries wolf. Every map is written as a file and read back.
  */
 'use strict';

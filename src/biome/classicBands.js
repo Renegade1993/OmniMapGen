@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Classic follows the map's size (K, 2026-11-17, S320: Nostalgia and Mini Nostalgia "were supposed to be integrated into classic, and were supposed to
+ * Classic follows the map's size (the player, 2026-11-17, S320: Nostalgia and Mini Nostalgia "were supposed to be integrated into classic, and were supposed to
  * help form the baseline for classic in terms of our measurements ... They are all supposed to merge and combine in the classic template").
  *
  * The open layout's lever defaults are a function of the map: the values that bring Classic to what VCMI 1.7.5's own Mini Nostalgia (at 108) and

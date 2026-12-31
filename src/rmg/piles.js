@@ -156,7 +156,7 @@ function groundsOf(o, h3rows) {
 }
 
 /**
- * Deals the objects that have a limit a map to its zones, as the engine does before any zone is filled (ObjectDistributor::distributeLimitedObjects; S052, K: "let's do a full scan for any buildings not placed on my map"): among the
+ * Deals the objects that have a limit a map to its zones, as the engine does before any zone is filled (ObjectDistributor::distributeLimitedObjects; S052, the player: "let's do a full scan for any buildings not placed on my map"): among the
  * zones whose ground has a template for it and whose richest band reaches its value, in a shuffled order, each the limit left over the zones left, rounded up, never above the zone limit. Ours divided by the number of the map's
  * towns, whatever the zones' ground: the Sorceress Castle (4 a map, grass and dirt) stood on 0 of 48 Jebus Cross and Headquarters maps, on 14 of 40 of the engine's.
  * zones: [{ terrain, maxValue }], terrain the lowercase name. Returns one Map per zone, object key -> count.
@@ -240,7 +240,7 @@ function zonePool(common, opts = {}, rng = Math.random) {
 		// offers one entry per native creature (a creature reward, probability 3) and two per quest reward value (experience and gold,
 		// probability 10), each once a zone and each only when its reward is within the zone's richest band; all of them draw from one
 		// stock of quest artifacts (the quota below). One entry at probability 3 placed 0.22 of the engine's seer huts on Coldshadow
-		// (0.3.21, K's mods: 0.040 per 1,000 walkable tiles against 0.179; seed 1's piles drew none).
+		// (0.3.21, the player's mods: 0.040 per 1,000 walkable tiles against 0.179; seed 1's piles drew none).
 		const quota = { left: own.banned('seerHut') || own.out('seerHut') ? 0 : opts.seerHuts === undefined ? 1 : opts.seerHuts };
 		if (quota.left > 0) {
 			const seer = (key, probability) => add({ key, type: 'seerHut', value: SEER_HUT_VALUE, probability, large: true, quota }, 1);
@@ -342,7 +342,7 @@ function zonePiles(pool, bands, cells, rng = Math.random) {
  * gives each seer hut chooseRandomAppearance(rand, SEER_HUT, zone terrain) (lib/rmg/Functions.cpp), a subtype drawn evenly among those
  * with a template for the zone's terrain. Ours gave every seer hut the first utility entry, subtype 0: Coldshadow 144 on 0.3.31, 135 of
  * 135 seer huts on 16 maps were subtype 0, where the engine's 40 on 7 maps took seven looks (core 0, 1 and 2, HotA 1, 2 and 4, the igloo
- * on snow; Opus Map Vision, 2026-11-10, 9b line 1, K 2026-10-31: "a full scan for any buildings not placed on my map that should have been").
+ * on snow; Opus Map Vision, 2026-11-10, 9b line 1, the player 2026-10-31: "a full scan for any buildings not placed on my map that should have been").
  * Returns [{ key, subtype, core, terrains, tpls }]: terrains as commonPool's (null for any land); tpls the mod's own templates, null for core.
  */
 function seerLooks(objects, useMods = true, h3rows = null) {

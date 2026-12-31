@@ -1,9 +1,9 @@
 'use strict';
 /**
- * ownguards.js - which mines and which small dwellings have a stack: as many as on the original a planned map follows (S752; S050, K: "WHY CAN'T WE MAKE THE GUARDS EXACTLY LIKE THEY ARE ON THE MAN-MADE OR VCMI MADE MAPS").
+ * ownguards.js - which mines and which small dwellings have a stack: as many as on the original a planned map follows (S752; S050, the player: "WHY CAN'T WE MAKE THE GUARDS EXACTLY LIKE THEY ARE ON THE MAN-MADE OR VCMI MADE MAPS").
  *
  * On 35 originals 89 of 100 gem, crystal, sulfur, mercury and gold mines have their way in under a stack's eye (51 to 100 from map to map), 14 of 100 sawmills and ore pits (0 to 77), and 43 of 100 dwellings of levels 1 to 3
- * have a stack within three tiles (22 to 82). Ours had 34, 0 and 95 whatever original they followed (eyes.js, 14 maps, 2026-12-25). Dwellings of level 4 and up are no part of this: K has them guarded (S055).
+ * have a stack within three tiles (22 to 82). Ours had 34, 0 and 95 whatever original they followed (eyes.js, 14 maps, 2026-12-25). Dwellings of level 4 and up are no part of this: the player has them guarded (S055).
  *
  * chooseGuarded({ items, share, rng }) -> Set of the items that are to have a stack
  *   items  [{ land, kind, has, must, never }]  things of one sort. land: which player's country it is in, -1 elsewhere: every country gets the same number, so that no start is better off, and where it can the same kinds.

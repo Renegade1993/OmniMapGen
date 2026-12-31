@@ -19,7 +19,7 @@
 const DATA = require('./economy.templates.json');
 const { BIOME_CLASS } = require('./biomes');
 
-// S059 (K 2026-11-02: "incorrect resource generation in my biome ... needs a systemic fix"): a mine on a mod's ground takes a template
+// S059 (2026-11-02: "incorrect resource generation in my biome ... needs a systemic fix"): a mine on a mod's ground takes a template
 // that names that ground, read from the loaded game data, as the engine does: lib/rmg/RmgObject.cpp:127-139 (Object::Instance::setTemplate)
 // asks getMostSpecificTemplates (lib/mapObjectConstructors/AObjectTypeHandler.cpp:235-254: the templates that fit the ground, those with
 // the fewest allowed terrains) and draws one at random. No mod and no mine is named here. Mod grounds only, and only on a map that declares
@@ -75,7 +75,7 @@ function mineTemplate(subtype, terrain, kinAsked = false, plain = false) {
 		return { animation: p.animation, mask: p.mask, visitableFrom: p.visitableFrom };
 	}
 	const byTerrain = DATA.mineTerrainAnim[subtype] || {};
-	// a mod's ground takes its kin's mine (terrainArt.js setKin; K 2026-11-02 item 22: the grass ore pit on plateau)
+	// a mod's ground takes its kin's mine (terrainArt.js setKin; 2026-11-02 item 22: the grass ore pit on plateau)
 	// a mod ground's kin is applied after placement (terrainArt.kinSwap), so placement stays as it was
 	const kin = byTerrain[terrain] || !kinAsked ? null : require('./terrainArt').kinOf(terrain);
 	const animation = byTerrain[terrain] || (kin && byTerrain[kin]) || DATA.mineDefaultAnim[subtype];
@@ -122,7 +122,7 @@ const campfireTemplate = () => simpleTemplate(DATA.campfireAnim);
  * once-a-map find, which is how the installed map corpus reads.
  */
 // Mix corrections on top of the harvested weights, read size-matched at the
-// sizes K plays (surface per floor cell, 108x108 / 144x144 vs corpus,
+// sizes the player plays (surface per floor cell, 108x108 / 144x144 vs corpus,
 // 2026-09-24): level 2 shrines 1.79 / 1.92x, level 3 shrines 1.33 / 1.56x,
 // star axis 1.67 / 1.30x, mercenary camps 1.30 / 1.69x. Only types off in
 // the same direction at both sizes are touched; the rest read inside their
@@ -663,7 +663,7 @@ function pandoraOptions(rng, item, capValue) {
 		movePercentage: -1, movePoints: 0, primary: [0, 0, 0, 0],
 		secondary: [], spellCast: { level: 0 },
 	};
-	// S253 (K 2026-11-15: "i'm rolling a lot of high-tier pandoras in my start biome on headquarters consistently without much fight....make sure the
+	// S253 (2026-11-15: "i'm rolling a lot of high-tier pandoras in my start biome on headquarters consistently without much fight....make sure the
 	// boxes are being weighted like they are in the VCMI equivalent template"): a box the pile pass drew (item: piles.js addPandoraBoxes' entry) holds
 	// what that entry is worth, as TreasurePlacer builds it: gold = the value, experience = the value / 1.2, creatures = the entry's creature and amount,
 	// spells = 12 of the entry's level, 15 of its school, or 60. The corpus draw below ignored the zone's bands (a start zone whose top band is

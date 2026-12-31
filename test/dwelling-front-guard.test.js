@@ -1,6 +1,6 @@
 /**
  * dwelling-front-guard.test.js - a dwelling whose whole front lies on a corridor held clear (RESERVED) still gets a guard in front of it.
- * closeApproaches would post a guard only on a tile off every corridor and road, so on K's settings for his large two players Coldshadow map
+ * closeApproaches would post a guard only on a tile off every corridor and road, so on the player's settings for his large two players Coldshadow map
  * (October 9th, his mods) at seed 406757261 the magic lantern at (90,103) had no monster within 6 tiles and three of the ten dwellings
  * stood open (approach-open 30%, the limit 20%). A guard may now stand on such a tile when nothing else can and its ring cuts no way, and a
  * guard against the dwelling's back moves there rather than a second one being posted. The suite's roots have no user folder and place no
@@ -38,14 +38,14 @@ const OPTS = {
 // 305b6a6 and 8 of 42 with the building-pinch rule, while seed 23 alone read 0 and 1; over seeds 20 to 29, 4 of 67 (6.0%) on 305b6a6. Bar: the
 // playable gate's own limit, 20% (approach-open).
 // The sample floor follows 3119d31 (2026-11-07, the Opus Reviewer's ruling 10:02, after his question of 08:39: which 0.3.29 change cut the dwellings of these seeds from 55 to 47).
-// Bisect of the 27 first-parent commits v0.3.28 to v0.3.29: 3119d31, in the run of prison commits that K's words of 2026-09-30 asked for ("Lots of instances of prisons being placed
+// Bisect of the 27 first-parent commits v0.3.28 to v0.3.29: 3119d31, in the run of prison commits that the player's words of 2026-09-30 asked for ("Lots of instances of prisons being placed
 // directly in front of other adventurers"). Of the prison switches only VMAPGEN_PRISON_HOLD=0 (a prison is laid with its guard's tile and exit held until the fill ends) gives the
 // dwellings back (early, prefilter, path: no change). On seeds 20 to 49 of these settings, 0.3.29: hold on 173 dwellings (32 in start zones), hold off 185 (37), 0.3.28 187. Stock
 // (98 engine maps) has 0.42 dwellings a start zone (0.33 at 108x108); ours 0.75 on 0.3.28, 0.53 with the hold, 0.62 without: the hold moves start zones toward stock. So the floor is
 // 4 a seed. The seeds stay as they were, and the bar stays 20%.
-// Since 2026-12-24 (the lead, by S055, K: "t4 and above usually require guard fights to access and flag") the bar holds for levels 4 and up on every Classic type, Open Country included; levels 1 to 3 are only told.
+// Since 2026-12-24 (the lead, by S055, the player: "t4 and above usually require guard fights to access and flag") the bar holds for levels 4 and up on every Classic type, Open Country included; levels 1 to 3 are only told.
 const SEEDS = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
-test('K settings 108x108 two players free layout, seeds 20 to 29: fronts of dwellings of level 4 and up open under 20%, the playable gate limit', { timeout: 1200000 }, t => {
+test('The player settings 108x108 two players free layout, seeds 20 to 29: fronts of dwellings of level 4 and up open under 20%, the playable gate limit', { timeout: 1200000 }, t => {
 	let open = 0, dwellings = 0, small = 0, nSmall = 0, bare = 0, dear = 0;
 	for (const seed of SEEDS) {
 		const out = path.join(testTmp(), `vmapgen_dwfront_${process.pid}_${seed}.vmap`);

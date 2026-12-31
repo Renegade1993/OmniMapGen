@@ -1,10 +1,10 @@
 'use strict';
 /**
- * The overhauled monster controls (S387 step 1, K: "i give you permission to overhaul the monster sliders and menu yes. just don't make duplicative sliders"), the generator side.
+ * The overhauled monster controls (S387 step 1, the player: "i give you permission to overhaul the monster sliders and menu yes. just don't make duplicative sliders"), the generator side.
  * The proposal is VCMIMapGen\! LLM Files\2026-11-19_S387-monster-set-proposal.md: the three on/off switches and the two pulls become three sliders (treasure, dwelling, mine
  * guards, 0 is none), the bottleneck switch and share one slider, the gradient and the distance one slider. The five new keys are accepted by the generator now and
  * translated to the earlier keys before anything reads them (an earlier key still works as it did, and the newer key wins when both are given); they are not on the lobby
- * pages until K has seen the page (knobs.js lists the controls the lobby shows).
+ * pages until the player has seen the page (knobs.js lists the controls the lobby shows).
  *
  *   treasureGuards            0 to 4x   guardTreasure on or off (above 0), lootGuardWeight the number          Treasure guards + Treasure guard pull
  *   dwellingGuards            0 to 4x   guardDwellings on or off, dwellingGuardWeight the number (its own pull) Guards on dwellings (+ the dwelling half of the pull)

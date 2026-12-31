@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Classic draws each map's feel at random (K, 2026-11-19, S340): "Classic is basically supposed to be a catch-all, random generator that see's
+ * Classic draws each map's feel at random (the player, 2026-11-19, S340): "Classic is basically supposed to be a catch-all, random generator that see's
  * VCMI/HOTA's nostalgia, and raises it all-in. It should throw a lot of map phenomena from old scenarios, but at random. some should feel exactly like
  * old school heroes, some should feel like VCMI/HOTA nostalgia, but not all."
  *
@@ -52,10 +52,10 @@ function draw(seed, forced, side) {
 		const off = (rnd() * 2 - 1) * (t.offset === undefined ? 0.25 : t.offset);
 		group[g] = forced !== undefined && forced !== null && Number.isFinite(Number(forced)) ? f : clamp01(f + off);
 		for (const k of Object.keys(t.groups[g])) u[k] = rnd();
-	}	// keymaster pockets: one map in five (K, S343; S340 had one in four): about a third of the old-school half, a twelfth of the Nostalgia half; 1 to 3 colours, mostly 1.
+	}	// keymaster pockets: one map in five (the player, S343; S340 had one in four): about a third of the old-school half, a twelfth of the Nostalgia half; 1 to 3 colours, mostly 1.
 	// Today only a one-level map gets one (keymaster.js), so over all maps the rate is lower until two levels are covered.
 	const rk = rnd(), rn = rnd();
-	// K's one map in five is the pockets placed, not drawn (the lead, 2026-11-19): on 200 seeds at 108 wide 23.0 percent drawn and 21.5 placed, at 72 wide 23.0 drawn and 13.5 placed (a 72 map has few
+	// the player's one map in five is the pockets placed, not drawn (the lead, 2026-11-19): on 200 seeds at 108 wide 23.0 percent drawn and 21.5 placed, at 72 wide 23.0 drawn and 13.5 placed (a 72 map has few
 	// neutral zones to shut), so the draw is raised on a map under 108 wide, by half at 72 and by one more half at 36 (keymaster.js drops what it cannot place)
 	const boost = side && side < 108 ? 1 + 0.5 * (108 - side) / 36 : 1;
 	const pockets = rk < (f < 0.5 ? 0.32 : 0.08) * boost ? (rn < 0.6 ? 1 : rn < 0.9 ? 2 : 3) : 0;
@@ -122,7 +122,7 @@ function leaning() {
 }
 
 /**
- * The Special buildings count on Template (S365, K: "probably default this one to Template"): the lean draws it. An old-school map (dressing feel 0) gets the originals'
+ * The Special buildings count on Template (S365, the player: "probably default this one to Template"): the lean draws it. An old-school map (dressing feel 0) gets the originals'
  * own rate, 1x; a Nostalgia map (feel 1) none, as the engine's own maps have none of these buildings. Returns the multiplier, 0 to 1.
  */
 function specialLean(d) {

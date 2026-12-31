@@ -1,7 +1,7 @@
 'use strict';
 /**
  * mlb_assess.js - monsters, blockers and loot: how each kind of loot relates to its guard and to the blockers round it,
- * ours against the engine's. Written for the assessment of 2026-10-08 (K: "assessing and fixing/closing the gap on monsters,
+ * ours against the engine's. Written for the assessment of 2026-10-08 (the player: "assessing and fixing/closing the gap on monsters,
  * blockers, and loot relationships").
  *
  *   node tools/harness/mlb_assess.js --ours MAP|DIR... --engine MAP|DIR... [--json OUT]

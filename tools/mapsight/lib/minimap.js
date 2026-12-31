@@ -1,6 +1,6 @@
 'use strict';
 /**
- * minimap.js - the whole map at a glance, ours beside the engine's. K, 2026-10-01: "what about a minimap snapshot
+ * minimap.js - the whole map at a glance, ours beside the engine's. the player, 2026-10-01: "what about a minimap snapshot
  * comparison or something?" Measures and patches look at parts; this shows the layout as a whole.
  *
  *   mapsight minimap --ours FILE --engine FILE [--cell 4] --out DIR

@@ -1,6 +1,6 @@
 // pictures.js spriteOf: an animation named by a folder path is read from exactly that path (the game's file system), not from the first file of the same bare name in any mod
-// folder. Found 2026-11-07 from DMB Dev's real-client picture of K's map pR_s2110553840: deathvalley/map/Flayer.def is 64x64 with margins 0, and the search by bare name returned
-// the 450x400 battle def of the same name, which made a "seven tiles off" figure of a stack that stands on its own tile. 463 of the 4,961 sprite paths of K's mods answered with
+// folder. Found 2026-11-07 from DMB Dev's real-client picture of the player's map pR_s2110553840: deathvalley/map/Flayer.def is 64x64 with margins 0, and the search by bare name returned
+// the 450x400 battle def of the same name, which made a "seven tiles off" figure of a stack that stands on its own tile. 463 of the 4,961 sprite paths of the player's mods answered with
 // another file's picture.
 'use strict';
 

@@ -141,6 +141,14 @@ function h3ObjectTemplates(roots, classId, fromTop = null, terrain = null, byPic
 	return out;
 }
 
+/** The grounds OBJECTS.TXT lets every picture stand on: lowercase animation name -> Set of terrain names ("rough", "subterra"). Empty when the data is not found. */
+function h3GroundsOf(roots) {
+	const out = new Map(), text = findResource(roots, 'Data', DATA_LODS, 'OBJECTS.TXT'); if (!text) return out;
+	const lines = text.toString('latin1').split(/\r?\n/), total = parseInt(lines[0], 10) || 0;
+	for (let i = 1; i <= total && i < lines.length; i++) { const s = lines[i].trim().split(' '); if (s.length < 9 || s[4].length !== 9) continue; const k = s[0].replace(/\.def$/i, '').toLowerCase(), set = out.get(k) || new Set(); H3_TERRAINS.forEach((t, j) => { if (s[4][8 - j] === '1') set.add(t); }); out.set(k, set); }
+	return out;
+}
+
 /**
  * The draw priority OBJECTS.TXT gives each animation (ObjectTemplate::readTxt: column 8, times 100), the ones above 0 only: lowercase
  * animation name -> zIndex. The engine draws an object with one under every object without (CMap::compareObjectBlitOrder), which is how a
@@ -193,7 +201,7 @@ function h3TerrainRows(roots) {
 
 /**
  * Where each OBJECTS.TXT art may stand: the art's bare name in lower case (avxosis0) -> the set of terrains of all its rows. Empty when the
- * data is not found. The oasis is sand only there; the art corpus had seen it six times, too few to say so (K, 2026-10-22: "Oasis in dirt").
+ * data is not found. The oasis is sand only there; the art corpus had seen it six times, too few to say so (the player, 2026-10-22: "Oasis in dirt").
  */
 function h3ArtTerrains(roots) {
 	const out = new Map();
@@ -266,5 +274,5 @@ function h3ArtifactTraits(roots) {
 	return out;
 }
 
-module.exports = { h3ObjectTemplates, h3MonsterTemplates, h3ArtifactTemplates, h3ArtifactTraits, h3CreatureTraits, h3TerrainRows, h3ArtTerrains, h3PrintPriority,
+module.exports = { h3GroundsOf, h3ObjectTemplates, h3MonsterTemplates, h3ArtifactTemplates, h3ArtifactTraits, h3CreatureTraits, h3TerrainRows, h3ArtTerrains, h3PrintPriority,
 	lodIndex, lodRead, findResource };

@@ -3,7 +3,7 @@ REM Builds VCMI_rmg.exe from rmgdump.cpp against the DMB engine build (VCMI\buil
 REM Same compiler, flags and libraries as the engine's own lib target (build.ninja, 2026-10-01):
 REM Release, /MD, C++20, boost as DLLs. Output goes beside the run folder's other programs.
 REM Linked as a Windows-subsystem program (/SUBSYSTEM:WINDOWS with the console entry point): whatever launches it, it can never
-REM own a console window; its stdout still reaches a pipe the parent gives it. K, 2026-10-01: "SOME JERKOFF ... SPAMMING ME WITH CMD WINDOWS".
+REM own a console window; its stdout still reaches a pipe the parent gives it. 2026-10-01: "SOME JERKOFF ... SPAMMING ME WITH CMD WINDOWS".
 REM Does not touch the DMB repo or its build tree; only reads headers and the import library.
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1
 set "SRC=%~dp0vcmi-snapshot"

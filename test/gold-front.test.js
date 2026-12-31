@@ -1,5 +1,5 @@
 /**
- * gold-front.test.js - a gold mine is guarded on every way in (K, 2026-10-08: "found a completely unguarded gold mine in my start biome"; the
+ * gold-front.test.js - a gold mine is guarded on every way in (the player, 2026-10-08: "found a completely unguarded gold mine in my start biome"; the
  * engine guards 100% of its gold mines). MapGen Dev's gold-front check found 39 of 766 gold mines open to a walker on the 80-map grid of 62564c7:
  * mines entered only from the map's rim (nothing can stand there), a guard moved off a doorstep that covered the mine's door, a mine whose door
  * is on a start zone's road far from any town. The grid map 72x72 two levels four players seed 1 had one (a mine whose door is on a start zone's road, the road leading away from every town).

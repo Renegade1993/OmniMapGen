@@ -144,6 +144,14 @@ function buildPatterns(config) {
 	return { byGroup, byId };
 }
 
+/** A number for a ground, the same for every ground of the same properties as far as the patterns ask for them; and the pattern found for each square of 25 grounds, by pattern table */
+const groundCodes = new Map(), codeOfObject = new WeakMap(), squares = new WeakMap();
+function codeOfGround(t) {
+	let n = codeOfObject.get(t); if (n) return n;
+	const k = [t.id, t.group, !!t.passable, !!t.isDirt, !!t.isSand, !!t.transitionRequired].join('|'); n = groundCodes.get(k); if (!n) groundCodes.set(k, n = groundCodes.size + 1);
+	codeOfObject.set(t, n); return n;
+}
+
 /**
  * Assign a view and flip to every cell of one level.
  *
@@ -252,16 +260,23 @@ function assignTerrainViews(W, H, terrainAt, patterns, rng, decorationPercent = 
 		return { ok: false, flip: 0, transitionReplacement: '' };
 	}
 
+	// which pattern fits a tile goes by the grounds of the 25 tiles round it and by nothing else (what lies off the map is a ground of its own here), so every such square is worked out once, for all calls of a run: the smoothing asks thousands
+	// of small crops for the same ones (S951: 91 seconds of a 252x252 map with two levels)
+	const code = new Uint16Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) code[y * W + x] = codeOfGround(terrainAt(x, y));
+	if (!squares.has(patterns)) squares.set(patterns, new Map()); const square = squares.get(patterns), key25 = new Array(25); if (square.size > 500000) square.clear();
+	const keyAt = (x, y) => { let k = 0; for (let b = y - 2; b <= y + 2; b++) for (let a = x - 2; a <= x + 2; a++) key25[k++] = a < 0 || b < 0 || a >= W || b >= H ? 0 : code[b * W + a]; return String.fromCharCode.apply(null, key25); };
 	for (let y = 0; y < H; y++) {
 		for (let x = 0; x < W; x++) {
-			const centre = terrainAt(x, y);
+			const centre = terrainAt(x, y), key = keyAt(x, y), known = square.get(key);
 			const groupPatterns = patterns.byGroup.get(centre.group)
 				|| patterns.byGroup.get('normal') || [];
 			let best = null, result = null;
-			for (const flipSet of groupPatterns) {
+			if (known) { best = known.best; result = known.result; }
+			else for (const flipSet of groupPatterns) {
 				const r = validate(x, y, flipSet, 0);
 				if (r.ok) { best = flipSet; result = r; break; }
 			}
+			if (!known) square.set(key, { best, result });
 			const cell = y * W + x;
 			if (!best) {
 				// the engine logs and leaves the tile alone; plain ground is a
@@ -480,7 +495,7 @@ function smoothForPatterns(W, H, cells, terrainOf, patterns, rounds = 6, frozen 
 
 	// Pass 4: a small patch of one terrain that still has no pattern, repainted whole. The passes above change one tile at a time, and a
 	// patch two tiles long squeezed between other ground and rock stays as it is: either tile alone changed leaves its partner just as
-	// bad, so no single change scores better (K, 2026-10-18: "two lava tiles with absolutely no border/trim/interface tiles", seed
+	// bad, so no single change scores better (the player, 2026-10-18: "two lava tiles with absolutely no border/trim/interface tiles", seed
 	// 1930488414 level 1 (98,24) and (98,25), lava between cave floor and rock). The tile's patch (4-way, its terrain, at most PATCH_MAX
 	// tiles, none locked; only tiles that have no pattern themselves, so an arm of a big patch is repainted and not the patch) takes each terrain beside it in turn, scored by the tiles no pattern fits round the patch, and the best is kept
 	// if it is strictly better. VMAPGEN_VIEW_PATCH=0 off.

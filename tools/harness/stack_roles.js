@@ -1,6 +1,6 @@
 'use strict';
 /**
- * stack_roles.js - what each monster stack stands beside (K, 2026-10-08: "are there guards that just hangout all over the map in random places on
+ * stack_roles.js - what each monster stack stands beside (the player, 2026-10-08: "are there guards that just hangout all over the map in random places on
  * the vcmi nostalgia generator as well? ... guards all generally have a specific structure, bottleneck, or item they are guarding in the basegame").
  *
  *   node tools/harness/stack_roles.js MAP|DIR... [--free N --out PREFIX]

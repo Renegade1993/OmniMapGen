@@ -1,7 +1,7 @@
 /**
  * way-past-guard.test.js - a guard standing on a dear pile's approach tile counts as the pile's way in (a hero beats it and steps there), so
  * the pile's last free tile is closed instead of kept open for a flyer. closeApproaches would not close an object's last free approach tile,
- * and a guard's tile was not free: on K's small underground map seed 1750425234 two piles at (6,5) and (7,5) on level 1 kept a dead-end
+ * and a guard's tile was not free: on the player's small underground map seed 1750425234 two piles at (6,5) and (7,5) on level 1 kept a dead-end
  * tile below them open while their guard stood above, and 11 of 36 dear piles stood open. 36x36 two players two levels seed 4: 5 of 37
  * open before, 1 after.
  * A rate over seeds 1 to 8 since 2026-10-18 (the lead: never re-pin a lucky seed). One seed swings: seed 4 alone read 5.4% on 305b6a6 and
@@ -45,7 +45,7 @@ test('36x36 two players two levels, seeds 1 to 24: dear piles open under stock\'
 		}
 	}
 	t.diagnostic(`dear piles open ${open} of ${piles} (${(100 * open / piles).toFixed(1)}%)`);
-	// a floor so the rate rests on enough piles: 12 a seed since loot follows the stock comparison maps' density (K's M-35; 0aec0a8 reads
+	// a floor so the rate rests on enough piles: 12 a seed since loot follows the stock comparison maps' density (the player's M-35; 0aec0a8 reads
 	// 340 piles over the 24 seeds, the stock guard rule 379; the old 20 a seed was the denser fill's)
 	// 4 a seed since 2026-12-26: a planned map has the dear loot of the original it follows (S752), 4.9 a map on these seeds and 3.6 on the 27 originals of 36x36; the bar is as it was (35 of 237 open, 14.8%)
 	assert.ok(piles >= 4 * SEEDS.length, `piles ${piles}`);

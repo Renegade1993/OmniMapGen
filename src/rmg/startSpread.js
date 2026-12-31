@@ -1,5 +1,5 @@
 /**
- * startSpread.js - which of a template's start zones the players get (K, 2026-10-03: "players should spawn as far from each
+ * startSpread.js - which of a template's start zones the players get (the player, 2026-10-03: "players should spawn as far from each
  * other as possible"; on most maps with two players they spawned on the same side or next to each other).
  *
  * The template numbers its start zones 1..8 (Coldshadow's Fantasy) and the players take owners 1..n, so two players got zones 1
@@ -30,7 +30,7 @@ function pickSpread(positions, owners, n, levelOf = null) {
 	for (const set of combinations(ids, n)) {
 		let min = Infinity, sum = 0, k = 0;
 		for (let i = 0; i < set.length; i++) for (let j = i + 1; j < set.length; j++) {
-			// S684 (K, 2026-12-03: Coldshadow's starts may land on either level; M69 stays "as far apart as possible", scored on each level): with levelOf (zone id -> level) a pair on
+			// S684 (the player, 2026-12-03: Coldshadow's starts may land on either level; M69 stays "as far apart as possible", scored on each level): with levelOf (zone id -> level) a pair on
 			// different levels is no pair, two starts on one level are scored by their distance. Without it every start is on the surface and all pairs count, as before.
 			if (levelOf && levelOf.get(set[i]) !== levelOf.get(set[j])) continue;
 			const a = positions.get(set[i]), b = positions.get(set[j]);

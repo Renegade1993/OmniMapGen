@@ -1,5 +1,5 @@
 /**
- * neutral-blocks.test.js - S434 (K, the fourth time: "\"Template\" setting should be in the middle so the players can adjust up or down"). mod/template-info.json carries, for each template
+ * neutral-blocks.test.js - S434 (the player, the fourth time: "\"Template\" setting should be in the middle so the players can adjust up or down"). mod/template-info.json carries, for each template
  * with a neutral block, a neutral value for every slider with a Template notch that does something on that template, and the bar range round it (the same room up and down).
  * The blocks are written by tools/neutral_blocks.js; a lever or default that changes without a rerun makes this red.
  */

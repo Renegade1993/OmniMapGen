@@ -1,5 +1,5 @@
 /**
- * corner-final-clear.test.js - a road step that touches at a corner only is a defect whatever the layout (K, 2026-10-22 via the lead). closeDiagonalSteps takes
+ * corner-final-clear.test.js - a road step that touches at a corner only is a defect whatever the layout (the player, 2026-10-22 via the lead). closeDiagonalSteps takes
  * a tile beside the step; where one of the two is scenery on a zone line the earlier calls refuse it (clearing it would open a walk from one zone into the
  * other), and the last call (finalClear) takes it anyway. Two road tiles at (5,5) and (6,6); a rock piece on (6,5) on the line between zone 0 and zone 1,
  * a building on (5,6): the earlier call leaves the step, the final call clears the rock and joins the road, and the building stays.

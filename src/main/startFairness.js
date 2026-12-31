@@ -1,7 +1,7 @@
 /**
  * startFairness.js - every player's start as fair as the settings allow.
  *
- * K (2026-09-27), on a stress map where one player's castle sat boxed into a
+ * the player (2026-09-27), on a stress map where one player's castle sat boxed into a
  * corner, nothing in reach, its one narrow way out held by a huge dragonfly
  * stack: "Prefer flexibility over perfect balance (but get balance as good as
  * we possibly can while meeting the player's request)." So nothing the player
@@ -36,7 +36,7 @@
 
 const GATE_SLACK = 1.5;
 // A free layout (no template): the four starts' ways out stay within 1.12 times the median, so after the pass the dearest is at most 1.25 times the cheapest (Classic 108 four players
-// seeds 1 to 8: 1.5 gave a median max/min 1.88 and 1.99 at worst, 1.12 gives 1.25; the engine's own maps 1.15, K 2026-10-31 "the starts in classic seem really unbalanced", S048).
+// seeds 1 to 8: 1.5 gave a median max/min 1.88 and 1.99 at worst, 1.12 gives 1.25; the engine's own maps 1.15, the player 2026-10-31 "the starts in classic seem really unbalanced", S048).
 // A template keeps 1.5 (its link guards are sized by the template). VMAPGEN_FREE_GATE_SLACK=1.5 is the old value.
 const FREE_GATE_SLACK = Number(process.env.VMAPGEN_FREE_GATE_SLACK || 1.12);
 const GATE_EVEN = 1.3;
@@ -296,7 +296,7 @@ function evenStarts({ objects, starts, W, H, levels = 1, links = [], blockedAt, 
 		if (!m.gate || measured.length < 2) continue;
 		const boxed = m.home < HOME_SHARE * medHome;
 		// and with two starts never dearer than GATE_EVEN times the other's way out (once raised to the floor below): their median is
-		// their mean, and 1.5 times it let one start's way out cost 1.7 times the other's (K's small Coldshadow seed 1099575901,
+		// their mean, and 1.5 times it let one start's way out cost 1.7 times the other's (the player's small Coldshadow seed 1099575901,
 		// 2026-10-12: red 31136 against blue 18144, "a lot more creature value blocking me from anything substantive"). Three starts or
 		// more keep the median rule: cut to GATE_EVEN times the cheapest, every start would fall to the weakest one's guards.
 		const even = gates.length === 2 && process.env.VMAPGEN_GATE_EVEN !== '0' ? GATE_EVEN * Math.max(minGate, medGate / slack) : Infinity;

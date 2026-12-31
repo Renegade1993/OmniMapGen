@@ -1,6 +1,6 @@
 // crashguard.cpp - the harness program never shows a crash dialog and always says what it was doing when it died.
 //
-// K, 2026-10-01: a visible "VCMI_rmg.exe - Application Error: ... could not be written" appeared while the harness
+// 2026-10-01: a visible "VCMI_rmg.exe - Application Error: ... could not be written" appeared while the harness
 // ran. Built apart from rmgdump.cpp because that file redefines `private` to read the engine's generator, which
 // the Windows headers do not tolerate.
 //   crashGuardInstall()   no Windows error box for faults, critical errors or missing files; an unhandled exception

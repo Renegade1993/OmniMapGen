@@ -1,7 +1,7 @@
 'use strict';
 /**
  * relations.js - describe every object by its relationship to what is around it, so an agent can "see" spatial
- * relationships the way a person takes them in at a glance. K, 2026-10-01: "i want a measurement on everything since an
+ * relationships the way a person takes them in at a glance. the player, 2026-10-01: "i want a measurement on everything since an
  * agent cant 'see' spatial relationships all at once like a human, it needs a way to do so".
  *
  * Each measure is a share: of the objects of one kind, how many stand in one particular relationship. Every measure keeps

@@ -1,7 +1,7 @@
 'use strict';
 /**
  * zonefill.js - every template zone's contents against the engine's same zone, so no zone is bare or stacked while the
- * map-wide averages look fine. K, 2026-10-02: "multiple biomes loot bare....so your statistical averages are hiding the
+ * map-wide averages look fine. the player, 2026-10-02: "multiple biomes loot bare....so your statistical averages are hiding the
  * problems there for certain ... we should be able to run biome-wide loot comps to ensure biomes are balanced".
  *
  *   node tools/geometry/zonefill.js --engine ENGINE.vmap... --ours OURS.vmap... [--json OUT]

@@ -1,5 +1,5 @@
 /**
- * river-delta.test.js - a river meets the sea only where its delta fits, and comes to it from the land side (S060; K, 2026-11-02: "still have this issue of streams incorrectly interfacing with the beach").
+ * river-delta.test.js - a river meets the sea only where its delta fits, and comes to it from the land side (S060; the player, 2026-11-02: "still have this issue of streams incorrectly interfacing with the beach").
  * riverdelta.js and rivernet.js on levels drawn here; no map is generated. The pictures' names are the engine's (RiverPlacer.cpp).
  */
 'use strict';

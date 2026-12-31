@@ -21,7 +21,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -29,14 +28,14 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "977dfdb1080ab0acf92e5a54146ebc2aae341fea8020814b3afe32782979a040"
+     "contentSha256": "a0020478ed47904b61c0ff82be7d614d1e01cd2791902bfb6aa292f62765638c"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/golems_aplenty/01",
    "seconds": 3.0,
-   "contentSha256": "acb980a54d8181315cddecf13c672022c483762fad1b00913afa6b5a49009abd",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "5db4c5259c71572501c7cf4905120f13fc6a7cd452451ea5e7e0decf28f7e06d",
+   "legendSha256": "d5c61aa7e59d8777a2c911e0b83dcafe93c46ff934b0225b7a54ace3f4774b0c"
   },
   {
    "order": 2,
@@ -48,7 +47,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Large 108x108: 4 players, 2 levels",
-   "drawHash": "64d3b3adc770aca293825d964641e71a28a70039e1796d38aa97bba6240b1be6",
+   "drawHash": "63468c699734f1a6cf0b64e5f3a3726148b9a1afb5bc507e3624b473545f3639",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -57,7 +56,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -66,19 +64,19 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "e0d4f07cb2129c08d13a4e2f66983a8c19b2052595ec3cd95310b3c6646d207d"
+     "contentSha256": "51b529e8e62079619ebb2c3d3bbb2eb90b68a527725d613e749d3a49581e3d2d"
     },
     {
      "file": "02-underground.png",
      "label": "Underground",
-     "contentSha256": "f45cca80c17c401c0c338abcee271b1c0677ec14f7e633dc093cead32654b440"
+     "contentSha256": "dfef77c8a9f711ac8fad19fdc4b45f71c4779ed6d7ac139921e216a1d83d9591"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/golems_aplenty/02",
    "seconds": 3.0,
-   "contentSha256": "09c206a0f91cabb5595f557b6118b6ae2351dfe4f8ece09672b4f016f57cd99a",
-   "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
+   "contentSha256": "3d526493f8712efb473999d8c5573fd183996eb9d784b937312ef532076f5ab3",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
    "order": 3,
@@ -90,7 +88,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Extra Large 144x144: 4 players, 2 levels",
-   "drawHash": "54bdb50274908e35511fea3d1d044e89f3e2042d0e6e14e50151425bf85340cd",
+   "drawHash": "7524b31899a2387e7bbba432afdddf00223e6004e51e1b521a0f7beabaea7580",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -99,7 +97,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -108,19 +105,19 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "5de97911f82a04fffdbf9e0e735f329f6718d4d36f25300d7661e2ecdbbe77d0"
+     "contentSha256": "0d1a4608f55ea2fb62fd9167c4fa7d4007db530dda83a3f251f9f925dc455cac"
     },
     {
      "file": "03-underground.png",
      "label": "Underground",
-     "contentSha256": "2618a9ff39502851486ae8b5d749a1d9935b7dcfd1670f4c1c247116e7ef5174"
+     "contentSha256": "b11d68721be1d31ec72e6d50986d25599003c3e4383f720d4719755076a4d202"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/golems_aplenty/03",
    "seconds": 3.0,
-   "contentSha256": "9fdc7756954652c98a07baf0388cb2aa307d2dd33dab5ef606306a49802d11cd",
-   "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
+   "contentSha256": "e7b0061444cac772564497e4382cb2ddba54817fab03138062c99f6da8d82a5b",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
    "order": 4,
@@ -132,7 +129,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Huge 180x180: 4 players, 2 levels",
-   "drawHash": "e11e24a23ab287c9a0baeb2526d556915d6f13082d716bd96fab03364e888c43",
+   "drawHash": "4139a3f9a9b40743760e62daa1ae664146b5498d68116514a0a19f0dd4243605",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -141,7 +138,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -150,19 +146,19 @@
     {
      "file": "04-surface.png",
      "label": "Surface",
-     "contentSha256": "0b235a28d985c10eb36ef387259822967deacece8db9fa35da28ccefa4db04df"
+     "contentSha256": "d19f3aa7d940f4411a187a63513f323a95d63de4186933d60be0976d4d8b23ee"
     },
     {
      "file": "04-underground.png",
      "label": "Underground",
-     "contentSha256": "6739c7f51870ad1e0eb6e192f5ba7c84df5dd4e74ba0092c7c3aa3a553f8d4c7"
+     "contentSha256": "b75b8f88e5fef29b85db9ed14edcd625312ebd2413e2e74f433de1f2709a4f24"
     }
    ],
    "legendFile": "04-legend.png",
    "path": "mapgen/preview/golems_aplenty/04",
    "seconds": 3.0,
-   "contentSha256": "8b7220325281865e300942b2a76ef7e99ef129c99b9c5dba79705091077fdae4",
-   "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
+   "contentSha256": "510b3b7e9e015f73623906c0e21665005f46fa3b7d09acf137fb40d3f2696b0f",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
    "order": 5,
@@ -174,7 +170,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Extra Huge 216x216: 4 players, 2 levels",
-   "drawHash": "6bf1c61ec89b96399b2a817830b7de32e75ce33b49700e97c4553c0cf9dca099",
+   "drawHash": "a3cab72eb025f5a209f1dc71fd6500bc1eb42bca623d785ac352208012ac1697",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -183,7 +179,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -192,19 +187,19 @@
     {
      "file": "05-surface.png",
      "label": "Surface",
-     "contentSha256": "6404afd861611fd807200177f1da4bfd0fe3139f99b82e3dd6f55d34a243966a"
+     "contentSha256": "e9fd0d46d44b75e89149ff0640c83c037db8180be122379df722750d062bdf73"
     },
     {
      "file": "05-underground.png",
      "label": "Underground",
-     "contentSha256": "e3e3d32d2b5f758795a430906d48a1522c1899f49c716b356b1ed8286624d380"
+     "contentSha256": "ba297afb926fa7b9de973201d64c3ae083fe844f69d804598597e6f0f4e3e032"
     }
    ],
    "legendFile": "05-legend.png",
    "path": "mapgen/preview/golems_aplenty/05",
    "seconds": 3.0,
-   "contentSha256": "aa2096455da318d0b27effd7838f4fb1e64bc2a2ac5f3cd9986c098c0fe46930",
-   "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
+   "contentSha256": "621f2dbf8bac6cd5f94e1636113bf0fc76be142944c9dec6b94992da00ba3161",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
    "order": 6,
@@ -216,7 +211,7 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Giant 252x252: 4 players, 2 levels",
-   "drawHash": "65462e66f4d7e1a1a9b24b5b5695808e80e26a57ab9b62ec9363dfeff2fb66a9",
+   "drawHash": "d699920fb89c011a35806176e75948d08e33f6b1aef3ba0fb51547a285957b6a",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -225,7 +220,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -234,19 +228,19 @@
     {
      "file": "06-surface.png",
      "label": "Surface",
-     "contentSha256": "c85090b900f940a650c822b548e75c16f1648362302902bb0a860e85b3331991"
+     "contentSha256": "86d61da10129318e4019ecd4dca7c2d6d78d154a1af5fa5e587f875dd2345f91"
     },
     {
      "file": "06-underground.png",
      "label": "Underground",
-     "contentSha256": "b9a9f5b8e2c51015890a19b253740980b75a094e3c9fcb21cb75886664a5baf0"
+     "contentSha256": "85e9942a0f00b0ee6a3cd185b26e73ca79e1c52cbb528bd8f6e8cf721692bebd"
     }
    ],
    "legendFile": "06-legend.png",
    "path": "mapgen/preview/golems_aplenty/06",
    "seconds": 3.0,
-   "contentSha256": "3ce7f8c76c8655a01b9847b9846ee1f4fb169bd963d0e370ddc8873392d6449f",
-   "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
+   "contentSha256": "b7e3d03b97f3f6daad3a774803df15db2ac9cd9bdc14287245b6b4efb9ab67c9",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   },
   {
    "order": 7,
@@ -258,16 +252,14 @@
    "water": null,
    "preferred": true,
    "caption": "Golems Aplenty, Small 36x36: 4 players, 1 level",
-   "drawHash": "7ad75becd5e52f5cacfda5aef5b77296a5f2875a87a4e9e03cece9dab97c2ced",
+   "drawHash": "602bff95e4e19eeb11405464b720cb302e303972137319412ad1f0c6f47c4917",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
    "starts": 4,
-   "towns": 5,
+   "towns": 4,
    "legend": [
     "Player start",
-    "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -275,14 +267,14 @@
     {
      "file": "07-surface.png",
      "label": "Surface",
-     "contentSha256": "30bbf9d7cea7e777926dd3c1d9dc4fb414c043c5794dc3b2eb62984d8e53eb8f"
+     "contentSha256": "2b7c770f51dc5b49e13a1dadff37b9058fb0d343690a214a1a634933233faab2"
     }
    ],
    "legendFile": "07-legend.png",
    "path": "mapgen/preview/golems_aplenty/07",
    "seconds": 3.0,
-   "contentSha256": "1e88104167abffad39f94462c08e4149543db132a0de37f1d2c78ace3e3e56f6",
-   "legendSha256": "6dd1535b89261815bab4571e0687cf3b7c6bb968c4f067b9bb30cf3acef7b3d1"
+   "contentSha256": "484b8b75a73664edf27368fb0030f8535d2abd16b9a627731d7cc69d2038fc76",
+   "legendSha256": "2cdc4d4ec655efec1ad640f71e45d13c723a265fbb03c90206bef5ccd5a1ed5d"
   },
   {
    "order": 8,
@@ -294,7 +286,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Small 36x36: 2 players, 2 levels",
-   "drawHash": "e11a21b6fa07205ba891093a0cdf41d3093b49638715e921091f90a33ea73ab6",
+   "drawHash": "1e5930316d10954b4e5144379ab25a9ae702d5fe665ffdf8815ffd21a0077765",
    "zones": 7,
    "lanes": 8,
    "portals": 1,
@@ -304,7 +296,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Subterranean Gate",
     "Start zone",
@@ -314,19 +305,19 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "94db680d024441489e8c8c111a89ebe2d3947ecbe711062619ead3358df124c7"
+     "contentSha256": "8bbd5639196fd154c1d485b63f357335c7f7947a2074379ebcd959592b26ac5e"
     },
     {
      "file": "08-underground.png",
      "label": "Underground",
-     "contentSha256": "7e27d2e06f239a2bd698f585a81a75045f2157761977a49b49ff07f77e895e9a"
+     "contentSha256": "4a718fcbbd46ba8593f2a65f31c3e18979e97b0999e058b0e68cf04bca7f5869"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/golems_aplenty/08",
    "seconds": 3.0,
-   "contentSha256": "66bd9d6992dcaa43018539ca97ecf18570e78493ccceb551c048df4f92a4edf6",
-   "legendSha256": "91baae352ab0174c17fe04d5f1fd7d12095db47877eb15c3dbc6ce96f8ca435b"
+   "contentSha256": "fe73c6b816f29e7db55cf57881e13489302e3c42ab6442eab2800b1abc679389",
+   "legendSha256": "6bb82a0371fe365f71f615ce6e8871672d2e21538c8c120ffa02c495c6add182"
   },
   {
    "order": 9,
@@ -348,7 +339,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -357,14 +347,14 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "65718a2cdb2868f97f9eb9d6470b753b4828247e5697b12399dd5a31a36b15f2"
+     "contentSha256": "8671e9de06afe3af63a8a1fa912fe146fe65daf21fdf6cb732a9ed0ebd9b207f"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/golems_aplenty/09",
    "seconds": 3.0,
-   "contentSha256": "9504fc1fbd7a0a11fd196df00b9b4dc5c05542df45464bbe64de49144fad21cc",
-   "legendSha256": "4453330b9cde4cee6fa7f62e9e7d877690470450459baf2e7066987e223ab87b"
+   "contentSha256": "0c93cb13f05e4b7c2123e2277f910e4b24fb4546718ef7cab30124b096c1b6e3",
+   "legendSha256": "c1885f0cfe1f1b37600fa40a29323258be8ac00f62317ddac499a328dc8bda6d"
   },
   {
    "order": 10,
@@ -386,7 +376,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone"
    ],
@@ -394,14 +383,14 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "e589a491696bfb58812ce85a710597d5434a90a5de0bb70d93aa21e9b9b65196"
+     "contentSha256": "317efa9356d5b03b87a7f5d828ddacb0eabd65df416b12afa3758e20de8d57d5"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/golems_aplenty/10",
    "seconds": 3.0,
-   "contentSha256": "83684715aacf70ce7953c1cb11baaf261e2a356852529fadc9d1105024c76eea",
-   "legendSha256": "d2763627b735c7b0ff040c1e1938ee613b22b376398038a0937d432fc95ecdee"
+   "contentSha256": "e67773c13876fdc7c5b50c9abee44a337c3518b70b6abed0f4f919b75cd387c8",
+   "legendSha256": "4b5af487da05dbd61d0a91f196b8a9beae703a3c50edc55ec50641794d6a4d18"
   },
   {
    "order": 11,
@@ -423,7 +412,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -432,7 +420,7 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "323c86adaf49d8b50eb8789162a63e772b63f0580916d836eabdd3c9858edcf6"
+     "contentSha256": "f3db45a971e12b3a56b85256e861b316dca0b79f1757edf874102029c1b6e547"
     },
     {
      "file": "11-underground.png",
@@ -443,8 +431,8 @@
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/golems_aplenty/11",
    "seconds": 3.0,
-   "contentSha256": "c0edb9b7db9ddcc399642b34d62cad3104ece8c5e5f3dfd5584ada59bb4d667c",
-   "legendSha256": "1824517037271ce040874b707818f092bf8428ba77728013b7e5f716da6a4839"
+   "contentSha256": "35d2ac88167544bbdc4886388432da82aa5e2ca2f88c61fdba6c9492bcb99001",
+   "legendSha256": "16f8db246853fff6b650750e9209e699849d73d4f9ca0bec54e972166c39f7cc"
   },
   {
    "order": 12,
@@ -465,7 +453,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
@@ -475,14 +462,14 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "6c4cdb4b232b5fac06a2f9a1da37fa8ef33df81b4b529b2a4532fd6f6bb6a696"
+     "contentSha256": "29d8c675137ea6f118b9326704ecac5e44ba7a314d807382d7c4c09964f24bb0"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/golems_aplenty/12",
    "seconds": 3.0,
-   "contentSha256": "c736aa7bae76acacca65ff3900c8f6144836daba6d5bf4bd94e43e6ee04edf62",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "227bdfa65882108f68f39ec16e0a6abf085ee8eca7f08a695c85808ccc11e6f6",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
   },
   {
    "order": 13,
@@ -494,7 +481,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Giant 252x252: 2 players, 2 levels",
-   "drawHash": "e7aa144d1a089ce4f643d301fc3e669b56dc76c8f716552630e8e0209fbb4503",
+   "drawHash": "78ff62c7ba76a8e3f671772b7922ddbf12cdd0c3e7e322a63e2a3464f3228e90",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -504,7 +491,6 @@
     "Player start",
     "Empty start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -513,19 +499,19 @@
     {
      "file": "13-surface.png",
      "label": "Surface",
-     "contentSha256": "19d315e3a8219f62ace52b234ec3019aaf645b8be7d397dc4f5dd2a2cd6cd78f"
+     "contentSha256": "4aba296fe373e762edfcbf5db49667d9b094089c0e1e92078ad32369f2759ce8"
     },
     {
      "file": "13-underground.png",
      "label": "Underground",
-     "contentSha256": "0be6ea4474d3932b312f0870e65b1512c36dbc88116d2354caa246733126cd38"
+     "contentSha256": "94f464c8372a4401c18b4cfb2e6ab78e041f35ff85db1dacb93c86e64d18d155"
     }
    ],
    "legendFile": "13-legend.png",
    "path": "mapgen/preview/golems_aplenty/13",
    "seconds": 3.0,
-   "contentSha256": "83aefbadfcfc796103552e9053b2884594acf141cfecdc9e0d2537ec5e7fa04e",
-   "legendSha256": "1824517037271ce040874b707818f092bf8428ba77728013b7e5f716da6a4839"
+   "contentSha256": "f3148bb4df4f89760654d17e3bdc59b32407db333c6f84bbfd91ed9345a60e91",
+   "legendSha256": "16f8db246853fff6b650750e9209e699849d73d4f9ca0bec54e972166c39f7cc"
   },
   {
    "order": 14,
@@ -537,7 +523,7 @@
    "water": null,
    "preferred": false,
    "caption": "Golems Aplenty, Medium 72x72: 4 players, 2 levels",
-   "drawHash": "a05aec218ff651080c6591791a6679c4e88f2b07c8ddfe62a7449b2f53b3485c",
+   "drawHash": "9a39c607ca1e5ea0f9411bb083998d20d36feaa33757e3d7fad255c8791f6930",
    "zones": 7,
    "lanes": 8,
    "portals": 0,
@@ -546,7 +532,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Subterranean Gate",
     "Start zone",
     "Treasure zone"
@@ -555,19 +540,19 @@
     {
      "file": "14-surface.png",
      "label": "Surface",
-     "contentSha256": "65fd2e9df8917d38554e36ea240227ebe4c4e3ebdd4954e29b3bb28110677b3a"
+     "contentSha256": "521966951854b3977374aac0de1785f080ddd19054c00cc59a9339a4db521c45"
     },
     {
      "file": "14-underground.png",
      "label": "Underground",
-     "contentSha256": "3e047b7cbe4b88c65c2531de0f9dd81134be42748ff9cad66552e8b0f24e9c09"
+     "contentSha256": "b4b4872ccbd202b9610a65b4fc3431ec6d234390b6c5602c548ce11db6fca950"
     }
    ],
    "legendFile": "14-legend.png",
    "path": "mapgen/preview/golems_aplenty/14",
    "seconds": 3.0,
-   "contentSha256": "c8870bc603ed2f36794cf127d7d1473aaf557040e1cd5824f63c3526c4bd0fa0",
-   "legendSha256": "74b2beba7aa0fa0ac0f672655184de5345f925449458e03c8cef7063ec8e3d37"
+   "contentSha256": "80a1a801d69a5e2491c409c1cbbf3f6f547ecb36bb4efb7ff9246fbd33f8a3bb",
+   "legendSha256": "eb2ea259b47e8933840b2c53fbd581332c7185340c4c0a744b709354c89f4c9a"
   }
  ],
  "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"

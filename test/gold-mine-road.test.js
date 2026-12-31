@@ -1,7 +1,7 @@
 /**
  * gold-mine-road.test.js
  *
- * S610 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine on grass and a road passing it two tiles off: "roads do not
+ * S610 (the player, 2026-11-28, his playtest map seed 149843160, with a picture of a gold mine on grass and a road passing it two tiles off: "roads do not
  * properly lead to gold mines"). The mines' road pass (plan.js, teleportRoads with types mine and a chance of 0.2, the engine's rate) left a gold mine
  * with a road within four tiles and no spur to its door in 4 of the 12 gold mines of that map. teleportRoads takes opts.near = { subtype, within }:
  * every object of that subtype with a road tile within that many tiles of a tile it is visited from is joined, whatever the chance.

@@ -4,14 +4,14 @@ const GOLD = require('./goldfront');
 // guards posted by the stock rule (content.js STOCK_GUARDS): one guard per object, more blockers
 const STOCK_GUARDS = process.env.VMAPGEN_STOCK_GUARDS !== '0';
 /**
- * Dwellings and dear piles are closed to a flying hero (K, 2026-10-05 15:14 and 2026-10-06 15:03).
+ * Dwellings and dear piles are closed to a flying hero (the player, 2026-10-05 15:14 and 2026-10-06 15:03).
  *
- * K's order of interdiction is guard, loot, guard, wall. A walker is stopped by anything on the tiles it would visit from; a flyer
+ * the player's order of interdiction is guard, loot, guard, wall. A walker is stopped by anything on the tiles it would visit from; a flyer
  * goes over terrain and is stopped only by an object on the tile or by a monster whose 3x3 it enters. So every tile an object can
  * be visited from (its visitableFrom round its entrance) must be taken by an object, stand in a monster's ring, or be closed.
  * The guard passes before this one post a monster beside the object, and one monster covers only the tiles next to it: the
  * rest of the approach stayed open (the Opus Reviewer's test, flyerdw.js: 17.7% of dwellings and 21.0% of dear piles on the
- * 80-map grid). K: the second pass that closes those gaps should use terrain blockers, not more guards.
+ * 80-map grid). the player: the second pass that closes those gaps should use terrain blockers, not more guards.
  *
  * For each dwelling and dear pile: an object with no monster in reach of any approach tile gets one on an approach tile (the one
  * whose ring covers the most others); every other open approach tile gets a one-tile obstacle of its zone's ground, provided
@@ -79,7 +79,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	const crowdAt = (c, but = -1) => { const x = c % W, y = (c / W) | 0; for (const m of monsterAt) if (m !== c && m !== but && Math.max(Math.abs(m % W - x), Math.abs(((m / W) | 0) - y)) <= 2) return true; return false; };
 	const DEAR_TYPE = /^(randomArtifactRelic|randomArtifactMajor|pandoraBox|artifact)$/;
 	// and a prison of 90000 experience or more, as guardDearLoot counts it (a flyer lands beside it): the thin step took the only guard of a
-	// 90000 prison when this knew only the piles (K's XL underground seed 1594927109, 2026-10-09)
+	// 90000 prison when this knew only the piles (the player's XL underground seed 1594927109, 2026-10-09)
 	const DEAR = { test: (t, q) => DEAR_TYPE.test(t) || (t === 'prison' && !!q && !!q.options && q.options.experience >= 90000) };
 	// a dear pile whose visiting tile is beside the monster: taking the monster away leaves it unguarded for a flyer that lands on it
 	const leansOn = (q, m) => DEAR.test(q.type, q) && visitableCells(q.template, q.x, q.y).some(([a, b]) => Math.max(Math.abs(a - m.x), Math.abs(b - m.y)) <= 1);
@@ -87,7 +87,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	const monsterBeside = q => visitableCells(q.template, q.x, q.y).some(([fx, fy]) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c = at(fx + dx, fy + dy); if (c >= 0 && monsterAt.has(c)) return true; } return false; });
 	// a hero walks onto a pickup (and fights a monster), so both stand on ground that is walked; a pickup's blocking cells that are not visited
 	// are not (a prison's second tile): counting them joined a pocket to the floor beside the prison through a tile no hero steps on, and the
-	// last ways into the pocket were closed (K's October 18th seeds on 40ccf74, s440782210 the prison (11,21) with a gold and a resource behind
+	// last ways into the pocket were closed (the player's October 18th seeds on 40ccf74, s440782210 the prison (11,21) with a gold and a resource behind
 	// the rock (10,22); on 7e443c4 s1930488414 level 1 the prison (77,51) and three Pandora's boxes behind (75,50) and (76,50); the Opus
 	// Reviewer, 2026-10-23). VMAPGEN_PICK_VISIT_ONLY=0 counts every cell.
 	const pickAt = new Set();
@@ -100,7 +100,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	const goldPile = q => q.type === 'mine' && q.subtype === 'goldMine' && process.env.VMAPGEN_GOLD_PILE_WAY !== '0';
 	const wayInFor = (q, a) => wayIn(a) || (process.env.VMAPGEN_GOLD_PILE_WAY !== '0' && q.type === 'mine' && q.subtype === 'goldMine' && pickAt.has(a));
 	// a pickup's visiting tile is stepped onto only from a side it is visited from (a prison from its sides and below): the floods below took
-	// the prison (11,21) of K's s440782210 on 40ccf74 from the tile above it, so the pile behind looked joined and its last way was closed.
+	// the prison (11,21) of the player's s440782210 on 40ccf74 from the tile above it, so the pile behind looked joined and its last way was closed.
 	// The step off it is held to the same sides, which counts a little less as joined than the game allows. VMAPGEN_PICK_VISIT_ONLY=0 off.
 	const pickFrom = new Map();
 	if (process.env.VMAPGEN_PICK_VISIT_ONLY !== '0')
@@ -219,7 +219,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		// the object itself keeps a free way in: closing a mine's two open front tiles left only the tile under a subterranean gate in its
 		// guard's ring, and the mine was sealed (grid, 72x72 two levels four players seed 2, 2026-10-09)
 		// a guard's tile is a way in too (a hero beats it and steps there): two piles whose only free tile was a dead end below them, reached
-		// by a flyer alone, kept it open while their guard stood on the tile above (K's small underground map seed 1750425234, (6,5) and (7,5)
+		// by a flyer alone, kept it open while their guard stood on the tile above (the player's small underground map seed 1750425234, (6,5) and (7,5)
 		// level 1; dear piles open 11 of 36). VMAPGEN_WAY_PAST_GUARD=0 counts free tiles only.
 		const other = (q, a) => a !== c && wayInFor(q, a) && (comes(a) || !comes(c));
 		if (appOf.get(o) && !appOf.get(o).some(a => other(o, a))) return no('own last way');
@@ -277,7 +277,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		return B.some(n => withR[n] && !without[n]);
 	};
 	// a guard on a corridor held clear (RESERVED) or beside a road, where no other tile in front of the object can take one: never on a road
-	// or a start's way, and only where its ring cuts no way. A dwelling whose whole front lay on a corridor kept no guard at all (K's large
+	// or a start's way, and only where its ring cuts no way. A dwelling whose whole front lay on a corridor kept no guard at all (the player's large
 	// two players map seed 406757261, magic lantern (90,103), no monster within 6; three of ten dwellings open)
 	const wayGuardOk = (c, o) => {
 		if (process.env.VMAPGEN_GUARD_ON_WAY === '0') return false;
@@ -291,7 +291,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	const besideFix = o => {
 		// a whole pile with its guard takes no second one (S110); a side opened since it was laid is shut with scenery last (wholepiles.js shutAgain)
 		if (!DEAR.test(o.type, o) || o.__pileGuard || monsterBeside(o)) return;
-		// the stock rule: a stack within 2 of the pile already guards it (K, 2026-10-31: one creature per pile)
+		// the stock rule: a stack within 2 of the pile already guards it (the player, 2026-10-31: one creature per pile)
 		if (STOCK_GUARDS && visitableCells(o.template, o.x, o.y).some(([a, b]) => stackWithin2(at(a, b)))) { out.noSecond = (out.noSecond || 0) + 1; return; }
 		const foot = new Set(blockingCells(o.template, o.x, o.y).map(([a, b]) => at(a, b)));
 		const vis = visitableCells(o.template, o.x, o.y).map(([a, b]) => at(a, b)).filter(c => c >= 0);
@@ -312,7 +312,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	};
 	// The guard of an object that still has an open approach tile moves to the tile whose ring covers every open one, when it guards nothing
 	// else, the tile is free and a guard may stand there, and no other stack is within 2 of it (2026-10-08: a dwelling's approach is up to five
-	// tiles wide, and the spacing rule took away the second guard its corners used to get; dwellings open 21 to 38% on K's maps).
+	// tiles wide, and the spacing rule took away the second guard its corners used to get; dwellings open 21 to 38% on the player's maps).
 	const resite = (o, app, nearRoad = false) => {
 		const openNow = app.filter(c => isFree(c) && !ring.has(c));
 		if (!openNow.length) return false;
@@ -344,9 +344,9 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		}
 		return false;
 	};
-	// K, 2026-11-10 (S110): "there should only need to be one guard, even if there aren't any blockers....not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)". A gold mine gets its one
+	// the player, 2026-11-10 (S110): "there should only need to be one guard, even if there aren't any blockers....not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)". A gold mine gets its one
 	// guard and no blocker from this pass: no wall on its front tiles, no late wall, no one-guard consolidation with blockers; an open side is fine.
-	// a cheap thing in a whole pile the engine gives no guard (its value is under the zone's guarded value: spell scrolls, treasure artifacts, small dwellings) stays as it was laid, no stack and no wall for it (wholepiles.js; S110, K 2026-10-31: guards
+	// a cheap thing in a whole pile the engine gives no guard (its value is under the zone's guarded value: spell scrolls, treasure artifacts, small dwellings) stays as it was laid, no stack and no wall for it (wholepiles.js; S110, the player 2026-10-31: guards
 	// exactly as stock, one creature per pile); 10 to 13 stacks a map on Jebus Cross 108 stood beside such scrolls (2026-12-22)
 	const bare = o => !!o.__pile && !o.__pileGuard && !DEAR.test(o.type, o);
 	stages: {
@@ -370,7 +370,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 			for (const c of todo) {
 				const ok = guardOk(c, o);
 				if (!ok && (crowdAt(c, backAt) || !wayGuardOk(c, o))) continue;
-				// the stock rule: the first guard never stands within 2 of another stack (a gold mine's guard 2 tiles from a fill guard, seed 13 of K's settings)
+				// the stock rule: the first guard never stands within 2 of another stack (a gold mine's guard 2 tiles from a fill guard, seed 13 of the player's settings)
 				if (STOCK_GUARDS && crowdAt(c, backAt)) continue;
 				// a tile a guard may usually take wins a tie
 				let n = (crowdAt(c, backAt) ? -100 : farAt(c, backAt) ? 0 : -50) + (ok ? 0.5 : 0);
@@ -402,7 +402,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 			// cannot be closed: a guard on it, as before; if that cannot stand either it stays open
 			// not beside another stack: the tile stays open instead (approach-open has room under the engine's 7 to 18%; a second
 			// stack beside the first is the crowding the engine never shows)
-			// one guard and more blockers (K, 2026-10-31 22:20: "generally we cluster creatures/guards where we should instead have one creature and more
+			// one guard and more blockers (the player, 2026-10-31 22:20: "generally we cluster creatures/guards where we should instead have one creature and more
 			// blockers"): an object a stack already guards (a way in inside a ring) takes no second guard; the tile stays open when no blocker fits.
 			// VMAPGEN_STOCK_GUARDS=0 posts as before.
 			const guarded = !!o.__pileGuard || STOCK_GUARDS && process.env.VMAPGEN_STOCK_NOSECOND !== '0' && app.some(u => ring.has(u));
@@ -416,7 +416,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		if (open().length && (resite(o, app) || resite(o, app, 'way'))) out.left -= Math.min(out.left, skip.size);
 		besideFix(o);
 	}
-	// Phase 1c (K, 2026-10-08: "there are loads of monsters in ours that might be close to loot, but they aren't affectively guarding the loot, so they
+	// Phase 1c (the player, 2026-10-08: "there are loads of monsters in ours that might be close to loot, but they aren't affectively guarding the loot, so they
 	// are essentially freestanding"). Of the objects with a stack within 2 of their visit tile, a walker took 69% of the cheap piles, 40% of the banks
 	// and 49% of the mines past it (the engine's 16%, 2% and 0%; stack_effect.js). A bank, a mine or a cheap pile with a guard's ring over one of its
 	// ways in has its other open ways closed with blockers, under the same tests as above (no road, no reserved tile, not another object's last way,
@@ -427,7 +427,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		if ((o.l || 0) !== l || !BESIDE.test(o.type) || !o.template || !o.template.mask) continue;
 		const app = appOf.get(o);
 		if (!app || !app.some(c => ring.has(c))) continue;
-		// S110 (K 2026-11-10: "not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)"): a gold mine whose front a stack rings keeps its other open sides, its guard
+		// S110 (the player 2026-11-10: "not every gold mine needs to get a hug from scenery blockers (AND SHOULDN'T)"): a gold mine whose front a stack rings keeps its other open sides, its guard
 		// moves to cover them below; 85ae9a2 gated the walls of the later stages and this one, which laid 21 blockers in front of gold mines on 22 maps, was left.
 		if (!(o.type === 'mine' && o.subtype === 'goldMine'))
 			for (const c of app.filter(c => isFree(c) && !ring.has(c))) if (block(c, o)) out.closedBeside++;
@@ -438,8 +438,8 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 	// list is kept and done after it)
 	const cheapOpen = pl.objects.filter(o => (o.l || 0) === l && /^(resource|randomResource|treasureChest|campfire|randomArtifactTreasure|randomArtifactMinor)$/.test(o.type)
 		&& o.template && o.template.mask && !o.__walled && appOf.get(o) && appOf.get(o).some(c => ring.has(c)) && appOf.get(o).some(c => isFree(c) && !ring.has(c)));
-	// Guards that crowd one another (K, 2026-10-05: "loot guard clusters are now popping up everywhere and are the only thing that really
-	// diverges from basegame"; MapGen Dev's guard-clusters check: 30 to 55% of our stacks have another within 2 tiles on K's maps, the
+	// Guards that crowd one another (the player, 2026-10-05: "loot guard clusters are now popping up everywhere and are the only thing that really
+	// diverges from basegame"; MapGen Dev's guard-clusters check: 30 to 55% of our stacks have another within 2 tiles on the player's maps, the
 	// engine's Coldshadow maps 0.4%). A stack with another within 2 tiles is taken away, the weakest first, when every dwelling and dear
 	// pile it stood beside is still guarded after it (a way in inside some other guard's ring, every other open approach closed with a
 	// blocker) and nothing else near it (a cheap pile, a mine, a bank) loses the guard it had. Otherwise it stays.
@@ -591,7 +591,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 			if (done) break;
 		}
 	}
-	// A cheap pile with a stack 2 or 3 tiles away whose ring covers none of its ways in looks guarded and is not (K, 2026-11-12, S166: "still lots of
+	// A cheap pile with a stack 2 or 3 tiles away whose ring covers none of its ways in looks guarded and is not (the player, 2026-11-12, S166: "still lots of
 	// apparently unintentionally open loot around monsters seemingly placed to protect it"). The factory's open_loot.js on the tip-1114 Classic maps:
 	// 146 of the rows on two maps stand at 2 or 3 tiles from the stack (28 at 1 tile, which the ring does cover), 6.13 to every 1,000 tiles against the
 	// originals' 1.74. Moving such a pile into the stack's ring failed almost always (its eight ways in cannot all be closed), so it goes the other way:
@@ -695,7 +695,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 		}
 		if (!did) break;
 	}
-	// Phase 4: two stacks within 2 tiles of each other become one (K's "guard, loot, guard, wall" with the engine's spacing: its stacks are crowded 0.1%, ours 40%
+	// Phase 4: two stacks within 2 tiles of each other become one (the player's "guard, loot, guard, wall" with the engine's spacing: its stacks are crowded 0.1%, ours 40%
 	// with about 1.4 times its stacks to the tile, which placed at random is what 40% is). The stronger moves to a free tile within a tile of either's place and the other
 	// goes, when every dwelling, pile and bank either stood beside is still guarded after it (a way in inside the ring, a dear pile with the stack beside its tile, the other
 	// open approach tiles closed with blockers). Rolled back otherwise.
@@ -965,7 +965,7 @@ function closeApproaches(pl, l, W, H, blocked, p, d) {
 }
 
 /**
- * A Pandora's box is guarded as the engine's are (K, 2026-10-06: "a lot of pandora boxes aren't guarded as well as they are in vcmi
+ * A Pandora's box is guarded as the engine's are (the player, 2026-10-06: "a lot of pandora boxes aren't guarded as well as they are in vcmi
  * templates"; mapsight guards on the 80-map grid: ours 13k median against the engine's 21k, quartiles 6k to 37k against 9k to 52k). The
  * strongest concrete guard within a tile of a box is raised to a floor drawn lognormal (median 9k, sigma 1) when it stands under it; a guard
  * already above it stays. With ours as they were (median 13k, quartiles 5k and 37k) the result is 10k, 21k and 46k in a simulation, the engine's 9k, 21k and 52k;

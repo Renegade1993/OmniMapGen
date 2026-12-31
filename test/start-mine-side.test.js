@@ -1,5 +1,5 @@
 /**
- * start-mine-side.test.js - a start's sawmill and ore pit lie before or beside its town, spread by the seed (placeStarterMines, plan.js; K's review of castles, S748, 2026-12-24).
+ * start-mine-side.test.js - a start's sawmill and ore pit lie before or beside its town, spread by the seed (placeStarterMines, plan.js; the player's review of castles, S748, 2026-12-24).
  * On open ground, as the loot pass now finds it, 93 of 104 starts had the sawmill behind the town, 44 of 74 on one and the same tile of it; VCMI has 3 of 320 there.
  */
 'use strict';

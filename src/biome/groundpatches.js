@@ -7,7 +7,7 @@
  * Round a player's castle the ground stays one on two maps of three (12 tiles: 64 percent of the originals' castles have one ground there, 32 two).
  *
  * Nobody is slowed more than another: a patch of a ground that costs a hero more (sand, snow, stones, swamp) lies in every player's country, of the same size and at the same place seen from its castle, or in none; grass, earth and
- * lava cost the same and may lie in one alone. A town never stands in one (S746, K: "THERE'S A COUPLE CASTLES IN MICROBIOMES").
+ * lava cost the same and may lie in one alone. A town never stands in one (S746, the player: "THERE'S A COUPLE CASTLES IN MICROBIOMES").
  */
 const LIGHT = new Set(['grass', 'dirt', 'lava']);
 
@@ -106,8 +106,8 @@ function layPatches({ W, H, out, zone, homes, others = [], center, towns, codeOf
 }
 
 /**
- * No strips of ground (Kaylan, 2026-12-26, on thin dark bands of lava ground through a sand land: "this type of phenomena doesn't look stock/vanilla"). They were what lay between two lobes of a patch, or between a patch and the border of its land:
- * ground that nowhere opens into a field of 4x4 tiles. Pieces of such ground of twelve tiles and more that reach over eight: none to a map of 72x72 at the middle of 37 originals, two on 27 maps of ours, the longest of them the one Kaylan saw, 106
+ * No strips of ground (the player, 2026-12-26, on thin dark bands of lava ground through a sand land: "this type of phenomena doesn't look stock/vanilla"). They were what lay between two lobes of a patch, or between a patch and the border of its land:
+ * ground that nowhere opens into a field of 4x4 tiles. Pieces of such ground of twelve tiles and more that reach over eight: none to a map of 72x72 at the middle of 37 originals, two on 27 maps of ours, the longest of them the one the player saw, 106
  * tiles (groundthin.js). Each goes to the ground it touches most. One along the sea stays (a beach), and so does the ground round a town. out is changed in place. Returns [strips, tiles].
  */
 function noStrips({ W, H, out, nameOf, towns = [], field = 4, least = 12, long = 8 }) {

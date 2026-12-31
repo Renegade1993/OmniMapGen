@@ -2,7 +2,7 @@
 /**
  * dwellings.js - dwellings per map by kind, and how many stand in the template's rich zones, so a template's signature
  * dwellings (Coldshadow's Fantasy's neutral dragons in its junction zones) are counted per seed, not just in total.
- * K, 2026-10-03: "i generated a similar map on medium with underground and i don't see any dwellings at all".
+ * the player, 2026-10-03: "i generated a similar map on medium with underground and i don't see any dwellings at all".
  *
  *   node tools/geometry/dwellings.js [--rich 17,18,19,20,21] MAP...
  * Without --rich the rich zones are those the sidecar types junction, plus treasure zones whose bands reach 50000 when

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * showloot.js - what lies on the map is seen (Kaylan, S731, a ring round one artifact a third hidden by a mountain; S616: "some loot items are too close to other objects and thus are too difficult to see"; October 4th: "multi-grid
+ * showloot.js - what lies on the map is seen (the player, S731, a ring round one artifact a third hidden by a mountain; S616: "some loot items are too close to other objects and thus are too difficult to see"; October 4th: "multi-grid
  * creatures improperly placed clipping onto loot"). The passes that keep pickups clear of pictures run in the middle of the making; after them come the creatures' own pictures, the last scenery and the towns' new places, and on 21
  * Classic maps 77 pickups still lay a third or more under something (rulecheck R62 and R53, 2026-12-27). This runs once, on the objects as they will be written, for every template.
  *
@@ -8,14 +8,14 @@
  * it, with a way for a hero from the old tile to the new; the scenery over it is laid anew over the same blocked tiles from pieces of the same ground on this map that do not cover it. A cheap pickup that none of this helps goes, a
  * piece of scenery in its place where its tile shut something in; a dear one takes the place of a cheap one that lies in sight in the same land, behind stacks worth three quarters of its own at the least, and the cheap one goes; with
  * none of that it stays and is counted. After every change the dear loot round it is asked again: what was shut stays shut.
- * Then a dear piece with no stack beside it (Kaylan, October 5th: "if i get fly ... i can just fly over tile blockers and clean these biomes out without fighting"; R41) changes places with a cheap one of its land inside the ring of a stack
+ * Then a dear piece with no stack beside it (the player, October 5th: "if i get fly ... i can just fly over tile blockers and clean these biomes out without fighting"; R41) changes places with a cheap one of its land inside the ring of a stack
  * strong enough for it, both in sight where they come to lie: the last guard pass had no tile for a stack of its own on 23 of 24 such piles of a Headquarters map, for another stood two tiles off.
  * Judged by the pixels the game draws, in its order (pictures.js). No random number is drawn, so nothing else on the map changes. Returns the counts.
  */
 const D8 = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
 const PICKUP = /^(resource|randomResource|treasureChest|campfire|randomArtifact\w*|artifact|spellScroll|pandoraBox|seaChest|flotsam)$/, DEAR = /^(randomArtifactMajor|randomArtifactRelic|pandoraBox|spellScroll|artifact)$/, MON = /^(monster|randomMonster)/, TOWN = /^(town|randomTown)$/;
 const FLOWN = /^(randomArtifactMajor|randomArtifactRelic|pandoraBox|artifact)$/, ALL = ['+++', '+-+', '+++'];
-const HIDDEN = 1 / 3, CLEAR = 1 / 4, NEAR = 4;
+const HIDDEN = 1 / 3, CLEAR = 1 / 4, NEAR = 4, BEHIND = 0.24, HALF = 0.45, GONE = 0.75, UNSEEN = 0.9;
 
 function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone, swap = null, worth = () => 1, need = null, river = () => false, show = true, widen = false, townCover = null }) {
 	const { blockingCells, visitableCells, allowedDirs } = C, out = { seen: 0, creature: 0, moved: 0, scenery: 0, gone: 0, traded: 0, left: 0, bare: 0, watched: 0, narrow: 0, widened: 0, mods: new Set(), names: [] };
@@ -30,13 +30,14 @@ function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone,
 		for (const o of here) enter(o);
 		/** How much of a picture lies under others: { share, by: who, the most first }. skip: one left out; plus: one more that would stand there. */
 		const under = (me, { skip = null, plus = [] } = {}) => {
-			let own = 0, all = 0; const by = new Map();
+			let own = 0, all = 0, town = 0; const by = new Map();
 			for (const [t, rows] of me.cov) {
 				const u = new Uint32Array(32), put = d => { const r = d.cov.get(t); if (!r || !pics.drawnBefore(me, d)) return; let n = 0; for (let i = 0; i < 32; i++) { u[i] |= r[i]; n += pics.pop((rows[i] & r[i]) >>> 0); } if (n) by.set(d.o, (by.get(d.o) || 0) + n); };
 				for (const d of byTile.get(t) || []) if (d.o !== me.o && d.o !== skip) put(d); for (const d of plus) put(d);
 				for (let i = 0; i < 32; i++) { own += pics.pop(rows[i]); all += pics.pop((rows[i] & u[i]) >>> 0); }
 			}
-			return { share: own ? all / own : 0, by: [...by].sort((a, b) => b[1] - a[1]).map(e => e[0]) };
+			for (const [o, n] of by) if (TOWN.test(o.type)) town += n;
+			return { share: own ? all / own : 0, town: own ? town / own : 0, by: [...by].sort((a, b) => b[1] - a[1]).map(e => e[0]) };
 		};
 		// ---- the ground: what stands on a tile, the stacks' rings, the ways in
 		const solid = new Map(), loot = new Map(), ring = new Map(), doors = new Set(), idx = (x, y) => y * W + x, stackAt = o => visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y];
@@ -82,15 +83,16 @@ function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone,
 		const stranded = p => [...(ring.get(idx(p.x, p.y)) || [])].some(m => { const [x, y] = stackAt(m); return !here.some(o => o !== p && !dead.has(o) && !MON.test(o.type) && (PICKUP.test(o.type) || visitableCells(o.template, o.x, o.y).length) && blockingCells(o.template, o.x, o.y).concat(visitableCells(o.template, o.x, o.y)).some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) <= 2)); });
 		/** Whether a river may end at this piece of scenery (rulecheck R21): it stays as it is, for a tree in its place would leave the river ending in the open. */
 		const feeds = s => /mountain|cliff|glacier|volcan|lake|pond|waterfall|delta/i.test(s.type) && s.template.mask.some((row, j) => [...row].some((k, i) => { if (k === '0' || k === ' ') return false; const x = s.x - (row.length - 1 - i), y = s.y - (s.template.mask.length - 1 - j); return [[0, 0], ...D8].some(([a, b]) => inMap(x + a, y + b) && river(l, idx(x + a, y + b))); }));
+		const bad = h => h.share >= HIDDEN || h.town >= BEHIND;   // a third under anything that stands, or a quarter behind a town (R62, R83)
 		for (const p of here.filter(o => show && PICKUP.test(o.type) && seenAs.has(o))) {
-			if (dead.has(p)) continue; let h = hiddenNow(p); if (h.share < HIDDEN) continue; out.seen++;
+			if (dead.has(p)) continue; let h = hiddenNow(p); if (!bad(h)) continue; out.seen++;
 			// 1. another creature for the stack over it
 			if (swap) for (const m of h.by.filter(o => MON.test(o.type))) {
-				if (h.share < HIDDEN) break; const P = pickNear(m.x, m.y), was = new Map(P.map(q => [q, under(seenAs.get(q)).share])), [sx, sy] = stackAt(m);
+				if (!bad(h)) break; const P = pickNear(m.x, m.y), was = new Map(P.map(q => [q, under(seenAs.get(q)).share])), [sx, sy] = stackAt(m);
 				const done = swap(m, sx, sy, (tpl, x, y) => { const cells = new Set([`${sx},${sy}`]), d = look(tpl, x, y, order.get(m), cells); if (!d) return false; d.o = m; if (under(d, { skip: m }).share >= 0.5) return false; return P.every(q => { const a = under(seenAs.get(q), { skip: m, plus: [d] }).share; return a < CLEAR || a <= was.get(q) - 1e-9 && a < HIDDEN || (a < HIDDEN && was.get(q) < HIDDEN); }); });
 				if (done) { for (const k of done.mods) out.mods.add(k); leave(m); enter(m); out.creature++; h = hiddenNow(p); }
 			}
-			if (h.share < HIDDEN) continue;
+			if (!bad(h)) continue;
 			// 2. a tile near by, guarded by the same stacks
 			const c0 = idx(p.x, p.y), one = blockingCells(p.template, p.x, p.y).length <= 1, guards = [...(ring.get(c0) || [])], z = zone(l, c0); let moved = false;
 			if (one) {
@@ -100,7 +102,7 @@ function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone,
 					// on the same ground: its picture was chosen for it (R130)
 					const x = c % W, y = (c / W) | 0; if (!bare(c) || doors.has(c) || road(l, c) || zone(l, c) !== z || code(l, c) !== code(l, c0) || x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || joins(c)) continue;
 					if (!guards.every(g => (ring.get(c) || new Set()).has(g)) || (!guards.length && ring.has(c))) continue;
-					const d = look(p.template, x, y, order.get(p), new Set([`${x},${y}`])); d.o = p; if (under(d).share >= CLEAR) continue;
+					const d = look(p.template, x, y, order.get(p), new Set([`${x},${y}`])); d.o = p; const u = under(d); if (u.share >= CLEAR || u.town >= BEHIND - 0.05) continue;
 					// it lies over nobody else's picture either
 					const [ox, oy] = [p.x, p.y]; if (pickNear(x, y).some(o => o !== p && under(seenAs.get(o), { skip: p, plus: [d] }).share >= CLEAR && under(seenAs.get(o)).share < CLEAR)) continue;
 					loot.delete(c0); loot.set(c, p); p.x = x; p.y = y;
@@ -110,8 +112,8 @@ function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone,
 			}
 			if (moved) continue;
 			// 3. other scenery over the same tiles
-			for (const s of h.by.filter(s => sceneryOf(s) && !feeds(s))) { if (h.share < HIDDEN) break; const list = instead(s); if (!list) continue; takeOut(s); putIn(list); out.scenery++; h = hiddenNow(p); }
-			if (h.share < HIDDEN) continue;
+			for (const s of h.by.filter(s => sceneryOf(s) && !feeds(s))) { if (!bad(h)) break; const list = instead(s); if (!list) continue; takeOut(s); putIn(list); out.scenery++; h = hiddenNow(p); }
+			if (!bad(h)) continue;
 			// 4. what is cheap goes; where its tile kept something shut, scenery stands there
 			if (!DEAR.test(p.type) && !stranded(p)) {
 				const dear = dearNear(p.x, p.y), before = new Map(dear.map(o => [o, open(o)])), cells = blockingCells(p.template, p.x, p.y).filter(([x, y]) => inMap(x, y)); loot.delete(c0); const opens = dear.some(o => o !== p && open(o) && !before.get(o)); loot.set(c0, p);
@@ -141,7 +143,37 @@ function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone,
 					out.traded++; continue;
 				}
 			}
+			// 6. nothing a hero picks up may be invisible (the lead, S957): a clear tile of its ground and land within nine, inside a stack's ring where it had one or is dear, opening no other dear piece;
+			// one practically unseen with no such tile comes off the map, unless that would open a dear piece or leave a stack with nothing. A named artifact may be what a seer asks for: it stays
+			if (one) {
+				const dear = dearNear(p.x, p.y), before = new Map(dear.map(o => [o, open(o)])), opens = () => dear.some(o => o !== p && !dead.has(o) && open(o) && !before.get(o)), near = [];
+				for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) { const x = p.x + a, y = p.y + b, c = idx(x, y); if ((a || b) && x >= 1 && y >= 1 && x < W - 1 && y < H - 1 && bare(c) && !doors.has(c) && !road(l, c) && zone(l, c) === z && code(l, c) === code(l, c0) && !joins(c) && (ring.has(c) || (!guards.length && !DEAR.test(p.type)))) near.push([Math.max(Math.abs(a), Math.abs(b)), x, y, c]); }
+				near.sort((q, r) => q[0] - r[0] || q[3] - r[3]);
+				let put = false;
+				for (const [, x, y, c] of near) {
+					const d = look(p.template, x, y, order.get(p), new Set([`${x},${y}`])); d.o = p; const u = under(d); if (u.share >= CLEAR || u.town >= BEHIND - 0.05) continue;
+					if (pickNear(x, y).some(o => o !== p && under(seenAs.get(o), { skip: p, plus: [d] }).share >= CLEAR && under(seenAs.get(o)).share < CLEAR)) continue;
+					const [ox, oy] = [p.x, p.y]; loot.delete(c0); loot.set(c, p); p.x = x; p.y = y;
+					if (opens()) { loot.delete(c); loot.set(c0, p); p.x = ox; p.y = oy; continue; }
+					p.instanceName = `${p.type}_${x}_${y}_${l}`; leave(p); enter(p); out.moved++; put = true; break;
+				}
+				if (put) continue;
+				if ((h.share >= GONE || h.town >= GONE) && p.type !== 'artifact' && !stranded(p)) {
+					loot.delete(c0); const bares = opens(); loot.set(c0, p);
+					if (!bares) { takeOut(p); out.gone++; continue; }
+				}
+			}
+			// nine tenths covered is never left (the lead, S956): it goes, and scenery stands where it shut something
+			if (Math.max(h.share, h.town) >= UNSEEN && p.type !== 'artifact') {
+				const cells = blockingCells(p.template, p.x, p.y).filter(([x, y]) => inMap(x, y)), list = !cells.some(([x, y]) => joins(idx(x, y))) && instead(p, cells);
+				takeOut(p); if (list) putIn(list); out.gone++; continue;
+			}
 			out.left++; if (out.names.length < 6) out.names.push(`${p.type} (${p.x},${p.y}) L${l}`);
+		}
+		// ---- no creature stands behind scenery (R54): the piece over it gives way to others over the same tiles
+		for (const m of here.filter(o => show && MON.test(o.type) && !dead.has(o) && seenAs.has(o))) {
+			if (under(seenAs.get(m)).share < HALF) continue;
+			for (const s of under(seenAs.get(m)).by.filter(s => sceneryOf(s) && !feeds(s))) { if (under(seenAs.get(m)).share < HALF) break; const list = instead(s); if (!list) continue; takeOut(s); putIn(list); out.scenery++; }
 		}
 		// ---- the dear pieces no stack watches
 		const side = o => JSON.stringify(o.template.visitableFrom || ALL), single = o => blockingCells(o.template, o.x, o.y).length <= 1;
@@ -153,7 +185,7 @@ function showLoot(objects, { W, H, NL, C, pics, roots, ground, road, code, zone,
 				for (const o of [p, q]) o.instanceName = `${o.type}_${o.x}_${o.y}_${l}`; out.watched++; break;
 			}
 		}
-		// ---- a guarded way one tile wide gets a second tile (S586B; Kaylan: "Both: wider doorways and no wide creature on a narrow one"): the planner widens the ways between two lands alone, and 170 of 183 such ways lie inside a land.
+		// ---- a guarded way one tile wide gets a second tile (S586B; the player: "Both: wider doorways and no wide creature on a narrow one"): the planner widens the ways between two lands alone, and 170 of 183 such ways lie inside a land.
 		// A tile beside the stack is opened, so inside its ring: nothing comes to be reached without the fight. Its scenery goes, and what else that piece blocked is laid anew in one-tile pieces of the same ground.
 		if (widen) for (const m of here.filter(o => MON.test(o.type) && !dead.has(o))) {
 			const [mx, my] = stackAt(m); if (!inMap(mx, my)) continue; const own = idx(mx, my), round = c => D8.map(([a, b]) => [c % W + a, ((c / W) | 0) + b]).filter(([x, y]) => inMap(x, y)).map(([x, y]) => idx(x, y));

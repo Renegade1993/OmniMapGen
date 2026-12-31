@@ -1,6 +1,6 @@
 'use strict';
 /**
- * gateroad.js - the road runs onto the visiting tile of every gate and monolith (K, 2026-10-04: "portals and subterranean gates are
+ * gateroad.js - the road runs onto the visiting tile of every gate and monolith (the player, 2026-10-04: "portals and subterranean gates are
  * still being missed by roads"). In the engine's maps the road is ON the visitable tile of 72% of monolith ends and 81% of gates
  * (tools/map_metrics.js roadAtEntrance), and where a road is drawn to one it ends there.
  *
@@ -14,12 +14,12 @@
  */
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const TYPES = /^(subterraneanGate|monolith)/;
-// a prison is no pickup to a road: a road laid under one is a building standing on the road until its hero is freed (K, 2026-10-31, in a live game:
+// a prison is no pickup to a road: a road laid under one is a building standing on the road until its hero is freed (the player, 2026-10-31, in a live game:
 // "have a prison on the road in a player's biome on our game now....unacceptable"; teleportRoads ran a monolith's road under the prison at (41,39) of his
 // 180x180 seed 1157895410). Walkers still count a prison as gone once visited (sight.js, approachclose.js); a gate or monolith whose only way to a
 // road is under a prison is left without one (the engine has no road on the visiting tile of 28% of its monolith ends; the 2026-10-15 case: 72x72 underground, (50,2), (57,24))
 const PICKUP = /^(resource|randomResource|treasureChest|campfire|randomArtifact|artifact|spellScroll|pandoraBox)/;
-// gone once visited, as a pickup is: a town's road may run under one (K's 72x72 s710452006, 2026-10-08: a scholar in the one way out of a
+// gone once visited, as a pickup is: a town's road may run under one (the player's 72x72 s710452006, 2026-10-08: a scholar in the one way out of a
 // castle's front pocket left the castle with no road, the break he circled)
 const ONE_VISIT = /^(scholar|seaChest|flotsam)$/;
 // anchored: a mod building named "townGate" matched "town" and kept a road ending beside it (grid, 108x108 seed 1, 2026-10-09)
@@ -39,7 +39,7 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 	const base = l * W * H;
 	const water = plan.p && plan.p.water, om = plan.openMask;
 	const guard = new Set();
-	// opts.overGuards false: the run never crosses a guard (a mine's road, laid by chance, ran under the guard at a town's door: K's XL underground
+	// opts.overGuards false: the run never crosses a guard (a mine's road, laid by chance, ran under the guard at a town's door: the player's XL underground
 	// seed 1594927107, red's second town (30,95) and the sawmill (31,100))
 	if (opts.overGuards !== false)
 		for (const o of plan.objects) if ((o.l || 0) === l && /^(randomMonster|monster)/.test(o.type)) { const [mx, my] = require('./content').stackTile(o); guard.add(my * W + mx); }
@@ -55,7 +55,7 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 			if ((o.l || 0) === l && o.template && o.template.mask && PICKUP.test(o.type))
 				for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < W && fy < H) pick.add(fy * W + fx);
 	const under = c => floor(c) && pick.has(c);
-	// a prison in the pocket's only mouth: the last try runs over its tiles and the prison moves off the run (no road under a prison, K's
+	// a prison in the pocket's only mouth: the last try runs over its tiles and the prison moves off the run (no road under a prison, the player's
 	// 2026-10-31 order, and the pocket still joined: test/teleport-road-prison.test.js, the 2026-10-15 case 72x72 underground (50,2), (57,24)).
 	// VMAPGEN_PRISON_MOVE=0 leaves such an end without a road, as 802e1ed did.
 	const prisonAt = new Map();
@@ -88,7 +88,7 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 	};
 	// the tiles a building a hero visits (not scenery, which is everywhere and partly from mods) is drawn over (its whole mask, the picture above its feet included): a run under them is a road the building hides,
 	// which the engine penalises tenfold where it places an object (TreasurePlacer, "objects hiding roads"). A run under them costs HIDE_COST a step, so a run off them
-	// wins unless it is ten times longer (K, 2026-10-31, the prison at (41,39) of his 180x180 seed 1157895410: with the road off its tiles it still ran behind its picture;
+	// wins unless it is ten times longer (the player, 2026-10-31, the prison at (41,39) of his 180x180 seed 1157895410: with the road off its tiles it still ran behind its picture;
 	// and "a illegal route of a road under a alchemists lab to reach it's front door": the lab (46,48) whose road left its door under its own roof). The end's own
 	// building counts too: its road leaves by the tiles in front of it.
 	// VMAPGEN_TELEPORT_ROAD_SHOWN=0 as before.
@@ -99,7 +99,7 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 			if ((o.l || 0) === l && o.template && o.template.mask && !PICKUP.test(o.type) && !/^(randomMonster|monster)/.test(o.type) && !decor.has(o.type) && visitableCells(o.template, o.x, o.y).length)
 				for (const [fx, fy] of footprintCells(o.template, o.x, o.y)) if (fx >= 0 && fy >= 0 && fx < W && fy < H) hide.add(fy * W + fx);
 	}
-	// S610 (K, 2026-11-28, his playtest map: "roads do not properly lead to gold mines"): opts.near = { subtype, within } takes every object of that
+	// S610 (the player, 2026-11-28, his playtest map: "roads do not properly lead to gold mines"): opts.near = { subtype, within } takes every object of that
 	// subtype with a road tile within `within` tiles (either axis) of a tile it is visited from, whatever the chance: a road that passes a gold mine
 	// two to four tiles off, and stops there, now has its spur to the door (the chance stays for the mines no road passes)
 	const sure = o => {
@@ -117,7 +117,7 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 	if (!R.size) return out;
 	// a gate's or monolith's road arrives from a side its template lets a hero step in from (visitableFrom, content.js allowedDirs): the run's
 	// first step leaves the visiting tile that way, and a road beside it counts only on such a side. A road that met the tile only across a
-	// forbidden side (the row above a monolith, under its arch) left a road the hero cannot follow in: K, November 2nd 2026, "the road
+	// forbidden side (the row above a monolith, under its arch) left a road the hero cannot follow in: the player, November 2nd 2026, "the road
 	// connects to the monolith's front by running underneath it"; Coldshadow e7627ac 6 of 122 monolith ends, the engine's 0 of 92
 	// (TemplateFactory\tools\map9b\mono_roads.js). VMAPGEN_TELEPORT_ROAD_SIDE=0 takes every side, as before.
 	const sided = process.env.VMAPGEN_TELEPORT_ROAD_SIDE !== '0';
@@ -130,10 +130,10 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 		if (R.has(v) && (!sided || roadBeside(v, sides) || !roadBeside(v, D8))) continue;
 		if (R.has(v)) out.resided = (out.resided || 0) + 1;
 		// a mine's (any building's but a gate's or a monolith's) road reaches its door from in front, never from under its own roof: the engine's 98 maps
-		// have no such door, ours 19 mines on 33 grid maps (K, 2026-10-31: "a illegal route of a road under a alchemists lab to reach it's front door").
+		// have no such door, ours 19 mines on 33 grid maps (the player, 2026-10-31: "a illegal route of a road under a alchemists lab to reach it's front door").
 		// Gates and monoliths are entered from under their arch in the engine's maps too (391 doors), and keep the run as it was. VMAPGEN_OWN_ROOF=0 off.
 		const eo = endObj.get(v), roof = new Set();
-		// (a gate's or monolith's road too since S477: K, S053 "the road connects to the monolith's front by running underneath it" and, 2026-11-22,
+		// (a gate's or monolith's road too since S477: the player, S053 "the road connects to the monolith's front by running underneath it" and, 2026-11-22,
 		// "incorrect portal road approaches and endings still": the road reaches the door from outside the picture, never over its other cells)
 		if (eo && eo.template && eo.template.mask && process.env.VMAPGEN_OWN_ROOF !== '0')
 			for (const [fx, fy, ch] of require('./content').footprintCells(eo.template, eo.x, eo.y)) if (ch !== 'A' && ch !== 'T' && fx >= 0 && fy >= 0 && fx < W && fy < H) roof.add(fy * W + fx);
@@ -143,7 +143,7 @@ function teleportRoads(plan, W, H, l, blocked, OCCUPIED, visitableCells, blockin
 		if (beside) { R.add(v); out.onto++; continue; }
 		let prev, hit = -1, viaPrison = false;
 		// four ways first, eight only where no straight run reaches a road (an eight-way run drew staircases of corner-only steps, which the game
-		// shows as dead ends: a gold mine's road on K's 180x180 seed 669067840, (14,46), the Opus Reviewer's R27)
+		// shows as dead ends: a gold mine's road on the player's 180x180 seed 669067840, (14,46), the Opus Reviewer's R27)
 		for (const dirs of [D8.slice(0, 4), D8]) {
 		// off the map's outermost row first: a run along it is the only floor once the rim fill closes round it (pw_010, 36x36: a monolith's
 		// road along the bottom row, ten tiles; the lead, 2026-10-17 15:30). VMAPGEN_ROAD_RIM=1 takes the old order
@@ -267,11 +267,11 @@ function trimRoadStubs(plan, W, H, l, visitableCells, blockingCells, allowedDirs
 	const R = plan.roadCells, out = { cut: 0 };
 	if (!R || !R.size) return out;
 	// what an end may rest against, as mapsight reads it: the visiting tile and the tiles it is entered from of a town, mine, monolith or
-	// gate, an end with one of those in the nine tiles around it is served (K, 2026-10-05, "improper road termination": a road that stops beside a guard is no destination either; VMAPGEN_ROAD_END_AT_MONSTER=1 serves it again)
+	// gate, an end with one of those in the nine tiles around it is served (the player, 2026-10-05, "improper road termination": a road that stops beside a guard is no destination either; VMAPGEN_ROAD_END_AT_MONSTER=1 serves it again)
 	const hit = new Set(), at = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) hit.add(y * W + x); };
 	// what serves an end, more narrowly: the visiting tile itself, or a step from a tile it is entered from that a hero can stand on. Beside
 	// the object's body is not at its door: a monolith entered from below kept a road end a diagonal step off its corner, (47,97) beside the
-	// monolith at (45,98) (K, 2026-10-16, his 144x144 six players seed 2042393645: "roads still ending randomly"; the end was planned before
+	// monolith at (45,98) (the player, 2026-10-16, his 144x144 six players seed 2042393645: "roads still ending randomly"; the end was planned before
 	// the monolith had its place). VMAPGEN_ROAD_SERVE_ENTRY=0 is the old reading.
 	const strictServe = process.env.VMAPGEN_ROAD_SERVE_ENTRY !== '0';
 	const onVisit = new Set(), entry = new Set(), body = new Set();
@@ -295,7 +295,7 @@ function trimRoadStubs(plan, W, H, l, visitableCells, blockingCells, allowedDirs
 	const nb = c => { const x = c % W, y = (c / W) | 0, r = []; for (const [dx, dy] of D8) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < W && v < H && R.has(v * W + u)) r.push(v * W + u); } return r; };
 	const runs = c => { const ring = D8RING.map(([dx, dy]) => { const u = (c % W) + dx, v = ((c / W) | 0) + dy; return u >= 0 && v >= 0 && u < W && v < H && R.has(v * W + u) ? 1 : 0; }); let n = 0; for (let k = 0; k < 8; k++) if (ring[k] && !ring[(k + 7) % 8]) n++; return { n: ring.reduce((a, b) => a + b, 0), runs: n }; };
 	const isEnd = c => { const r = runs(c); return r.n <= 1 || (r.n === 2 && r.runs === 1); };
-	// An end beside a destination's door, and not on one, rests on nothing a player sees (K, 2026-10-12, his small Coldshadow seed
+	// An end beside a destination's door, and not on one, rests on nothing a player sees (the player, 2026-10-12, his small Coldshadow seed
 	// 1099575901, the circled ends on level 1): where the road already runs over a door beside it, the end is one tile too many ((31,2)
 	// past the mine's door (32,2)); otherwise it goes one tile on, onto the door ((19,27), a diagonal step short of the gold mine's door
 	// (20,27)), when nothing stands there. VMAPGEN_ROAD_END_ON_DOOR=0 leaves both.
@@ -316,26 +316,46 @@ function trimRoadStubs(plan, W, H, l, visitableCells, blockingCells, allowedDirs
 			if (!any) break;
 		}
 	}
+	// an end a corner off a door it cannot step to, both tiles between them built on, while the door has a side open elsewhere: that door does not serve THIS end, and its arm goes back (S281,
+	// S944: a mine's road ended under a pile beside the mine). The door stays a destination for every other road that comes to it. refused: end tile -> what still serves its arm
+	const refused = new Map();
+	{
+		const solid = new Set(), ins = (x, y) => x >= 0 && y >= 0 && x < W && y < H, SIDES = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+		for (const o of plan.objects) if ((o.l || 0) === l && o.template && o.template.mask && !PICKUP.test(o.type) && !/^(randomMonster|monster)/.test(o.type)) for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) if (ins(fx, fy)) solid.add(fy * W + fx);
+		const dests = plan.objects.filter(o => (o.l || 0) === l && o.template && o.template.mask && SERVED.test(o.type));
+		const corners = (o, e) => visitableCells(o.template, o.x, o.y).some(([vx, vy]) => { const x = e % W, y = (e / W) | 0; return Math.abs(x - vx) === 1 && Math.abs(y - vy) === 1 && solid.has(y * W + vx) && solid.has(vy * W + x) && SIDES.some(([dx, dy]) => ins(vx + dx, vy + dy) && !solid.has((vy + dy) * W + vx + dx)); });
+		const atDoor = c => [[0, 0], ...SIDES].some(([dx, dy]) => ins((c % W) + dx, ((c / W) | 0) + dy) && onVisit.has((((c / W) | 0) + dy) * W + (c % W) + dx));
+		for (const e of R) {
+			if (!isEnd(e) || atDoor(e)) continue;
+			const off = dests.filter(o => corners(o, e));
+			if (!off.length) continue;
+			const other = new Set();
+			for (const o of dests) if (!off.includes(o)) for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [dx, dy] of allowedDirs ? allowedDirs(o.template) : D8) if (ins(vx + dx, vy + dy)) other.add((vy + dy) * W + vx + dx);
+			const still = c => atDoor(c) || (other.size > 0 && [[0, 0], ...D8].some(([dx, dy]) => ins((c % W) + dx, ((c / W) | 0) + dy) && other.has((((c / W) | 0) + dy) * W + (c % W) + dx)));
+			if (!still(e)) refused.set(e, still);
+		}
+	}
 	// a round takes an arm back to its next bend, so it goes on until none is left: twelve rounds left a crooked road to nowhere standing at its thirteenth bend (S781, rulecheck R1: (57,72) and (93,45) on two Classic maps of 0.3.41).
 	// Each round takes a tile at the least, so it ends
 	for (let any = true; any;) {
 		any = false;
 		for (const e of [...R]) {
-			if (!R.has(e) || serve.has(e) || !isEnd(e)) continue;
+			const serves = refused.get(e) || serve.has;
+			if (!R.has(e) || serves(e) || !isEnd(e)) continue;
 			const arm = [e], seen = new Set([e]);
 			let cur = e, junction = false, loose = false, served = false;
 			for (let step = 0; step < 600; step++) {
 				const next = nb(cur).filter(m => !seen.has(m));
-				if (!next.length) { loose = !serve.has(cur) || arm.length === 1; break; }
+				if (!next.length) { loose = !serves(cur) || arm.length === 1; break; }
 				if (next.length > 1 || runs(next[0]).runs >= 3) { junction = true; break; }
 				cur = next[0]; seen.add(cur);
-				if (serve.has(cur)) { served = true; break; }      // the tail up to a tile that rests on something goes
+				if (serves(cur)) { served = true; break; }      // the tail up to a tile that rests on something goes
 				arm.push(cur);
 			}
 			if (junction || loose || served) { for (const c of arm) R.delete(c); out.cut += arm.length; any = true; }
 		}
 	}
-	// a stretch of road that touches no destination anywhere, however it winds (a loop round a cluster of loot, K's 2026-10-05
+	// a stretch of road that touches no destination anywhere, however it winds (a loop round a cluster of loot, the player's 2026-10-05
 	// picture), goes whole
 	const seenC = new Set();
 	for (const s of [...R]) {
@@ -354,7 +374,7 @@ function trimRoadStubs(plan, W, H, l, visitableCells, blockingCells, allowedDirs
 }
 
 /**
- * A road piece that serves fewer than two places goes whole (K, 2026-10-11, road ends that lead nowhere: a 4-tile road from a monolith in a
+ * A road piece that serves fewer than two places goes whole (the player, 2026-10-11, road ends that lead nowhere: a 4-tile road from a monolith in a
  * zone with no other road, 108x108 four players seed 321088871 (45,45); every tile of it lay beside the monolith's door, so trimRoadStubs
  * counted each end served). A place is a town, mine, monolith or gate whose visiting tile the piece runs on or beside; a piece at a town or
  * at a kept end of a town's road stays. VMAPGEN_ROAD_LONE=0 skips it. Returns { cut, pieces }.
@@ -397,7 +417,7 @@ function lonePieces(plan, W, H, l, visitableCells) {
 }
 
 /**
- * A town with no road at its door joins the road of its own zone (K, 2026-10-05, an underground corner castle "with no road to it"; 13 of 656
+ * A town with no road at its door joins the road of its own zone (the player, 2026-10-05, an underground corner castle "with no road to it"; 13 of 656
  * towns on the 40 two-level grid maps). The way runs over free ground inside the town's zone, from the town's visiting tile to the nearest road
  * tile of that zone, or failing that over free ground to the nearest road within 60 tiles; no free way leaves the town as it was. Returns { joined, left }.
  */
@@ -466,7 +486,7 @@ function joinBareTowns(plan, W, H, l, blocked, OCCUPIED, ...rest) {
 function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly = false, blockingCells = null, opts = {}) {
 	const out = { joined: 0, left: 0 };
 	// a pickup vanishes when taken and a hero fights through a monster, so a road may lie under either (gateroad's teleportRoads does the same): the way a town
-	// shut in by loot and its guards needs (K's XL map, 2026-10-06: a neutral town whose front tile had 2 pickups between it and a road 9 tiles off)
+	// shut in by loot and its guards needs (the player's XL map, 2026-10-06: a neutral town whose front tile had 2 pickups between it and a road 9 tiles off)
 	let soft = null, softLoot = null;
 	const softBlocked = () => {
 		if (soft || !blockingCells) return soft;
@@ -497,7 +517,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 			const x = (c % W) + dx, y = ((c / W) | 0) + dy;
 			if (x >= 0 && y >= 0 && x < W && y < H) door.add(y * W + x);
 		}
-		// the road runs on the tile in front of the entrance, as the engine's does on all 186 towns of its maps (K, 2026-10-06: a pavilion
+		// the road runs on the tile in front of the entrance, as the engine's does on all 186 towns of its maps (the player, 2026-10-06: a pavilion
 		// and a start with the road ending one tile to the side)
 		const front = vis.map(c => c + W).filter(c => c < W * H);
 		// a road at the door that is only a stub (a piece under ROAD_MIN tiles: the front-tile pass's own in a zone with no other road) counts
@@ -524,7 +544,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 		// entrance, as the engine's does); everything else the road may not cross is OCCUPIED
 		const open = c => !(blocked[l * W * H + c] & OCCUPIED);
 		const from = front.some(open) ? front.filter(open) : [...door].filter(open);
-		// the front tile and every tile round the door hold loot or a guard (K's XL map seed 1594927107, town (30,95): a pile on the front tile and piles and a monster
+		// the front tile and every tile round the door hold loot or a guard (the player's XL map seed 1594927107, town (30,95): a pile on the front tile and piles and a monster
 		// round it): no free tile to start from, but the way may cross them (softBlocked), so the town is not left bare here
 		let softFrom = false;
 		if (!from.length && softBlocked() && process.env.VMAPGEN_TOWN_ROAD_SOFT !== '0') {
@@ -537,7 +557,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 		const away = stub.size ? new Set([...R].filter(c => !stub.has(c))) : R;
 		if (!path || path.length > 120) path = route(from, away, W, H, blocked, l, R, DIRS4);
 		let bl = blocked;
-		// over loot only first, then over loot and guards: a town road led through a guard although a way over two piles left the town (K's XL underground
+		// over loot only first, then over loot and guards: a town road led through a guard although a way over two piles left the town (the player's XL underground
 		// seed 1594927107, red's second town at (30,95))
 		// a pocket joined to the rest by diagonal steps between blocked tiles has no four-connected way out, but a hero walks it: the way over eight
 		// neighbours (a start with a 2-tile stub and a neutral town with no road, both in such pockets, MapGen Dev 19:58), over loot before guards (the
@@ -552,7 +572,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 				const f2 = front.some(ok) ? front.filter(ok) : [...door].filter(ok);
 				if (!f2.length) continue;
 				let p = dirs === DIRS4 && here.size ? route(f2, here, W, H, sb, l, R, DIRS4, n => plan.zone[n] === z) : null;
-				// eight ways: a corner-only step only where nothing else gets out (the Opus Reviewer's R27: staircases on K's road map seed 2090106454)
+				// eight ways: a corner-only step only where nothing else gets out (the Opus Reviewer's R27: staircases on the player's road map seed 2090106454)
 				if (!p || p.length > 120) p = route(f2, away, W, H, sb, l, R, dirs, null, dirs === DIRS8 ? DIAG_COST : null);
 				// the costed run can be longer in tiles than the limit where the plain one is not (a neutral town on 180x180 seed 669067840 left bare)
 				if (dirs === DIRS8 && (!p || p.length > maxJoin)) { const q = route(f2, away, W, H, sb, l, R, dirs); if (q && (!p || q.length < p.length)) p = q; }
@@ -582,7 +602,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 			const goal = new Set();
 			for (const q of plan.objects) {
 				if (q === o || (q.l || 0) !== l || !q.template || !VISIT_GOAL.test(q.type)) continue;
-				// never the town itself (a second entry of the same town stood as a goal and left a 4-tile stub, K's islands seed 2094259455)
+				// never the town itself (a second entry of the same town stood as a goal and left a 4-tile stub, the player's islands seed 2094259455)
 				// and GOAL_OFF tiles off at least, so the road it makes is no stub itself (an object 4 tiles off left a 7-tile road, i108 seed 1)
 				if (visitableCells(q.template, q.x, q.y).some(([qx, qy]) => vis.some(c => Math.max(Math.abs(c % W - qx), Math.abs(((c / W) | 0) - qy)) < GOAL_OFF))) continue;
 				for (const [vx, vy] of visitableCells(q.template, q.x, q.y))
@@ -594,7 +614,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 					}
 			}
 			// no mine, gate, monolith or other town in the zone (an island zone): the road on the town's own front tile and nothing more, so the town has
-			// its road and the road ends at the town (K's islands seed 2094259455, town (131,65), MapGen Dev 13:28; a road run on to another building ended
+			// its road and the road ends at the town (the player's islands seed 2094259455, town (131,65), MapGen Dev 13:28; a road run on to another building ended
 			// at an object, which the engine's maps never do: f144p2u (19,7,L1), the Opus Reviewer's islands s455 (124,69))
 			if (!goal.size && process.env.VMAPGEN_TOWN_FRONT_ONLY !== '0') {
 				const fr = front.filter(c => !(blocked[l * W * H + c] & OCCUPIED));
@@ -637,7 +657,7 @@ function joinTowns(plan, W, H, l, blocked, OCCUPIED, visitableCells, ownedOnly =
 }
 
 /**
- * The tile in front of a town's entrance is open ground, so a road can end on it (K, 2026-10-06: an underground pavilion whose front tile was cave
+ * The tile in front of a town's entrance is open ground, so a road can end on it (the player, 2026-10-06: an underground pavilion whose front tile was cave
  * rock, a start on a coast whose front tile was water; both with the road ending one tile to the side). Scenery on it is taken away whole (not a
  * piece on a zone line), rock is opened, and water becomes land where the water round it stays one piece. The shipyard's boat goes two tiles below the
  * entrance and one to the side (CGTownInstance::getOutOffsets), so the front tile itself is never what a shipyard needs. Returns { cleared, rock, water, left }.
@@ -649,6 +669,8 @@ function openTownFronts(plan, W, H, l, blocked, d) {
 	if (!zone) return out;
 	const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
 	const onLine = c => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = at((c % W) + dx, ((c / W) | 0) + dy); if (n >= 0 && zone[n] !== zone[c]) return true; } return false; };
+	// floor of another land round c (or c itself in one)
+	const joins = (c, z) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = at((c % W) + dx, ((c / W) | 0) + dy); if (n >= 0 && zone[n] >= 0 && zone[n] !== z && (dx || dy ? !(blocked[base + n] & OCCUPIED) && (!plan.openMask || plan.openMask[n]) : !(water && water[c]))) return true; } return false; };
 	// the water round c stays one piece without c
 	const waterKeeps = c => {
 		const x = c % W, y = (c / W) | 0, nb = [];
@@ -667,24 +689,29 @@ function openTownFronts(plan, W, H, l, blocked, d) {
 	};
 	for (const o of plan.objects) {
 		if ((o.l || 0) !== l || !o.template || !/^(town|randomTown)$/.test(o.type)) continue;
-		for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) {
-			const f = at(vx, vy + 1);
-			if (f < 0 || vx < 1 || vy + 1 >= H - 1 || vx >= W - 1) continue;
+		// two rows of three open tiles before the gate (S953: rock stood beside the one tile opened before, an underground Bulwark town), the one under the gate first
+		for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [dx, dy] of [[0, 1], [-1, 1], [1, 1], [0, 2], [-1, 2], [1, 2]]) {
+			const f = at(vx + dx, vy + dy);
+			if (f < 0 || vx < 1 || vy + dy >= H - 1 || vx >= W - 1) continue;
 			const home = at(vx, vy);
 			if (zone[f] < 0 && home >= 0) zone[f] = zone[home];
 			if (zone[f] < 0) continue;
+			// none of the five others opens a way into another land: its floor touching the tile would be joined to the town's
+			if ((dx || dy > 1) && home >= 0 && (blocked[base + f] & OCCUPIED || (plan.openMask && !plan.openMask[f])) && joins(f, zone[home])) { out.left++; continue; }
+			// a tile of the shore becomes land first (water is held ground in the grid, so this was never reached): one tile, where the water round it stays whole and no other land touches it
+			if (water && water[f] && !d.keepWater && waterKeeps(f) && !joins(f, zone[home])) { water[f] = 0; blocked[base + f] &= ~OCCUPIED; zone[f] = zone[home]; out.water++; }
 			if (blocked[base + f] & OCCUPIED) {
 				const on = plan.objects.filter(q => q !== o && (q.l || 0) === l && q.template && q.template.mask
-					&& blockingCells(q.template, q.x, q.y).some(([a, b]) => a === vx && b === vy + 1));
+					&& blockingCells(q.template, q.x, q.y).some(([a, b]) => a === vx + dx && b === vy + dy));
 				if (on.length) {
-					if (!on.every(isDecor) || on.some(q => blockingCells(q.template, q.x, q.y).some(([a, b]) => at(a, b) >= 0 && onLine(at(a, b))))) { out.left++; continue; }
+					if (!on.every(isDecor) || on.some(q => blockingCells(q.template, q.x, q.y).some(([a, b]) => at(a, b) >= 0 && onLine(at(a, b)) && (zone[at(a, b)] !== zone[home] || joins(at(a, b), zone[home]))))) { out.left++; continue; }
 					out.cleared += clearScenery(plan, l, W, H, blocked, { gone: new Set(on) });
 				} else if (plan.openMask && !plan.openMask[f]) {
 					plan.openMask[f] = 1; blocked[base + f] &= ~OCCUPIED; out.rock++;
 				} else { out.left++; continue; }
 			} else if (plan.openMask && !plan.openMask[f]) { plan.openMask[f] = 1; out.rock++; }
 			if (water && water[f]) {
-				if (!waterKeeps(f)) { out.left++; continue; }
+				if (d.keepWater || !waterKeeps(f)) { out.left++; continue; }
 				water[f] = 0; out.water++;
 			}
 		}
@@ -694,7 +721,7 @@ function openTownFronts(plan, W, H, l, blocked, d) {
 
 
 /**
- * A road passes an object, it does not run through it (K, 2026-10-06, an underground monolith in a narrow passage: "this underground monolith really
+ * A road passes an object, it does not run through it (the player, 2026-10-06, an underground monolith in a narrow passage: "this underground monolith really
  * should have had the road jog around the left side of it, in addition to T'ing off to its steps ... running right under it doesn't serve the road's
  * purpose as a thoroughfare"). The engine's maps have no road that touches an object's visiting tile and also the road on a side the object cannot be
  * entered from (0 of 1,800 objects with a road); ours had 270 of 798 monoliths, 92 of 516 gates and 154 of 4,553 mines. For each such object the road
@@ -724,7 +751,7 @@ function roadsPastObjects(plan, W, H, l, blocked, d) {
 		const back = [...near].filter(c => R.has(c) && !app.has(c) && !foot.has(c));
 		if (!back.length) continue;
 		const forbidden = new Set([...foot, ...vis, ...[...near].filter(c => !app.has(c))]);
-		// and off the rest of its picture (its roof), but for a gate or monolith, entered from under its arch in the engine's maps too (K's alchemist's lab,
+		// and off the rest of its picture (its roof), but for a gate or monolith, entered from under its arch in the engine's maps too (the player's alchemist's lab,
 		// 2026-10-31; teleportRoads keeps the same rule). VMAPGEN_OWN_ROOF=0 off.
 		if (!/^(subterraneanGate|monolith)/.test(o.type) && process.env.VMAPGEN_OWN_ROOF !== '0')
 			for (const [fx, fy, ch] of require('./content').footprintCells(o.template, o.x, o.y)) { const c = at(fx, fy); if (c >= 0 && ch !== 'A' && ch !== 'T' && !app.has(c)) forbidden.add(c); }
@@ -743,7 +770,7 @@ function roadsPastObjects(plan, W, H, l, blocked, d) {
 		const laid = addElbows(path, W, H, blocked, l);
 		// every other end of the road that was cut joins the way just laid, or the road it was, or any free tile the object is entered from: an end
 		// beside another way in has reached the object. Joined only to the first, a cut end ran round the guard on the way in it stood beside and
-		// closed a loop (K, 2026-10-31: "weird loops abound in the mapgen version i have installed"; his 180x180 seed 1157895410, the monolith at
+		// closed a loop (the player, 2026-10-31: "weird loops abound in the mapgen version i have installed"; his 180x180 seed 1157895410, the monolith at
 		// (38,172): the end (36,171) went round the guard at (38,173) to (39,172) where (37,172) was a way in; 42 loops on the 0.3.20 grid, stock 0)
 		const reach = new Set([...goal, ...laid, ...[...app].filter(c => !(blocked[l * W * H + c] & OCCUPIED) && ok(c))]);
 		const extra = [];
@@ -827,7 +854,7 @@ function thinRoadBlocks(plan, W, H, l, d) {
 /**
  * Two road tiles that touch only at a corner are not joined in the game: VCMI draws a road tile from its eight neighbours with ten
  * patterns (CDrawRoadsOperation), and a tile whose only neighbours are one on a side and one on a corner is drawn as a dead end, so the
- * road shows a gap there (K, 2026-10-10, 108x108 four players seed 2090106454: five such steps, three of them in the places he circled,
+ * road shows a gap there (the player, 2026-10-10, 108x108 four players seed 2090106454: five such steps, three of them in the places he circled,
  * "roads are a mess"; 638 steps on the 72 grid maps of 62564c7). The routes take steps in eight directions and the thinning leaves some of
  * them. Every such step gets one of the two tiles beside it: free floor no object blocks (a pickup's or a monster's tile may carry road),
  * not water, and one that makes no 2x2 block with the road; failing that, a tile that only scenery stands on (not on a zone line) is cleared
@@ -854,15 +881,18 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 	const off = d.off || new Set(), stand = c => c >= 0 && !(water && water[c]) && (!om || om[c]) && (!(blocked[base + c] & OCCUPIED) || walkers.has(c)), walk = c => stand(c) && !off.has(c);
 	// the scenery on a tile that no road may cross: all of it decor, and clearing it opens no walk from one zone into another (each piece in one zone,
 	// and none of its tiles on a zone line beside a tile of the other zone a hero stands on); null when something else stands there. The first rule
-	// refused every piece touching a zone line, and a tree group one tile from a line kept a staircase round a cathedral's corner (K's road map seed
+	// refused every piece touching a zone line, and a tree group one tile from a line kept a staircase round a cathedral's corner (the player's road map seed
 	// 2090106454, (55,28) to (58,25), the Opus Reviewer's R27)
 	const sceneryOn = c => {
 		if (!d.clearScenery || !d.isDecor || c < 0 || off.has(c) || (water && water[c]) || (om && !om[c]) || !(blocked[base + c] & OCCUPIED)) return null;
 		const on = plan.objects.filter(q => (q.l || 0) === l && q.template && q.template.mask && blockingCells(q.template, q.x, q.y).some(([a, b]) => at(a, b) === c));
 		if (!on.length || !on.every(d.isDecor)) return null;
-		if (d.finalClear) return on;
-		return opensZones(on) ? null : on;
+		const zones = opensZones(on); if (zones && !d.finalClear) return null;
+		// in the export (d.allowBlock) no guard is set behind a road any more: a piece that would open a way past a stack or to a thing shut in stays (roadlast.js opensWay; S190, findings 39 and 40). A wall between two zones gets its guard after the roads (plan.roadBreaches, breachguard.js)
+		if (d.allowBlock && !zones) { ways = ways || require('./roadlast').opensWay(plan.objects.filter(q => (q.l || 0) === l), W, H, { visitableCells: d.visitOf || d.visitableCells, blockingCells, isDecor: d.isDecor }, u => !(water && water[u]) && (!om || !!om[u])); if (ways(on)) return null; }
+		return on;
 	};
+	let ways = null; const takeOff = gone => { out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone }); ways = null; };
 	// clearing these pieces opens a walk from one zone into another: a piece over two zones, or one of its tiles on a zone line beside a tile of the other
 	// zone a hero stands on
 	const opensZones = on => {
@@ -993,15 +1023,16 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 		for (let t = prev.get(hit); t >= 0 && !R.has(t); t = prev.get(t)) { R.add(t); added.push(t); }
 		const undo = why => { for (const t of added) R.delete(t); tr(why); return null; };
 		if (!pieceWithout(c, c, n).has(n)) return undo('the way round leaves two pieces');
+		const gone = new Set();
+		for (const t of added) if (!walk(t)) for (const o of decorOn.get(t) || []) gone.add(o);
+		if (gone.size > 1 && ways && ways([...gone])) return undo('the pieces together open a way');
 		let off = spare(n) ? n : spare(c) ? c : -1;
 		// a tile that would leave a corner step behind it comes off with the road moved a tile (moveTile), as in moveOver: a road from the north that
 		// meets a gate's door at a corner, the door entered from below (tb144x2 s7402 on c9f5964, (75,127) to the door (76,128))
 		let moved = false;
 		if (off < 0 && process.env.VMAPGEN_ROAD_DIAG_MOVE !== '0') { off = moveTile(n) ? n : moveTile(c) ? c : -1; moved = off >= 0; }
 		if (off < 0) return undo(`neither tile comes off (keeper n ${keepSet().has(n)} c ${keepSet().has(c)}, opens a step n ${opensStep(n)} c ${opensStep(c)})`);
-		const gone = new Set();
-		for (const t of added) if (!walk(t)) for (const o of decorOn.get(t) || []) gone.add(o);
-		if (gone.size) out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone });
+		if (gone.size) takeOff(gone);
 		if (!moved) R.delete(off);
 		out.decorRound = (out.decorRound || 0) + 1;
 		return off === c ? 'c' : 'n';
@@ -1022,6 +1053,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 			fill.push([o, on]);
 		}
 		if (!fill.length) return false;
+		const both = [...new Set(fill.flatMap(([, on]) => on || []))]; if (both.length > 1 && ways && ways(both)) return false;
 		for (const [o] of fill) R.add(o);
 		R.delete(t);
 		const ring = D8.map(([ex, ey]) => at(x + ex, y + ey)).filter(u => u >= 0 && R.has(u));
@@ -1029,7 +1061,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 		if (!ring.length || !ring.every(u => reach.has(u)) || fill.some(([o]) => !noBlock(o))) { R.add(t); for (const [o] of fill) R.delete(o); return false; }
 		const gone = new Set();
 		for (const [, on] of fill) for (const q of on || []) gone.add(q);
-		if (gone.size) out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone });
+		if (gone.size) takeOff(gone);
 		out.moved = (out.moved || 0) + 1;
 		return true;
 	};
@@ -1124,11 +1156,11 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 			const u = inward(t);
 			if (u < 0 || edge(u) || R.has(u)) continue;
 			if (!walk(u)) {
-				// never scenery that keeps two zones apart, in the final call either: finalClear is for a step that touches at a corner only (K, 2026-10-22), and
+				// never scenery that keeps two zones apart, in the final call either: finalClear is for a step that touches at a corner only (the player, 2026-10-22), and
 				// here it took the wall along a rim road, so starts walked out with no fight (S048, 2026-12-21)
 				const on = sceneryOn(u);
 				if (!on || opensZones(on)) continue;
-				out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone: new Set(on) });
+				takeOff(new Set(on));
 				if (!walk(u)) continue;
 			}
 			R.add(u); out.rimIn = (out.rimIn || 0) + 1;
@@ -1136,6 +1168,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 		for (let pass = 0; pass < 4 && rimTiles.length; pass++) {
 			let any = false;
 			for (const t of [...R].filter(edge)) {
+				if (!R.has(inward(t))) continue;   // no road a tile in took its place (a wall stood there): the road stays, or it was eaten from its end, 11 of 12 tiles
 				const ring = D8.map(([ex, ey]) => at((t % W) + ex, ((t / W) | 0) + ey)).filter(u => u >= 0 && R.has(u));
 				if (!ring.length) continue;
 				const reach = pieceWithout(ring[0], -1, -1, t);
@@ -1154,7 +1187,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 				if (n < 0 || !R.has(n) || R.has(s1) || R.has(s2)) continue;
 				let pick = [s1, s2].filter(t => walk(t) && noBlock(t))[0];
 				// the last call (d.allowBlock, after the last thinning): a tile beside the step that only a 2x2 block of road refused takes it; a
-				// patch two tiles wide is drawn as joined road, a corner step as two dead ends (K, 2026-10-16, his seed 2042393645: "roads still
+				// patch two tiles wide is drawn as joined road, a corner step as two dead ends (the player, 2026-10-16, his seed 2042393645: "roads still
 				// ending randomly", the steps round the guard of the monolith at (45,98); the Template Factory's road-corners check failed 222 of 346
 				// frozen maps). VMAPGEN_ROAD_DIAG_BLOCK=0 keeps refusing.
 				if (pick === undefined && d.allowBlock && process.env.VMAPGEN_ROAD_DIAG_BLOCK !== '0') { pick = [s1, s2].find(t => walk(t)); if (pick !== undefined) out.blocks = (out.blocks || 0) + 1; }
@@ -1299,7 +1332,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 					// a wall between two zones: the export posts a guard there once every road stands (breachguard.js)
 					const gone = sceneryOn(t);
 					if (d.finalClear && opensZones(gone)) (plan.roadBreaches = plan.roadBreaches || []).push(...gone.flatMap(q => blockingCells(q.template, q.x, q.y)).map(([a, b]) => at(a, b)).filter(u => u >= 0));
-					out.cleared += d.clearScenery(plan, l, W, H, blocked, { gone: new Set(gone) });
+					takeOff(new Set(gone));
 					pick = t;
 				}
 				R.add(pick); out.closed++; any = true;
@@ -1309,7 +1342,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 	}
 	// A step left on the visiting tile of a mine (or any building but a town, a gate or a monolith, whose roads run onto that tile) loses that
 	// tile's road when no side of it touches road and the road beside it stays one piece without it: the road then ends beside the entrance
-	// and is drawn as an end, where the corner showed a gap (K's road map seed 670084743, the mine at (103,100) beside a town's road)
+	// and is drawn as an end, where the corner showed a gap (the player's road map seed 670084743, the mine at (103,100) beside a town's road)
 	if (d.visitableCells && process.env.VMAPGEN_DIAG_VISIT !== '0') {
 		const visit = new Set();
 		for (const o of plan.objects)
@@ -1346,7 +1379,7 @@ function closeDiagonalSteps(plan, W, H, l, blocked, OCCUPIED, blockingCells, d =
 }
 
 /**
- * A road tile that meets the road on one side only, beside a road that runs on past it, is drawn by the game as a stub one tile long: K's
+ * A road tile that meets the road on one side only, beside a road that runs on past it, is drawn by the game as a stub one tile long: the player's
  * seed 2042393645 (2026-10-16, "roads still ending randomly") kept one above and two below the road past the monolith at (45,98) once the
  * corner steps there were joined. Such a tile goes when it is no visiting tile and no tile a destination (town, mine, monolith, gate) is
  * entered from, and every road tile at its corners meets that one side, so nothing is cut off. A plain road end (no road at its corners)
@@ -1382,11 +1415,11 @@ function roadNubs(plan, W, H, l, visitableCells, allowedDirs) {
 
 /**
  * A road end on one of a destination's entry tiles goes when the road already passes another of its entry tiles: the game draws it as a
- * stub one tile long beside the object (K's seed 2042393645, the two-way monolith at (45,98): the road runs along row 99 past its guard,
+ * stub one tile long beside the object (the player's seed 2042393645, the two-way monolith at (45,98): the road runs along row 99 past its guard,
  * and one tile at (44,98) climbed to the portal's left side; the lead, 2026-10-16: "a one-tile stub beside a portal reads as the same
- * thing in game" as the stubs K reported). The road passes a destination when its front (the tile below its visiting tile) or the visiting
+ * thing in game" as the stubs the player reported). The road passes a destination when its front (the tile below its visiting tile) or the visiting
  * tile itself carries road; the front is never taken, and an object entered from no front keeps every door. Such a tile's road neighbours make one unbroken run round it, so taking it cuts nothing off (on
- * K's map the portal's own tile carries road too, so (44,98) had two road tiles on its sides, and roadNubs' one-side test kept it). It stays when it is a visiting tile, or when for any destination it is an entry
+ * the player's map the portal's own tile carries road too, so (44,98) had two road tiles on its sides, and roadNubs' one-side test kept it). It stays when it is a visiting tile, or when for any destination it is an entry
  * tile of, no other entry tile carries road. VMAPGEN_ROAD_SIDE_DOOR=0 skips it. Returns { cut }.
  */
 function sideDoorStubs(plan, W, H, l, visitableCells, allowedDirs) {
@@ -1421,7 +1454,7 @@ function sideDoorStubs(plan, W, H, l, visitableCells, allowedDirs) {
 			if (!R.has(t) || visit.has(t) || front.has(t) || kept.has(t) || !stub(t)) continue;
 			// the visiting tile counts as the road passing only where road meets it on another side it is entered from: a road that met a
 			// monolith only from the row above (a side its visitableFrom forbids) left this side door its one way in, and taking it left the
-			// road running under the monolith's picture (K, November 2nd 2026, feedback item 13; Coldshadow seed 12, (103,48) level 1).
+			// road running under the monolith's picture (the player, November 2nd 2026, feedback item 13; Coldshadow seed 12, (103,48) level 1).
 			// VMAPGEN_TELEPORT_ROAD_SIDE=0 counts the visiting tile's road alone, as before.
 			const passes = d => d.main.some(u => u !== t && R.has(u) && (process.env.VMAPGEN_TELEPORT_ROAD_SIDE === '0' || !d.visit.has(u) ||
 				d.dirs.some(([dx, dy]) => { const n = at((u % W) + dx, ((u / W) | 0) + dy); return n >= 0 && n !== t && R.has(n); })));
@@ -1435,7 +1468,7 @@ function sideDoorStubs(plan, W, H, l, visitableCells, allowedDirs) {
 
 /**
  * A gate's or monolith's road that reaches it across a side its template forbids (visitableFrom '-': for a monolith or a gate the row above its
- * action cell, under its drawn arch) is taken up once the end has road on a side a hero can step in from. K, November 2nd 2026: "monolith road
+ * action cell, under its drawn arch) is taken up once the end has road on a side a hero can step in from. the player, November 2nd 2026: "monolith road
  * connection rules need help. the road connects to the monolith's front by running underneath it". Opus Reviewer, 2026-11-04
  * (roster/REVIEW-1104-monolith-road.md): 8 of 118 ends on 15 regression maps kept such a road; the engine's maps have none.
  * Each forbidden-side road tile goes. A road piece that then no longer reaches the end and serves nothing (no town, mine, gate or monolith
@@ -1544,7 +1577,7 @@ function forbiddenSideRoads(plan, W, H, l, visitableCells, allowedDirs, free = n
 }
 
 /**
- * Which portals carry a road on their door (S477; K, S046: "its not necessary to put a road to every portal, but every portal to a road should go to a
+ * Which portals carry a road on their door (S477; the player, S046: "its not necessary to put a road to every portal, but every portal to a road should go to a
  * portal with a road"; 2026-11-22 "incorrect portal road approaches and endings still"). The originals' 1,116 portal objects (Checker, 2026-11-22):
  * the visiting tile is road on 9.3 percent of subterranean gates, 9.8 percent of two-way monoliths and 3.4 percent of one-way ones; ours, every one.
  * A pair is picked whole, by a hash of the seed and the pair's key, so a door with a road always has a partner with one. Each portal object gets
@@ -1605,7 +1638,7 @@ function settlePortalPairs(plans, W, visitableCells) {
 }
 
 /**
- * No road on a portal's picture (S477; K, S053 "the road connects to the monolith's front by running underneath it", S274 "weird path stuff happening
+ * No road on a portal's picture (S477; the player, S053 "the road connects to the monolith's front by running underneath it", S274 "weird path stuff happening
  * around the monolith"). A portal's picture is every cell of its mask: the tiles the template draws over but a hero may walk (a monolith's mask
  * VV/VA draws four cells and has one door). The road tiles on those cells go (the door's own cell too when the portal carries no road, and a road that
  * ran across it), and the pieces the cut left are joined again by a run round the picture within the object's zone, 30 tiles or fewer; a cut that cannot be
@@ -1613,6 +1646,14 @@ function settlePortalPairs(plans, W, visitableCells) {
  * too so teleportRoads runs a way in from a side it is entered from. Returns { cut, tiles, joined, left }.
  */
 const PIC_REJOIN = 60;   // the longest run that joins the pieces a picture cut left, in tiles
+/** The first time a level's roads are cut at a portal: which towns one road joins then (o._net), so that the last look at the roads can lead together what the cuts parted (roadlast.js finishRoads; S277, S190). */
+function noteNets(plan, W, H, l, visitableCells) {
+	if (plan._netsNoted === l || !plan.roadCells || !plan.roadCells.size) return; plan._netsNoted = l;
+	const R = plan.roadCells, id = new Map(); let k = 0;
+	for (const s of R) { if (id.has(s)) continue; const q = [s]; id.set(s, ++k); for (let h = 0; h < q.length; h++) for (const [a, b] of D8) { const x = q[h] % W + a, y = ((q[h] / W) | 0) + b, u = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && R.has(u) && !id.has(u)) { id.set(u, k); q.push(u); } } }
+	for (const o of plan.objects || []) if ((o.l || 0) === l && /^(town|randomTown)$/.test(o.type) && o.template) { const v = visitableCells(o.template, o.x, o.y)[0]; if (!v) continue; const c = v[1] * W + v[0], at = [c, c + W].find(u => id.has(u)); if (at !== undefined) o._net = id.get(at); }
+}
+
 function portalPictureRoads(plan, W, H, l, blocked, d) {
 	const out = { cut: 0, tiles: 0, joined: 0, left: 0, armTiles: 0 };
 	let serving = null;
@@ -1621,6 +1662,9 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 	const { visitableCells, allowedDirs } = d;
 	const { route, addElbows, DIRS4 } = require('./roadnet');
 	const { footprintCells } = require('./content');
+	// ground a road may go round on: the callers' grid of what is blocked had buildings and scenery in it, no rock and no water, and the way round a picture was laid through both (S190; 21 of 100 maps, the Reviewer, finding 34)
+	noteNets(plan, W, H, l, visitableCells);
+	const sea = l === 0 && plan.p && plan.p.water, dry = n => !(plan.openMask && !plan.openMask[n]) && !(sea && sea[n]);
 	const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
 	const nb8 = c => { const x = c % W, y = (c / W) | 0, o = []; for (const [dx, dy] of D8) { const n = at(x + dx, y + dy); if (n >= 0 && R.has(n)) o.push(n); } return o; };
 	// a road ends at a tile whose road neighbours, counted eight ways, all touch one another: taking it parts nothing. One side neighbour alone is no end: a road that steps corner to corner
@@ -1634,7 +1678,7 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 		for (let i = 0; i < met.length; i++) for (const n of nb) if (!met.includes(n) && touch(met[i], n)) met.push(n);
 		return met.length === nb.length;
 	};
-	// the arm that led only to a portal's picture or door now ends at nothing, a stub beside a portal that carries no road ("an incorrect path termination", K S046):
+	// the arm that led only to a portal's picture or door now ends at nothing, a stub beside a portal that carries no road ("an incorrect path termination", the player S046):
 	// taken back to its junction, stopping at any tile that stands at another place's door. A road end has one road neighbour on a side (a road is drawn four-way;
 	// the corner tile of an elbow touches its two neighbours across the corner too).
 	const walkArms = starts => {
@@ -1667,9 +1711,11 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 			const small = d.isDecor(q) && cells.length <= 4 && (!plan.zone || cells.every(c => plan.zone[c] === plan.zone[cells[0]] && D8.every(([dx, dy]) => { const n = at((c % W) + dx, ((c / W) | 0) + dy); return n < 0 || plan.zone[n] === plan.zone[c] || (blocked[base + n] & OCC); })));
 			for (const c of cells) if (small) { if (!on.has(c)) on.set(c, []); on.get(c).push(q); } else firm.add(c);
 		}
-		const soft = c => near.has(c) && on.has(c) && !firm.has(c), free = blocked.slice(); for (const c of on.keys()) if (soft(c)) free[base + c] &= ~OCC;
+		// nothing sets a guard after the export's roads: a piece that would open a way stays (roadlast.js opensWay; findings 39 and 40)
+		const ways = require('./roadlast').opensWay(plan.objects.filter(q => (q.l || 0) === l), W, H, { visitableCells: d.visitableCells, blockingCells, isDecor: d.isDecor }, dry), barred = new Map(), bars = c => { if (!barred.has(c)) barred.set(c, ways(on.get(c))); return barred.get(c); };
+		const soft = c => near.has(c) && on.has(c) && !firm.has(c) && !bars(c), free = blocked.slice(); for (const c of on.keys()) if (soft(c)) free[base + c] &= ~OCC;
 		const path = route(from, to, W, H, free, l, R, DIRS4, ok); if (!path || path.length > PIC_REJOIN) return null;
-		const gone = new Set(path.filter(soft).flatMap(c => on.get(c))); if (gone.size) { d.clearScenery(plan, l, W, H, blocked, { gone }); out.cleared = (out.cleared || 0) + gone.size; }
+		const gone = new Set(path.filter(soft).flatMap(c => on.get(c))); if (gone.size > 1 && ways([...gone])) return null; if (gone.size) { d.clearScenery(plan, l, W, H, blocked, { gone }); out.cleared = (out.cleared || 0) + gone.size; }
 		return path;
 	};
 	for (const o of plan.objects.slice()) {
@@ -1701,7 +1747,7 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 				rejoined = true;
 				for (let i = 1; i < groups.length && rejoined; i++) {
 					const from = groups.slice(0, i).flatMap(p => p.filter(c => dead.includes(c))), to = new Set(groups[i].filter(c => dead.includes(c)));
-					const okn = n => !forb.has(n) && (!plan.zone || plan.zone[n] === z0);
+					const okn = n => dry(n) && !forb.has(n) && (!plan.zone || plan.zone[n] === z0);
 					let path = route(from, to, W, H, blocked, l, R, DIRS4, n => okn(n) && (!ring2.has(n) || to.has(n)));
 					if (!path || path.length > PIC_REJOIN) path = route(from, to, W, H, blocked, l, R, DIRS4, okn);
 					if (!path || path.length > PIC_REJOIN) { rejoined = false; break; }
@@ -1738,11 +1784,11 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 		const forbidden = new Set([...pic, ...vis]);
 		const ringOfPic = new Set();
 		for (const c of forbidden) for (const [dx, dy] of D8) { const n = at((c % W) + dx, ((c / W) | 0) + dy); if (n >= 0 && !forbidden.has(n)) ringOfPic.add(n); }
-		const ok = n => !forbidden.has(n) && (!plan.zone || plan.zone[n] === z);
+		const ok = n => dry(n) && !forbidden.has(n) && (!plan.zone || plan.zone[n] === z);
 		const laid = [];
 		let cutFail = false;
 		// every other piece joins the first by a run round the picture (a piece at the map's edge or behind a wall with no run stays: put back)
-		for (let i = 1; i < pieces.length && !cutFail; i++) {
+		for (let i = 1; i < pieces.length && (d.giveUp || !cutFail); i++) {
 			const from = pieces.slice(0, i).flatMap(endsOf);
 			const to = new Set(endsOf(pieces[i]));
 			// round the picture, off the tiles beside it where a run exists (the originals' ring has no road on 88 percent of portals)
@@ -1750,13 +1796,15 @@ function portalPictureRoads(plan, W, H, l, blocked, d) {
 			if (!path || path.length > PIC_REJOIN) path = from.length && to.size ? route(from, to, W, H, blocked, l, R, DIRS4, ok) : null;
 			// scenery stands against the picture on the side the road would take, and its see-through edge was the only strip left (R5, S811: 2 to 5 places on a Coldshadow map of 144x144): small pieces beside the picture give way to it
 			if ((!path || path.length > PIC_REJOIN) && d.isDecor && d.clearScenery && from.length && to.size) path = throughScenery(from, to, ringOfPic, ok);
-			if (!path || path.length > PIC_REJOIN) { cutFail = true; break; }
+			if (!path || path.length > PIC_REJOIN) { cutFail = true; if (d.giveUp) continue; break; }
 			for (const c of addElbows(path, W, H, blocked, l)) { if (!R.has(c)) { R.add(c); laid.push(c); } }
 		}
 		if (cutFail && process.env.VMAPGEN_ROAD_TRACE) console.error('[pic] fail pieces ' + pieces.map(p => p.filter(c => ends.has(c)).map(c => (c % W) + ',' + ((c / W) | 0)).join(' ')).join(' | '));
 		// what is put back is the way through: an arm that leads only to the door of a portal that carries no road goes all the same, or the door had a road and its partner's none (S046, S477:
 		// 72x72 four players two levels seed 12, the gate (15,38))
-		if (cutFail) { for (const c of laid) R.delete(c); for (const c of removed) R.add(c); out.left++; if (!wanted) out.armTiles += walkArms([...vis].filter(v => R.has(v))); if ([...vis].some(v => R.has(v))) o._roadStays = true; if (process.env.VMAPGEN_ROAD_TRACE) console.error(`[pic] ${o.type} (${o.x},${o.y}) L${l}: ${removed.length} picture tile(s) of road, not cut`); continue; }
+		// giveUp (roadlast.js): no way round at all, a cliff, water or a building's door against the picture (R5, S944): the road stays off it, and each arm goes back to its junction or its last door
+		if (cutFail && d.giveUp) out.parted = (out.parted || 0) + 1;
+		else if (cutFail) { for (const c of laid) R.delete(c); for (const c of removed) R.add(c); out.left++; if (!wanted) out.armTiles += walkArms([...vis].filter(v => R.has(v))); if ([...vis].some(v => R.has(v))) o._roadStays = true; if (process.env.VMAPGEN_ROAD_TRACE) console.error(`[pic] ${o.type} (${o.x},${o.y}) L${l}: ${removed.length} picture tile(s) of road, not cut`); continue; }
 		if (wanted && [...vis].some(v => R.has(v)) && !roadBesideDoor()) for (const v of vis) R.delete(v);
 		out.armTiles += walkArms([...ends]);
 		out.cut++; out.tiles += removed.length; if (pieces.length > 1) out.joined++;

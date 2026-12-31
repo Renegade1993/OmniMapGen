@@ -1,6 +1,6 @@
 /**
  * join-ways-next.test.js - one piece of a zone that no way leads to does not keep the zone's other pieces apart.
- * 72x72 two levels, two players, seed 610084796 with K's mods (2026-12-22): red's cave zone had four doorways, the first of them on the map's last column and
+ * 72x72 two levels, two players, seed 610084796 with the player's mods (2026-12-22): red's cave zone had four doorways, the first of them on the map's last column and
  * shut in. joinZoneWaysIn tried that one, gave the zone up, and never tried the doorways to zones 6 and 8: 659 tiles of the cave, two neutral towns and 312
  * objects were cut off. The same lines cut off 410 tiles on the 108x108 four player grid cell of December 1st.
  */

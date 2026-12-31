@@ -2,7 +2,7 @@
  * townwalls.js - roads keep off a town's walls (S727; the lead, 2026-12-24: "a road leaves the gate straight for two or three tiles, then turns, and keeps off the walls").
  *
  * On 94 originals a road touches a town with one tile at the median, the one before its gate; on Classic with eight: the way from the gate to a road on the town's other side ran along the wall, and the scenery the originals
- * have there found no room. K's words on roads bind it: no long dead straight road (S428, S430), so the straight way is two or three tiles; no road under a town's picture (S174).
+ * have there found no room. the player's words on roads bind it: no long dead straight road (S428, S430), so the straight way is two or three tiles; no road under a town's picture (S174).
  *
  * Every town of the game and of the mods blocks the same tiles: five wide and three deep, the gate in the middle of the lowest row; its picture is six wide and six high.
  */

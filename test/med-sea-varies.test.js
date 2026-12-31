@@ -1,5 +1,5 @@
 /**
- * med-sea-varies.test.js - the open layout's Mediterranean sea is an oval on few seeds and always leaves land to the map's edges (K,
+ * med-sea-varies.test.js - the open layout's Mediterranean sea is an oval on few seeds and always leaves land to the map's edges (the player,
  * 2026-10-12, a six-player open Mediterranean: "strange ovular central ocean....it should definitely be the exception not the rule";
  * 144x144 at 45% water over 50 seeds: oval-like 21 before, 8 after). 30 seeds, 96x96, 45% water, six starts on a ring: the largest sea's
  * radius round its centroid varies by a coefficient of 0.08 or more on at least three in four seeds, and no water lies within 3 tiles

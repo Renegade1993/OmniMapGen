@@ -1,5 +1,5 @@
 /**
- * road-long-runs.test.js - no dead straight road past 18 tiles on a template map where the ground allows a step (S428, K 2026-11-21: "i don't think long straight narrow roads like this are supposed to be
+ * road-long-runs.test.js - no dead straight road past 18 tiles on a template map where the ground allows a step (S428, 2026-11-21: "i don't think long straight narrow roads like this are supposed to be
  * normal"; the lead's bar for S654). The road stays one four-way line, its ends and the roads joined to it stay on it.
  */
 'use strict';

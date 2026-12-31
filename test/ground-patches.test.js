@@ -50,7 +50,7 @@ test('by the map\'s own original: a rest of slow ground too small for all countr
 
 test('a thin band of another ground goes to the ground beside it, a wide field, a beach and the ground of a town stay', () => {
 	const { noStrips } = require('../src/biome/groundpatches'), nameOf = c => NAME[c] || null, put = (out, x0, y0, w, h, g) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out[y * W + x] = g; }, num = (out, g) => out.filter(c => c === g).length;
-	// Kaylan's bands (December 26th, 2026): lava three tiles high through a sand land
+	// the player's bands (December 26th, 2026): lava three tiles high through a sand land
 	const a = Array(N).fill('sa'); put(a, 10, 20, 30, 3, 'lv'); put(a, 50, 40, 12, 9, 'lv'); assert.deepStrictEqual(noStrips({ W, H, out: a, nameOf }), [1, 90]); assert.strictEqual(num(a, 'lv'), 108);
 	const b = Array(N).fill('gr'); put(b, 0, 60, W, 12, 'wt'); put(b, 0, 57, W, 3, 'sa'); assert.deepStrictEqual(noStrips({ W, H, out: b, nameOf }), [0, 0]); const c = Array(N).fill('sa'); put(c, 10, 20, 30, 3, 'gr'); assert.deepStrictEqual(noStrips({ W, H, out: c, nameOf, towns: [[20, 22]] }), [0, 0]);
 	// what a strip leaves behind is no strip either

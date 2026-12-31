@@ -1,6 +1,6 @@
 'use strict';
 /**
- * neutral_measure.js - what a named template gives by itself at a map size and a player count (S386, K: "template for the numerical sliders should be a numerical setting
+ * neutral_measure.js - what a named template gives by itself at a map size and a player count (S386, the player: "template for the numerical sliders should be a numerical setting
  * that represents what the template defaults to at that given size, so the player can easily adjust it up or down from there").
  *
  *   node tools/neutral_measure.js "Template name" [sizes] [players]     one JSON line per size and player count, for neutral_merge.js

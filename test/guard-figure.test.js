@@ -1,5 +1,5 @@
 /**
- * guard-figure.test.js - a guard's creature is one whose FIGURE stands on land (K, 2026-11-02, item 25 "SEVERE FAILURE": a Diamond Golem drawn in
+ * guard-figure.test.js - a guard's creature is one whose FIGURE stands on land (the player, 2026-11-02, item 25 "SEVERE FAILURE": a Diamond Golem drawn in
  * the water beside a monolith on snow, seed 1320854187, the golem blocking (59,72) on land). A HotA-styled creature's picture is drawn with its
  * bottom right on the anchor tile, and a narrow sprite puts its feet one tile east or west of the tile it blocks. concretizeGuards, rollPlaceholders
  * and applyGuardTheme take a figure test { legal(x, y, l, self), offsetOf(look) } and write only creatures whose figure tile is legal: another
@@ -22,7 +22,7 @@ const reg = () => new Map([
 const OFFSETS = { 'wide.def': { dx: 1, dy: 0 }, 'near.def': { dx: 0, dy: 0 }, 'other.def': { dx: 0, dy: 0 } };
 const offsetOf = look => OFFSETS[look.tpl.animation + '.def'] || OFFSETS[look.tpl.animation] || null;
 const guard = () => ({ type: 'randomMonsterLevel6', subtype: 'object', x: 59, y: 72, l: 0, template: OBJECT_TEMPLATES.randomMonster, options: { character: 'hostile', amount: 10 } });
-// the sea starts at x 60, as on K's snow map
+// the sea starts at x 60, as on the player's snow map
 const water = (x, y) => x < 60;
 const figure = (legal = (x, y) => water(x, y)) => ({ legal, offsetOf });
 

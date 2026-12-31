@@ -1,5 +1,5 @@
 /**
- * classic-types.test.js - S676 and S677 (K, 2026-12-03: "All six, with these names."; "which one gets used at any given time can change based on what
+ * classic-types.test.js - S676 and S677 (the player, 2026-12-03: "All six, with these names."; "which one gets used at any given time can change based on what
  * settings the user has picked"): the draw of a Classic map's layout type (src/rmg/classicTypes.js). No map is generated here.
  */
 'use strict';
@@ -27,9 +27,9 @@ test('with every type built the draw follows the originals: 3,000 seeds within t
 	assert.strictEqual(Object.keys(n).length, can.length);
 });
 
-test('no type is built for players while K has accepted none (S752): Classic draws none, whatever the settings, and no step of Open Country is switched on', () => {
-	assert.deepStrictEqual(BUILT, ['Open Country'], 'Map Vision\'s branch has it on, S811');
-	for (const W of [36, 108, 252]) for (const levels of [1, 2]) for (const water of [0, 0.45]) for (const seed of [1, 2, 3]) assert.strictEqual(drawType(at({ W, H: W, levels, water, shape: water ? 'islands' : 'lakes' }), seed).type, 'Open Country');
+test('no type is built for players while the player has accepted none (S752): Classic draws none, whatever the settings, and no step of Open Country is switched on', () => {
+	assert.deepStrictEqual(BUILT, [], 'out of the draw, S944');
+	for (const W of [36, 108, 252]) for (const levels of [1, 2]) for (const water of [0, 0.45]) for (const seed of [1, 2, 3]) assert.strictEqual(drawType(at({ W, H: W, levels, water, shape: water ? 'islands' : 'lakes' }), seed).type, null);
 	const src = require('fs').readFileSync(require('path').join(__dirname, '../src/main/generate-cli.js'), 'utf8');
 	for (const set of ['biomes.openRich = true', 'biomes.openGround = lg.drawGround', 'biomes.openTowns = require']) { const i = src.indexOf(set); assert.ok(i > 0); assert.ok(src.lastIndexOf("kind.type === 'Open Country'", i) > src.lastIndexOf('drawType(', i), set); }
 });

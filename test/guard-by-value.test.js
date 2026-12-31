@@ -1,5 +1,5 @@
 /**
- * guard-by-value.test.js - S253 (K 2026-11-15: "i'm rolling a lot of high-tier pandoras ... without much fight"; the lead 2026-11-16: match guards to targets
+ * guard-by-value.test.js - S253 (2026-11-15: "i'm rolling a lot of high-tier pandoras ... without much fight"; the lead 2026-11-16: match guards to targets
  * by value). A stack beside a dear pile (relic, major artifact, plain artifact, Pandora's box) guards it only when its strength (AI value x amount) is at
  * least 0.8 of the pile's value (content.js guardFitter): on Headquarters seed 1 a 24,000 experience box stood beside the 2,500 guard of a mine and was
  * counted guarded by it. Mechanism test on the fitter; the maps are counted by the proof run (treasure_bands --tiers).

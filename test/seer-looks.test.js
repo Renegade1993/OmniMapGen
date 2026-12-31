@@ -1,7 +1,7 @@
 /**
  * seer-looks.test.js - piles.js seerLooks: every look a seer hut can take, for the engine's per-hut choice (TreasurePlacer::addSeerHuts,
  * chooseRandomAppearance in lib/rmg/Functions.cpp). On 0.3.31 every seer hut took subtype 0: Coldshadow 144, 135 of 135 on 16 maps, where
- * the engine's 40 on 7 maps took seven looks (Opus Map Vision, 2026-11-10; K 2026-10-31: "a full scan for any buildings not placed on my map
+ * the engine's 40 on 7 maps took seven looks (Opus Map Vision, 2026-11-10; 2026-10-31: "a full scan for any buildings not placed on my map
  * that should have been"). No map is generated here.
  */
 'use strict';

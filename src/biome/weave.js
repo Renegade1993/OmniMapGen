@@ -1,9 +1,9 @@
 /**
- * weave.js - a template's grounds woven as its original scenario has them (S730, S725; K, 2026-12-22: "we need to continue working on all the templates presented here").
+ * weave.js - a template's grounds woven as its original scenario has them (S730, S725; the player, 2026-12-22: "we need to continue working on all the templates presented here").
  *
  * The scenario Golems Aplenty is one dirt land of 3,000 tiles that runs through the whole surface, with 13 patches of grass in it (17 to 371 tiles, the largest round two of the four starting towns, 28 percent of the ground) and three
  * fields of snow in the south (207, 207 and 290 tiles), the Tower town in the middle one. The random-map template of that name gives every zone one ground of its own, and starts 2 to 4 their town's, so a map was five lands
- * with hard borders. No start stands on a spot (S746, K: "THERE'S A COUPLE CASTLES IN MICROBIOMES"): one of the scenario's four stands on 371 tiles of grass, three on the dirt. Its Tower town stands on 207 tiles of snow, and so does ours.
+ * with hard borders. No start stands on a spot (S746, the player: "THERE'S A COUPLE CASTLES IN MICROBIOMES"): one of the scenario's four stands on 371 tiles of grass, three on the dirt. Its Tower town stands on 207 tiles of snow, and so does ours.
  * mod/template-settings.json `ground` says for a template: `lead`, the ground every surface zone is laid with; `woven`, a second ground in patches; `fields`, a third round the neutral town, `townLand`, the smallest land a start stands on.
  *
  * Runs on the finished plan, when only the look of the ground is still open: no road, way, guard or object is touched, the scenery is laid anew on the same tiles afterwards (artpass.js), for the ground each tile has.

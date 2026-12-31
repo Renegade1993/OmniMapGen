@@ -1,8 +1,8 @@
 /**
- * water-zone-cap.test.js - Normal water on a template keeps ground in every zone (K, 2026-10-10, 180x180 Coldshadow's Fantasy with Mediterranean
+ * water-zone-cap.test.js - Normal water on a template keeps ground in every zone (the player, 2026-10-10, 180x180 Coldshadow's Fantasy with Mediterranean
  * water at 45%: the middle zones were wet to 70% and two of them drowned, "extremely strange"). adoptWater takes the most of a zone the radius rule
  * may wet; buildAdoptedPlan tries 0.7 down to 0.55 until every zone of 60 cells or more keeps 40% land, the amount falling short when it must.
- * Mediterranean is the exception since K's reference (2026-10-11, the Age of Empires map wikis): one central sea, the land round it to the edges.
+ * Mediterranean is the exception since the player's reference (2026-10-11, the Age of Empires map wikis): one central sea, the land round it to the edges.
  */
 'use strict';
 
@@ -15,7 +15,7 @@ const W = 120, H = 120;
 const zoneOf = new Int32Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) zoneOf[y * W + x] = ((y / 30) | 0) * 4 + ((x / 30) | 0);
 const shape = WATER_SHAPES.findIndex(s => s.id === 'mediterranean');
-// the zone cap holds for the layouts that wet each zone's own outer part (Continental here); Mediterranean makes one central sea (K's reference, below)
+// the zone cap holds for the layouts that wet each zone's own outer part (Continental here); Mediterranean makes one central sea (the player's reference, below)
 const cont = WATER_SHAPES.findIndex(s => s.id === 'continental');
 
 const wetShare = mask => {
@@ -35,7 +35,7 @@ test('adoptWater takes no more of a zone than the cap given, at any scale', () =
 	}
 });
 
-test('Mediterranean water at 45% is one sea in the middle with land round it to the edges (K, 2026-10-11, the Age of Empires reference)', () => {
+test('Mediterranean water at 45% is one sea in the middle with land round it to the edges (2026-10-11, the Age of Empires reference)', () => {
 	const starts = [{ x: 15, y: 15 }, { x: 105, y: 15 }, { x: 15, y: 105 }, { x: 105, y: 105 }];
 	for (const seed of [1, 2, 3]) {
 		const plan = buildAdoptedPlan(W, H, zoneOf, 'normal', starts, seed, null, null, shape, 0.45);

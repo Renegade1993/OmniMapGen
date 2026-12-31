@@ -1,5 +1,5 @@
 /**
- * river-ends-caves.test.js - a cave river ends at something that is still there when the map is written (S679; K, 2026-10-12: "strange creek beginning and ends"). The last scenery pass takes off every piece that hangs over
+ * river-ends-caves.test.js - a cave river ends at something that is still there when the map is written (S679; the player, 2026-10-12: "strange creek beginning and ends"). The last scenery pass takes off every piece that hangs over
  * underground rock (generate.js sceneryEndFate); a river laid to such a lake or mountain stopped at bare rock or open floor: 35 of 243 cave ends on 20 two-level Coldshadow 200 maps, the engine's 0 of 172.
  */
 'use strict';

@@ -8,12 +8,12 @@
    "size": 72,
    "players": 4,
    "levels": 1,
-   "seed": 11,
+   "seed": 111,
    "water": "archipelago",
    "preferred": true,
    "caption": "Archipelago, Medium 72x72: 4 players, 1 level",
-   "drawHash": "f1ccdb531612d31ae7315133ca126f6e0616485a4cf9c469e3bfb215b4d6ba6b",
-   "zones": 9,
+   "drawHash": "01d36678b7ff7b99e002cd1baf12d302b8ddbb3f3de5580f3fcb4a9536c3d7fb",
+   "zones": 10,
    "lanes": 2,
    "portals": 0,
    "starts": 4,
@@ -21,7 +21,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -30,14 +29,14 @@
     {
      "file": "01-surface.png",
      "label": "Surface",
-     "contentSha256": "9a801dc6371b42f107c0e7bedeb7af703c8c58500dac64700455ef6e2a4802b2"
+     "contentSha256": "3156a579aaebedf5e26069f96bf405e5276469e1e2f86c5ad55c1b598022b88a"
     }
    ],
    "legendFile": "01-legend.png",
    "path": "mapgen/preview/water_archipelago/01",
    "seconds": 3.0,
-   "contentSha256": "7b033f6d740492e04aa972f747c63cec2cb68122d29185844b675c1e40faa3ac",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "3badab65da27368960b477422f9afdbf38f6270b7ff5fd06dfa3f9fb0e31d510",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 2,
@@ -58,7 +57,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -67,14 +65,14 @@
     {
      "file": "02-surface.png",
      "label": "Surface",
-     "contentSha256": "cd6996a1f032830a1fcb2f02ae56c601362c59dfa23af0a890c2ba080f525ece"
+     "contentSha256": "06c5e4e4247335f07f1abfb0ce8234f64ad53bc69ea25472142e653af275f329"
     }
    ],
    "legendFile": "02-legend.png",
    "path": "mapgen/preview/water_archipelago/02",
    "seconds": 3.0,
-   "contentSha256": "0d2998ec140c8c50b23a52113861a2cddd00b0aefe9a4e006a8df117f07e62fc",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "a0415fe21fd7b9adf0ce808669341903fdcf570e8ea2959146bb5428ed35e995",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 3,
@@ -95,7 +93,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -104,125 +101,14 @@
     {
      "file": "03-surface.png",
      "label": "Surface",
-     "contentSha256": "637b2b1254b909b5159984b6df11fa77ae199668b96ca8f3dd5569ad8650b646"
+     "contentSha256": "b74729d3f4e6dbea613563c9d0361c8e32d7dbc104f7fbf883ecca2497197670"
     }
    ],
    "legendFile": "03-legend.png",
    "path": "mapgen/preview/water_archipelago/03",
    "seconds": 3.0,
-   "contentSha256": "c786b9bfcb297e5996886e9cf41caa08ff4ad77ee56ed7cd2f068def77f44cb7",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 4,
-   "file": "04.png",
-   "size": 180,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "archipelago",
-   "preferred": false,
-   "caption": "Archipelago, Huge 180x180: 8 players, 1 level",
-   "drawHash": "184667ca105304f09f2587cec98bd94e6280f3cf6b22e9e39b728911f7db0886",
-   "zones": 24,
-   "lanes": 1,
-   "portals": 0,
-   "starts": 8,
-   "towns": 10,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "04-surface.png",
-     "label": "Surface",
-     "contentSha256": "ea86397012995f801323d06e2ad7b596c51c172a10697760dcdf575b93ad6ca2"
-    }
-   ],
-   "legendFile": "04-legend.png",
-   "path": "mapgen/preview/water_archipelago/04",
-   "seconds": 3.0,
-   "contentSha256": "b68343d2726cec57ee4040a49be7431035d5699802097894e4eed79f3a788134",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 5,
-   "file": "05.png",
-   "size": 216,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "archipelago",
-   "preferred": false,
-   "caption": "Archipelago, Extra Huge 216x216: 8 players, 1 level",
-   "drawHash": "ba8254145361f8cee571a8de28505c023e984fa885341f59ec3c96b8de2305e7",
-   "zones": 25,
-   "lanes": 1,
-   "portals": 0,
-   "starts": 8,
-   "towns": 13,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "05-surface.png",
-     "label": "Surface",
-     "contentSha256": "89f1f568395da9b627d4ff32047ac82815bf1d227d5209cfa4efa9a212a7f0e8"
-    }
-   ],
-   "legendFile": "05-legend.png",
-   "path": "mapgen/preview/water_archipelago/05",
-   "seconds": 3.0,
-   "contentSha256": "810a6340dcfe10a17484511d144c74a9be134e212f27db58e9d6e9c0bb0ef980",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
-  },
-  {
-   "order": 6,
-   "file": "06.png",
-   "size": 252,
-   "players": 8,
-   "levels": 1,
-   "seed": 11,
-   "water": "archipelago",
-   "preferred": false,
-   "caption": "Archipelago, Giant 252x252: 8 players, 1 level",
-   "drawHash": "b89efe6fc2c90eb0ce897c4abfd3ded133128a04d6ae358262f0e14de6a6f1df",
-   "zones": 26,
-   "lanes": 2,
-   "portals": 0,
-   "starts": 8,
-   "towns": 18,
-   "legend": [
-    "Player start",
-    "Neutral town",
-    "Passage",
-    "Start zone",
-    "Treasure zone",
-    "Water"
-   ],
-   "layers": [
-    {
-     "file": "06-surface.png",
-     "label": "Surface",
-     "contentSha256": "58c66830066a88ef0702c0ce5ea1d27056e10fb498eb1567971f1ef3fdbe1a7f"
-    }
-   ],
-   "legendFile": "06-legend.png",
-   "path": "mapgen/preview/water_archipelago/06",
-   "seconds": 3.0,
-   "contentSha256": "4507a10dc48b1676b9615b463be2f8822b8c3522b15f7e99f307a51b88d73258",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "8efe4222fdbdc37a72d597bac58178ef5ee5e64f2be9b769d170e8e1750eeb30",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 7,
@@ -269,7 +155,7 @@
    "water": "archipelago",
    "preferred": false,
    "caption": "Archipelago, Small 36x36: 4 players, 1 level",
-   "drawHash": "dd18862cfe926cee365c4be7059b795555dbc9c608aa996ca81f8338442338b3",
+   "drawHash": "9bc91cca8f0b743287e848a6d21ab7423c2a897d44eeb16f6a8d644fcd4a80fc",
    "zones": 6,
    "lanes": 2,
    "portals": 0,
@@ -277,7 +163,6 @@
    "towns": 4,
    "legend": [
     "Player start",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -286,14 +171,14 @@
     {
      "file": "08-surface.png",
      "label": "Surface",
-     "contentSha256": "5ff922172398e051055b0d6d0f5fd7b6c6b2c096c38a2ffe4c95515008f65955"
+     "contentSha256": "4772777173b6df8bfedbd2583db32c4979e50a2fe5de3a29b235fe403f8f4cba"
     }
    ],
    "legendFile": "08-legend.png",
    "path": "mapgen/preview/water_archipelago/08",
    "seconds": 3.0,
-   "contentSha256": "94ff57ef510ad8c6223f729e76c17f0620ea4ac17cbb201c7bb0dd08494e7913",
-   "legendSha256": "27a7ff881045b93bbcb9efd2faa72f5764f14b5539bceaf0c8a64300ceb64497"
+   "contentSha256": "3d42563b94e62bf59c6d6ce7abd108e79c319484fe6f25e35fbb5e47636be6d0",
+   "legendSha256": "2cc7f045030f1a7f5702e601c9d923e50a56383e950b0e2361e751f41978307a"
   },
   {
    "order": 9,
@@ -305,7 +190,7 @@
    "water": "archipelago",
    "preferred": false,
    "caption": "Archipelago, Medium 72x72: 2 players, 2 levels",
-   "drawHash": "bb2ca8930e05f49bf8956720a4cb0619cca31f868ac2cda5735aacfb2bccccf3",
+   "drawHash": "f76795ee583c8eedf6ea414b94357f2f8d676949940c60509cc1276286803cb0",
    "zones": 10,
    "lanes": 5,
    "portals": 1,
@@ -314,7 +199,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
@@ -324,19 +208,19 @@
     {
      "file": "09-surface.png",
      "label": "Surface",
-     "contentSha256": "be66aa57c0959572cc3f3a781cfcdcf8ae9ba33ab780b0a0c6ea5e2e26f2ea42"
+     "contentSha256": "917ff7c525c3f9edd1edf9fef565854d47ed0cb9de220a154fb4f3f5ea390510"
     },
     {
      "file": "09-underground.png",
      "label": "Underground",
-     "contentSha256": "5ed6f96b85cdedf961408e6be918b3040f7e046664ededdb50a0a50783c4d1d8"
+     "contentSha256": "3511b15a983fbd29eab4b8427d3ff0aabe4ddecf052663189d8d2af58431b349"
     }
    ],
    "legendFile": "09-legend.png",
    "path": "mapgen/preview/water_archipelago/09",
    "seconds": 3.0,
-   "contentSha256": "1a118d39e5c1315efc0cf7ad78e2aed0e14dc5cb8e4d11bf908fc2c5bc093aa5",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "cfde629a353d592bcbd52896bb706bf688a810dc78fa5450d9f6c5735d67b500",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
   },
   {
    "order": 10,
@@ -357,7 +241,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -366,14 +249,14 @@
     {
      "file": "10-surface.png",
      "label": "Surface",
-     "contentSha256": "95fef5c96932fadb91f5996c15231591fdde02284e50db5cc3d3b4d11f084098"
+     "contentSha256": "5e934cd4db44d7f2c911aa1c84a30a04885e76db9252cb05192272ce3fc89e29"
     }
    ],
    "legendFile": "10-legend.png",
    "path": "mapgen/preview/water_archipelago/10",
    "seconds": 3.0,
-   "contentSha256": "670321c7aebb2726f3c34fedff794c302de1acca3981db5674664baf3844a09b",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "30aa784ac1f7970fab9af854cbd7350027d8644e1ee5e8523070d368be4e547c",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   },
   {
    "order": 11,
@@ -385,16 +268,15 @@
    "water": "archipelago",
    "preferred": false,
    "caption": "Archipelago, Extra Large 144x144: 3 players, 2 levels, starts on both levels",
-   "drawHash": "e8974869ce84c11b2f95e94c85a8dad92919b1e147345d68b252b7c25386f546",
+   "drawHash": "ab39782d8477109e9554e87046b535dec28c47f09167e50428a387f2557a9c8c",
    "zones": 21,
-   "lanes": 25,
-   "portals": 5,
+   "lanes": 28,
+   "portals": 8,
    "starts": 3,
    "towns": 14,
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Portal pair (same number)",
     "Start zone",
     "Treasure zone",
@@ -404,19 +286,19 @@
     {
      "file": "11-surface.png",
      "label": "Surface",
-     "contentSha256": "8db3c4ffa199e98c7094f431c432f3d3c174b25ba397e33ac99451ffbd2d74ac"
+     "contentSha256": "9e393ac0a8cc56f229b5dfd238072f8f789fcfecf445aab32e9764390c0d4190"
     },
     {
      "file": "11-underground.png",
      "label": "Underground",
-     "contentSha256": "093c8b45c597ce24dfeab85385ee816a2b8d045efa055b53f4af5a3ab84b7126"
+     "contentSha256": "af5a94c679b26ddc3949a7aee7699db43d84d7f07cda94a2d026bb8cd2823ec1"
     }
    ],
    "legendFile": "11-legend.png",
    "path": "mapgen/preview/water_archipelago/11",
    "seconds": 3.0,
-   "contentSha256": "2f38bcfc4f21e35ef094c0eaba3e82d016fcffb5b00b4fe87182d61f873dc744",
-   "legendSha256": "47f4b58277234f863325d47b4c5ad70a341e81f8b7433c1ca27f01c34f3ac082"
+   "contentSha256": "3e09b0c37223906fb4bdf5b094f6e6e01d62123c77a78e89fb8df4a1344bd17b",
+   "legendSha256": "51a5626fd3859cdfed0f19f778a6db9404d2216696a0b84994ecdcdee9b76c16"
   },
   {
    "order": 12,
@@ -437,7 +319,6 @@
    "legend": [
     "Player start",
     "Neutral town",
-    "Passage",
     "Start zone",
     "Treasure zone",
     "Water"
@@ -446,14 +327,14 @@
     {
      "file": "12-surface.png",
      "label": "Surface",
-     "contentSha256": "b2f42ddd78163338a93db5fd7b9c1636a09d1b878878f3fa5bf3b9eeac2aab99"
+     "contentSha256": "3ef64d0c53665d3d5db287daaf576d9c3647970f3290f150cdf4a3e0a97c1263"
     }
    ],
    "legendFile": "12-legend.png",
    "path": "mapgen/preview/water_archipelago/12",
    "seconds": 3.0,
-   "contentSha256": "7f0029ba0de59a09373d5bd3405ebf77d3fc777a07df6e6fc8fcff768e35d746",
-   "legendSha256": "65a29c2219bac57dbcae9ca063c4220273a64d5791e1aee5f6c486583db1db72"
+   "contentSha256": "5d0f115d14162f4fc3ec5a90960b90ab218979ee2accc40ed0d5ab5b89d8053e",
+   "legendSha256": "d18cee6ed1b409b34369d0a09489888e4090985319580e2121f27a7678db199e"
   }
  ],
  "note": "frame 1 is the template's preferred setup; every frame is one real generator run; tools/preview/gallery.py"

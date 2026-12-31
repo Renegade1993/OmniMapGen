@@ -1,7 +1,7 @@
 'use strict';
 /**
  * discoverall.js - every discovery avenue over every template, calibrated, and what is wrong on most templates.
- * K, 2026-10-01: "do it, i'll take anything and everything".
+ * the player, 2026-10-01: "do it, i'll take anything and everything".
  *
  *   mapsight discover-all --engine DIR --ours DIR --out DIR [--match REGEX]
  *

@@ -42,7 +42,7 @@ const templatesOf = kind => WT.filter(t => t.kind === kind);
 // whirlpool throws a ship to another, so they go down in pairs.
 // a 1000 cells of sailable water, the engine's own (Coldshadow's Fantasy 144x144 with water, one level and two, seed 1: sea chests 77
 // and 79 on 9457 and 9439 water tiles, derelict ships 18 and 14, flotsam 18 and 17, shipwrecks 9 and 12, survivors 8 and 10). Ours had
-// a fifth of its sea chests (K, 2026-10-12, his XL Mediterranean on Coldshadow: "Not enough mod loot + structures on the water"; his
+// a fifth of its sea chests (the player, 2026-10-12, his XL Mediterranean on Coldshadow: "Not enough mod loot + structures on the water"; his
 // map 8 loot objects a 1000 water tiles against the engine's 14). VMAPGEN_WATER_RATES=old keeps the earlier rates.
 const TREASURE_RATES = process.env.VMAPGEN_WATER_RATES === 'old' ? [
 	['flotsam', 2.2], ['seaChest', 1.8], ['shipwreckSurvivor', 0.6],
@@ -55,33 +55,33 @@ const BUILDING_RATES = [
 	['buoy', 0.6], ['mermaids', 0.4], ['sirens', 0.3], ['whirlpool', 0.3],
 ];
 const SCENERY_RATE = { kelp: 5, blocking: 4 };
-// The mods' own water objects (K, 2026-10-04: "definitely still missing modded water buildings"): HotA's sea barrel, jetsam, vial and
+// The mods' own water objects (the player, 2026-10-04: "definitely still missing modded water buildings"): HotA's sea barrel, jetsam, vial and
 // altar of mana, observatory, seafaring academy and sea shrine are made for the water and name no other ground. generate.js lists the
 // ones the install brings (setModWater, only when the map declares mods); they go down with the buildings, sharing MOD_RATE a 1000
 // cells of sailable water by their rmg rarity, scaled by waterBuildings.
-// 3.0 from 1.2 (K, 2026-10-12: "Not enough mod loot + structures on the water"; the engine has no mods to measure against)
+// 3.0 from 1.2 (the player, 2026-10-12: "Not enough mod loot + structures on the water"; the engine has no mods to measure against)
 const MOD_RATE = process.env.VMAPGEN_WATER_RATES === 'old' ? 1.2 : 3.0;
 let MOD_WATER = [];
 function setModWater(list) { MOD_WATER = Array.isArray(list) ? list : []; }
-// the mods' water creature banks (generate.js): placed after a body's other water objects, on a stream of their own (K, 2026-11-03, item 19a)
+// the mods' water creature banks (generate.js): placed after a body's other water objects, on a stream of their own (the player, 2026-11-03, item 19a)
 let MOD_WATER_BANKS = [];
 function setModWaterBanks(list) { MOD_WATER_BANKS = Array.isArray(list) ? list : []; }
-// 0.5 a 1,000 tiles of sea: K's 180 archipelago (10,544 sea tiles) gets about five; no engine reference (stock VCMI has no water bank)
+// 0.5 a 1,000 tiles of sea: the player's 180 archipelago (10,544 sea tiles) gets about five; no engine reference (stock VCMI has no water bank)
 const MOD_BANK_RATE = 0.5;
 // the mods' water decor (HotA's seaweeds, rocks, waterfalls) and one-visit pickups of a generic handler (bluebottle, altar of mana):
 // 2 a 1,000 tiles of sea, beside the core kelp's 5 and rocks' 4 (SCENERY_RATE)
 let MOD_WATER_EXTRA = [];
-// no waterfall stands in the sea (K, 2026-11-13, S192: "found a random waterfall in the water"; the factory found four on K's Headquarters seed 376966728);
+// no waterfall stands in the sea (the player, 2026-11-13, S192: "found a random waterfall in the water"; the factory found four on the player's Headquarters seed 376966728);
 // VMAPGEN_WATER_FALLS=1 keeps them
 function setModWaterExtra(list) { MOD_WATER_EXTRA = Array.isArray(list) ? list.filter(o => process.env.VMAPGEN_WATER_FALLS === '1' || !/waterfall/i.test([o && o.id, o && o.type, o && o.subtype, o && o.name].filter(Boolean).join(' '))) : []; }
 const MOD_EXTRA_RATE = 2;
 // the mods' water sites: a dwelling (Tides of War's Coral Reef) or a market (HotA's Seafaring Academy) with only water templates, 0.1 a
-// 1,000 tiles of sea (about one each on K's 180 archipelago). No guard: stock VCMI posts none on the water.
+// 1,000 tiles of sea (about one each on the player's 180 archipelago). No guard: stock VCMI posts none on the water.
 let MOD_WATER_SITES = [];
 function setModWaterSites(list) { MOD_WATER_SITES = Array.isArray(list) ? list : []; }
 const MOD_SITE_RATE = 0.1;
 // the mods' water portals (HotA's two-way water monoliths): one pair, only where two separate seas of 400+ tiles both have a harbour
-// (the lead, 11-03, option b: K's maps have one connected sea, so this is nearly never)
+// (the lead, 11-03, option b: the player's maps have one connected sea, so this is nearly never)
 let MOD_WATER_PORTALS = [];
 function setModWaterPortals(list) { MOD_WATER_PORTALS = Array.isArray(list) ? list : []; }
 const MIN_BODY = 25;
@@ -345,7 +345,7 @@ function placeHarbours(ctx) {
 			opts.some(o => tryShipyard(o.b, o.z, st)) || opts.some(o => tryBoat(o.b, o.z, d => zone[d] === o.z, false, st));
 		}
 	// Every sea a harbour fits on gets one, so a boat sails it and fillWater stocks it: on the Mediterranean ring no town zone touched
-	// the central sea on some seeds, no harbour went down, and the sea stayed empty (K, 2026-10-12, his XL Mediterranean on Coldshadow:
+	// the central sea on some seeds, no harbour went down, and the sea stayed empty (the player, 2026-10-12, his XL Mediterranean on Coldshadow:
 	// "Not enough mod loot + structures on the water"; MapGen Dev, 71886b1: med108 seed 1 held 1 sea object and med180 seed 1 held 4,
 	// against 39 and 102 on 54f27ea). A shipyard on the shore of a zone with a town, else a boat on any shore, in zone order.
 	// VMAPGEN_EVERY_SEA_HARBOUR=0 leaves a sea with no harbour as it is.
@@ -363,7 +363,7 @@ function placeHarbours(ctx) {
 			order.some(z => tryBoat(b, z));
 		});
 	// "Every biome" (access 3): a zone that touches no water of its own sails from the nearest shore of
-	// a zone beside it. K, 2026-09-29, Jebus Cross with a Mediterranean sea held inside the crossroads
+	// a zone beside it. the player, 2026-09-29, Jebus Cross with a Mediterranean sea held inside the crossroads
 	// zone: the four player biomes touched no water and got nothing, and the one shipyard on a shore of
 	// hundreds of cells read as "no harbours anywhere".
 	if (access >= 3) {
@@ -574,7 +574,7 @@ function fillWater(ctx) {
 						// and off the shoreline: the shore pass after this one turns some coastal water to land, and a sea chest stood on
 						// the beach (MapGen Dev's water-objects on 3b5987a, coast108 seeds 1 and 2 and cont108 seed 1, once every sea was
 						// stocked). Blocking scenery may still touch the coast. VMAPGEN_SEA_OFF_SHORE=0 lets the rest touch it too.
-						// kelp too (K, 2026-11-02, item 26: "kelp patch floating on the shore", its tail over the sand beside a chest): it is water-only
+						// kelp too (the player, 2026-11-02, item 26: "kelp patch floating on the shore", its tail over the sand beside a chest): it is water-only
 						// decoration and the shore pass turned the water under its edge to beach. VMAPGEN_KELP_OFF_SHORE=0 lets kelp touch the coast again.
 						if ((kind !== 'kelp' || process.env.VMAPGEN_KELP_OFF_SHORE !== '0') && kind !== 'blocking' && process.env.VMAPGEN_SEA_OFF_SHORE !== '0')
 							for (let dy = -1; dy <= 1 && onWater; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -634,7 +634,7 @@ function fillWater(ctx) {
 				break;
 			}
 		}
-		// no two of one kind of mod water object within 8 tiles of each other (K, 2026-11-13, S193: "two of the same kinds of water building next to
+		// no two of one kind of mod water object within 8 tiles of each other (the player, 2026-11-13, S193: "two of the same kinds of water building next to
 		// each other (modded content)"; two Temple of the Sea banks 3 tiles apart on his Headquarters seed 376966728). VMAPGEN_WATER_SAME_GAP=0 off.
 		// water banks: own stream, off-shore by a tile, the visit reached by a boat, the sea kept in one piece. VMAPGEN_MOD_WATER_BANKS=0 off.
 		for (const G of [{ list: MOD_WATER_BANKS, rate: MOD_BANK_RATE, salt: 0xba4c, on: process.env.VMAPGEN_MOD_WATER_BANKS !== '0' }, { list: MOD_WATER_EXTRA, rate: MOD_EXTRA_RATE, salt: 0x5ea1, on: process.env.VMAPGEN_MOD_WATER_EXTRA !== '0' }, { list: MOD_WATER_SITES, rate: MOD_SITE_RATE, salt: 0x517e, on: process.env.VMAPGEN_MOD_WATER_SITES !== '0' }]) if (G.list.length && G.on) {

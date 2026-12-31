@@ -1,5 +1,5 @@
 """chart_town_gaps.py JSON OUT.png: the nearest-town walking distance histograms of town_gaps.js, one panel for start towns and one for neutral towns,
-the share of towns per 5-tile bin, one bar series per label (ours against the engine). A line marks K's 15 tiles. The last bin (60 and more, or no
+the share of towns per 5-tile bin, one bar series per label (ours against the engine). A line marks the player's 15 tiles. The last bin (60 and more, or no
 other town within 60) is drawn at the right, clipped, and its value written on the bar."""
 import json
 import sys

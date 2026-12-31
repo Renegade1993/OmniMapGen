@@ -1,5 +1,5 @@
 /**
- * behind-town.test.js - no stack and no building is put where a quarter or more of its picture lies behind a town (K's review of castles, S748, 2026-12-24): a player's random town counts as the
+ * behind-town.test.js - no stack and no building is put where a quarter or more of its picture lies behind a town (the player's review of castles, S748, 2026-12-24): a player's random town counts as the
  * nine pictures it may get, a neutral town as its own. Beside and before the town the same things stand as they did.
  */
 'use strict';

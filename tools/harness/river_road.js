@@ -1,5 +1,5 @@
 'use strict';
-// river_road.js MAP|DIR... : rivers over roads (S345, K: "they should never run longwise under a road"). Per map and level: the river tiles that share a tile with a road,
+// river_road.js MAP|DIR... : rivers over roads (S345, the player: "they should never run longwise under a road"). Per map and level: the river tiles that share a tile with a road,
 // split by their 4-connected runs: a crossing is a run of one tile (a river meeting a road at an angle), a lengthwise run is two tiles or more. Prints a row per map and a total.
 const fs = require('fs'), path = require('path');
 const { readVmap } = require('../../src/preview/render');

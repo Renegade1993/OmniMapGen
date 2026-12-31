@@ -1,17 +1,17 @@
 /**
  * artpass.js - Classic's scenery is laid as hand-made maps lay it (S480, S483), last of all, on exactly the tiles scenery blocks already.
  *
- * K, S480: "the 10-billion micro biomes being all classic does is 1. not what i asked for; 2. not like classic heroes and; 3. not variable at all"; S483: the micro
+ * the player, S480: "the 10-billion micro biomes being all classic does is 1. not what i asked for; 2. not like classic heroes and; 3. not variable at all"; S483: the micro
  * biomes are the scenery styles that change every few tiles. Read on 100 originals (artstyles.json; the plan is 2026-12-22_S480-plan-classic-scenery.md):
  *  - an original lays its trees and mountains over each other until two to three and a half pictures lie on a tile; the engine's cover, and retile.js after it, mark
  *    an overlap down and end at 1.8, a thin hatch;
  *  - its scenery is mostly trees and mountains, in stands of one kind; ours drew one recipe for every zone, with a lake or crater set always in it;
  *  - one original is wooded and the next is bare rock; ours were all alike.
- * So a map draws one place in the list of the originals, least wooded first, and takes that row's shares on every ground it has; by the map's feel (classicFeel.js; K,
+ * So a map draws one place in the list of the originals, least wooded first, and takes that row's shares on every ground it has; by the map's feel (classicFeel.js; the player,
  * S340: "some should feel exactly like old school heroes, some should feel like VCMI/HOTA nostalgia, but not all") the rows are stock Nostalgia's. How many pictures
- * lie on a tile is drawn from the originals on every map: the thin look is what K complained of (the lead, 2026-12-22: pack every map).
+ * lie on a tile is drawn from the originals on every map: the thin look is what the player complained of (the lead, 2026-12-22: pack every map).
  *
- * What does not change: which tiles are blocked. No way, guard, reach or start is touched. The same piece near by is marked down (K, 2026-10-03: "a lot of terrain
+ * What does not change: which tiles are blocked. No way, guard, reach or start is touched. The same piece near by is marked down (the player, 2026-10-03: "a lot of terrain
  * blocker repetition that looks really bad"), the same kind is wanted. Nothing may hide what a player needs to see: see `spoils` below.
  */
 'use strict';
@@ -126,7 +126,7 @@ function styleOf(own) {
 }
 
 /**
- * The pieces a river needs at its ends (S679, K 2026-10-12: "strange creek beginning and ends"): for every river tile with at most one river tile beside it, one mountain or lake with a blocked
+ * The pieces a river needs at its ends (S679, the player 2026-10-12: "strange creek beginning and ends"): for every river tile with at most one river tile beside it, one mountain or lake with a blocked
  * tile on it or beside it, the smallest where several touch and one already kept before a new one. The rivers are laid from a mountain to a lake (rivernet.js) before this pass; laid anew without
  * regard to them, three to four river ends in ten on Classic stood beside nothing (5e3a90fa, 2026-12-22). river(c): a river on the tile.
  */
@@ -263,7 +263,7 @@ function layArt({ W, H, objects, ground, line, river = null, range = null, setsO
 	// ---- laying a piece -----------------------------------------------------------------------------------------------------------------------------------------------
 	const laid = new Uint8Array(N), lay = new Uint8Array(N), kindAt = new Array(N).fill(null), want = new Array(N).fill(null), foot = new Map(), out = [], cellKey = (x, y) => ((y / NEAR) | 0) * 4096 + ((x / NEAR) | 0);
 	const twins = (p, ax, ay) => { let n = 0; for (let by = ((ay - NEAR) / NEAR) | 0; by <= ((ay + NEAR) / NEAR | 0); by++) for (let bx = ((ax - NEAR) / NEAR) | 0; bx <= ((ax + NEAR) / NEAR | 0); bx++) for (const q of foot.get(by * 4096 + bx) || []) if (q[0] === p.animation && Math.abs(q[1] - ax) <= NEAR && Math.abs(q[2] - ay) <= NEAR) n++; return n; };
-	/** Of the same picture as p, how many stand in one row or column with it, each within its width of the next (K, 2026-10-03: a row of one same picture). The makers lay the same broad wood again and again near by; only the row shows (S730). */
+	/** Of the same picture as p, how many stand in one row or column with it, each within its width of the next (the player, 2026-10-03: a row of one same picture). The makers lay the same broad wood again and again near by; only the row shows (S730). */
 	const inRow = (p, ax, ay) => { const w = Math.max(...p.mask.map(r => r.length)), h = p.mask.length, has = (x, y) => (foot.get(cellKey(x, y)) || []).some(q => q[0] === p.animation && q[1] === x && q[2] === y); let most = 0; for (const [dx, dy, step] of [[1, 0, w], [0, 1, h]]) { let n = 0; for (const s of [-1, 1]) { let x = ax, y = ay; for (let run = true; run;) { run = false; for (let k = 1; k <= step && !run; k++) if (has(x + s * dx * k, y + s * dy * k)) { x += s * dx * k; y += s * dy * k; n++; run = true; } } } most = Math.max(most, n); } return most; };
 	// of a planned map's mountains 57 in 100 stood in one row or column with the same picture, of the originals' 27 (within five tiles; twinpieces.js, 2026-12-25): a range came out as one mountain stamped four times under itself. A large tree
 	// has its like in line at 43 of 100 there and at 34 on ours, so trees pay less for it than they did
@@ -357,7 +357,7 @@ function layArt({ W, H, objects, ground, line, river = null, range = null, setsO
 
 	// ---- stands ------------------------------------------------------------------------------------------------------------------------------------------------------
 	// The tiles are cut into stands round seeds five to seven tiles apart; how much of each kind there is comes from the drawn row, ground by ground. Mountains take the inside of a clump and
-	// trees grow round them (S727, 2026-12-23, K on the scenery: "THIS IS A GOOD CASE STUDY IN HOW WE DO SCENEREY VS HOW THE BASEGAME DOES IT"). Read on 90 originals: beside open ground 28 percent of
+	// trees grow round them (S727, 2026-12-23, the player on the scenery: "THIS IS A GOOD CASE STUDY IN HOW WE DO SCENEREY VS HOW THE BASEGAME DOES IT"). Read on 90 originals: beside open ground 28 percent of
 	// the scenery is mountain and 50 trees, three tiles in 62 and 30; a tree stands at 58 percent of the mountains' rim, 68 on grass. Laid by a slow wave alone, woods by woods and mountains by
 	// mountains, ours had 34 and 37, 44 and 38, and 31 percent.
 	const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -388,7 +388,7 @@ function layArt({ W, H, objects, ground, line, river = null, range = null, setsO
 		const main = lead.get(k), second = bySize(usual(sets), rng, weight), v = rng(); return v < 1 - 0.35 * vary ? [main] : v < 1 - 0.1 * vary ? [main, second] : [second];
 	};
 	const loose = [], ranges = [], rowOf = new Map();   // ranges: per ground the tiles dealt to mountains, the deepest first, and how many there may be; rowOf: the shares each ground drew
-	// How much of the scenery is mountain is the map's own number, that of the original whose character it drew (S773, Kaylan 2026-12-25: "alot less mountains in ours is about all i see at the moment"). On the originals mountains have their feet on 27 / 41 / 56 / 59
+	// How much of the scenery is mountain is the map's own number, that of the original whose character it drew (S773, the player 2026-12-25: "alot less mountains in ours is about all i see at the moment"). On the originals mountains have their feet on 27 / 41 / 56 / 59
 	// percent of the scenery tiles (10th, middle, 75th, 90th map), and a third of those tiles have a tree planted on them as well. The rows of the grounds count such a tile for the tree, so the drawn share was 35 on the middle map and never over 49, and it was
 	// laid as drawn (mountshare.js, overlap.js, mdrift.js). The rows still say which ground has more of them: all are shifted alike until the map comes to its number, in place of woods, and where those give out of small things
 	const shifted = new Map(); if (makers && makers.mount) {

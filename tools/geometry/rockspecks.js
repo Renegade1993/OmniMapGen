@@ -1,7 +1,7 @@
 'use strict';
 /**
  * rockspecks.js - small rock clusters inside open floor: rock terrain (or any impassable terrain) in clusters of a few
- * tiles that touch walkable floor all round. K, 2026-10-03, on an underground: "two black missing texture looking
+ * tiles that touch walkable floor all round. the player, 2026-10-03, on an underground: "two black missing texture looking
  * squares which are in the underground layer and labelled 'Rock'". The game draws rock's edge art on the floor around
  * it, and a lone tile or two of rock has no art that fits, so it shows as a black square.
  *

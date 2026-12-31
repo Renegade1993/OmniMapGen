@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), S = require('./mapsight/lib/si
 const [name, file] = process.argv.slice(2), out = path.join(__dirname, '../src/biome/templatepieces.json'), all = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : {};
 const M = S.load(file), grounds = {}, pictures = {};
 for (const o of M.objs) {
-	if ((o.l || 0) !== 0 || !isPlainScenery(o) || /^(reef|kelp)/i.test(o.type)) continue;   // sea plants stay off the land (K, S060), whatever the map's maker did
+	if ((o.l || 0) !== 0 || !isPlainScenery(o) || /^(reef|kelp)/i.test(o.type)) continue;   // sea plants stay off the land (the player, S060), whatever the map's maker did
 	const n = {}; for (const [x, y] of o.cells || []) if (M.inb(x, y)) { const g = String(M.terr[y * M.W + x]).slice(0, 2); n[g] = (n[g] || 0) + 1; }
 	const g = Object.keys(n).sort((a, b) => n[b] - n[a] || (a < b ? -1 : 1))[0]; if (!g || /^(wt|wa|rc)$/.test(g)) continue;
 	const a = String(o.template.animation).replace(/\.def$/i, '').toLowerCase();

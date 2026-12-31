@@ -1,6 +1,6 @@
 'use strict';
 /**
- * zonesheet.js - every template zone, ours beside the engine's, as pictures at one scale. K, 2026-10-02, a design
+ * zonesheet.js - every template zone, ours beside the engine's, as pictures at one scale. the player, 2026-10-02, a design
  * directive: "continue to innovate as to HOW you are determining the difference between the vcmi map and our map ...
  * be sure also not to forsake visual cohesiveness comparisons, do not only use statistical compares."
  *

@@ -1,5 +1,5 @@
 /**
- * water-random-amount.test.js - Water content Random also draws the amount of water, 20% to 60%, from the map's seed (K, 2026-11-16, S278:
+ * water-random-amount.test.js - Water content Random also draws the amount of water, 20% to 60%, from the map's seed (the player, 2026-11-16, S278:
  * "would like for 'Random' water content to also mean that the 'amount of water' is effectively randomized between 20% and 60%").
  */
 'use strict';

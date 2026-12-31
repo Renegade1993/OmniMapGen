@@ -1,7 +1,7 @@
 'use strict';
 /**
  * mine_guards.js - mines by kind and zone type: how many have a guard (a monster within 2 tiles of the visit tile, or whose 3x3 covers an
- * approach tile), and the guard's strength. K, 2026-10-08: "found a completely unguarded gold mine in my start biome".
+ * approach tile), and the guard's strength. the player, 2026-10-08: "found a completely unguarded gold mine in my start biome".
  *
  *   node tools/harness/mine_guards.js MAP|DIR... [--kind goldMine]
  */

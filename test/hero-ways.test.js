@@ -31,11 +31,12 @@ test('a tile is reached from a town, over loot and through stacks, and not behin
 });
 
 const wagon = (x, y) => put('treasureChest', x, y, ['A'], ['---', '+++', '+++']);
-test('a pickup entered from below alone is walked on from upward: the way over it is kept (C1)', () => {
-	// the gap holds a wagon entered from below and the sides; the town lies below, the bank above it
-	const turned = heroWays({ W, H, ground: () => true, C, objects: [put('town', 3, 9, ['BA'], LOW), put('creatureBank', 15, 2, ['BA'], LOW), ...Array.from({ length: W }, (_, x) => x).filter(x => x !== 10).map(x => put('rock', x, 6, ['B'])), wagon(10, 6)] });
-	assert.strictEqual(turned.reached(at(15, 4)), true, 'over the wagon to the bank');
-	assert.strictEqual(turned.loses([at(10, 5), at(9, 5), at(11, 5)]), true, 'the tiles above the wagon');
+test('a lost wagon stays when it has been visited: no way leads over it to a side it is not entered from; a prison opened is free ground (C1, R63)', () => {
+	// the engine asks the sides for the step onto the tile and for the step off it (CMap::canMoveBetween). The gap has a wagon, or a prison, entered from below and the sides; the town lies below, the bank above it
+	const gap = (thing) => heroWays({ W, H, ground: () => true, C, objects: [put('town', 3, 9, ['BA'], LOW), put('creatureBank', 15, 2, ['BA'], LOW), ...Array.from({ length: W }, (_, x) => x).filter(x => x !== 10).map(x => put('rock', x, 6, ['B'])), thing] });
+	assert.strictEqual(gap(wagon(10, 6)).reached(at(15, 4)), false, 'not over the wagon to the bank');
+	const turned = gap(put('prison', 10, 6, ['A'], ['---', '+++', '+++'])); assert.strictEqual(turned.reached(at(15, 4)), true, 'over the opened prison to the bank');
+	assert.strictEqual(turned.loses([at(10, 5), at(9, 5), at(11, 5)]), true, 'the tiles above the prison');
 	const other = heroWays({ W, H, ground: () => true, C, objects: [put('town', 3, 3, ['BA'], LOW), put('creatureBank', 15, 9, ['BA'], LOW), ...Array.from({ length: W }, (_, x) => x).filter(x => x !== 10).map(x => put('rock', x, 6, ['B'])), wagon(10, 6)] });
 	assert.strictEqual(other.reached(at(15, 11)), false, 'and not down over it');
 });

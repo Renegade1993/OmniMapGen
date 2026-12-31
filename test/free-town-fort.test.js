@@ -1,5 +1,5 @@
 /**
- * free-town-fort.test.js - the free layout's neutral towns have a fort by a draw of the seed (K's review of castles, S748, 2026-12-24): 64 percent of them, between the originals' 87 and
+ * free-town-fort.test.js - the free layout's neutral towns have a fort by a draw of the seed (the player's review of castles, S748, 2026-12-24): 64 percent of them, between the originals' 87 and
  * Nostalgia's 40. Before, not one of 314 had. The finished maps are read by towns.js (heroes3-mapgen-checks).
  */
 'use strict';

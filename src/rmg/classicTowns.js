@@ -1,7 +1,7 @@
 /**
  * classicTowns.js - how many neutral towns a Classic map of the Open Country type has, and which zones get them (S676 step 3).
  *
- * K, S676: "All six, with these names."; S226: "be very carefuly about over-generalizing the classic maps ... adapt our maps to any and all of them". So the count
+ * the player, S676: "All six, with these names."; S226: "be very carefuly about over-generalizing the classic maps ... adapt our maps to any and all of them". So the count
  * is no average: each map draws its towns a start from the list of the 28 Open Country originals, 0 (Warmongers, Dragon Pass) to 3 (And One for All). Before, the
  * land alone set it, and every 72x72 map with three players had two.
  *

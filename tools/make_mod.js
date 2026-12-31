@@ -23,7 +23,7 @@
  * --atbegin (implies --pager; with --classic too) has the game make the map
  * when the host presses Begin, from the tab's settings and every player's
  * town, as stock's random map is made: mapGenerator "atBegin", DMB's addon API
- * level 3, the mode named "Omni Map Gen" (K's name), and no Generate button
+ * level 3, the mode named "Omni Map Gen" (the player's name), and no Generate button
  * (gen_vcmi_ui.js --atbegin). Into dist-atbegin or dist-classic-atbegin, off
  * the catalog until a DMB release carries level 3.
  *
@@ -320,7 +320,19 @@ async function main() {
 	// with --pager the tab's layout and texts come from the stage instead
 	const staged = rel => pager && (rel.startsWith('Content/config/widgets/mapGen/')
 		|| rel === 'Content/config/omnimapgen/english.json');
-	for (const [rel, data] of skeletonEntries(staged)) add(rel, data);
+	// S947: with Classic Scenarios listed (two or more scenarios on, rmg/classicTypes.js) its scenarios' templates leave the Template list; with one alone Classic Scenarios waits and nothing moves
+	const listed = require('../src/rmg/classicTypes');
+	for (const [rel, data] of skeletonEntries(staged)) {
+		if (rel === 'template-info.json' && !listed.scenariosListed()) {   // no word of the list anywhere in the packed mod while it is not offered (the lead, S952)
+			const info = JSON.parse(String(data)); delete info.templates[listed.SCENARIOS_NAME]; delete info.templates['Open Country']; delete info.movedInto;
+			add(rel, Buffer.from(JSON.stringify(info, null, '\t')));
+			continue;
+		}
+		if (rel !== 'approved-templates.json') { add(rel, data); continue; }
+		const j = JSON.parse(String(data)), gone = listed.scenariosListed() ? [] /* a scenario's template stays approved: beta 19.16 forgets a saved name that is not (the Reviewer, finding 45, S972); a newer lobby hides it by movedInto */ : [listed.SCENARIOS_NAME];
+		for (const n of gone) delete j.approved[n];
+		add(rel, Buffer.from(JSON.stringify(j, null, '\t')));
+	}
 	if (pager)
 		for (const f of walk(pagerStage).sort())
 			add(`Content/${path.relative(pagerStage, f).split(path.sep).join('/')}`, fs.readFileSync(f));
@@ -345,6 +357,21 @@ async function main() {
 		const p = path.join(out, ...f.name.split('/'));
 		fs.mkdirSync(path.dirname(p), { recursive: true });
 		fs.writeFileSync(p, f.data);
+	}
+	// the zip carries src alone: a module taken from outside it is missing in every player's game, and the rule check then runs without what it needed (0.3.43: tools/map_metrics, "terrain and tier
+	// checks are off"; S956, gap G18). And where the game is named (VCMI_ROOT), the packed generator makes a small map and must not say so
+	const outside = files.filter(f => /\/generator\/src\/.*\.js$/.test(f.name) && /require\(\s*['"](\.\.\/)+(tools|test)\//.test(String(f.data))).map(f => f.name);
+	if (outside.length) throw new Error(`packed generator takes modules the zip does not carry: ${outside.join(', ')}`);
+	if (process.env.VCMI_ROOT) {
+		const probe = path.join(out, 'pack_probe.vmap');
+		// a plain Classic, and every scenario as a player asks for it: the pack's own list once left a scenario's template out of reach (S947, the Reviewer)
+		const asks = [['--w', '36', '--h', '36'], ...(listed.scenariosListed() ? listed.scenariosOn().map(s => ['--w', '72', '--h', '72', '--template', listed.SCENARIOS_NAME, '--bio.scenario', String(s.value)]) : [])];
+		for (const ask of asks) {
+			const r = require('child_process').spawnSync(process.execPath, [path.join(folder, 'generator', 'src', 'main', 'generate-cli.js'), ...ask, '--players', '2', '--seed', '1', '--out', probe],
+				{ encoding: 'utf8', timeout: 600000, windowsHide: true });
+			for (const p of [probe, `${probe}.zones.json`]) fs.rmSync(p, { force: true });
+			if (r.status !== 0 || /checks are off/.test(`${r.stdout}${r.stderr}`)) throw new Error(`the packed generator ${r.status !== 0 ? `failed (${r.status})` : 'runs with its terrain and tier checks off'} (${ask.join(' ')}): ${String(r.stderr).split('\n').filter(l => /checks are off|Error/.test(l)).slice(0, 3).join(' | ')}`);
+		}
 	}
 	const zip = writeZip(files, new Date());
 	const zipPath = path.join(out, `${MOD_ID}.zip`);
@@ -371,7 +398,7 @@ async function main() {
  * mod/mod.json as a build carries it, edited in the file's own text so the
  * rest of its layout stays as the repository keeps it: unchanged for the
  * released layout; with pages, DMB's addon API level named (2, or 3 at
- * Begin); at Begin, the generator run when the host presses Begin, under K's
+ * Begin); at Begin, the generator run when the host presses Begin, under the player's
  * name for the mode.
  */
 function buildModJson(text, { pager, atBegin, classic = false, api4 = false, api6 = false }) {
@@ -388,7 +415,7 @@ function buildModJson(text, { pager, atBegin, classic = false, api4 = false, api
 		if (!/\n\t\t"name" : "[^"]*",/.test(text)) throw new Error('mod/mod.json: no mapGenerator "name" line');
 		// "arguments": the options beyond the Generate set DMB may send at Begin;
 		// the CLI refuses an option it does not know, so DMB sends --humanColors
-		// (the seated humans' colours, K's B2) and --heroes (their hero picks, DMB Dev 2026-10-14) only to a generator that names them
+		// (the seated humans' colours, the player's B2) and --heroes (their hero picks, DMB Dev 2026-10-14) only to a generator that names them
 		// and --layout (S035, DMB Dev's lobby preview); and --settingsVersion (S385, a lobby that has cleared the old stored numbers); the source manifest names those two as well, so its own line goes before the longer one is written
 		text = text.replace(/\n\t\t"arguments" : \[[^\]]*\],?/, '');
 		text = text.replace(/\n\t\t"name" : "[^"]*",/,

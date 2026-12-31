@@ -1,6 +1,6 @@
 /**
  * zone-neck-join.test.js - a zone pinched to a neck two or three tiles wide between zones it has no doorway to keeps its far lobe joined, and
- * no zone whose doorway opens there is swept empty. K's settings (his 108x108 four players map of October 10th, no paths, no mods) at seed 7004:
+ * no zone whose doorway opens there is swept empty. the player's settings (his 108x108 four players map of October 10th, no paths, no mods) at seed 7004:
  * zone 0's lobe held the doorways of zones 10 and 15; joinZoneWaysIn would not clear scenery on a line with a zone not linked to zone 0, the
  * lobe stayed shut, and 35 objects (zone 10's neutral town among them) were dropped as unreachable. The join now crosses such a line as a
  * last resort (guardZoneJoins guards any step it opens).
@@ -77,9 +77,9 @@ const OPTS = {
 };
 
 // for four players the map is planned since S752 and has no neck to join; for seven it is drawn as before, and there the join has work to do
-for (const [players, planned] of [['4', true], ['7', false]]) test(`K settings 108x108 ${players} players seed 7004: every zone way in joined, no object dropped as unreachable`, () => {
+for (const [players, planned] of [['4', true], ['7', false]]) test(`The player settings 108x108 ${players} players seed 7004: every zone way in joined, no object dropped as unreachable`, () => {
 	const out = path.join(testTmp(), `vmapgen_neck_${process.pid}_${players}.vmap`);
-	const args = [...Object.entries({ ...OPTS, players, humans: players, factions: Array(Number(players)).fill('random').join(',') }).flatMap(([k, v]) => ['--' + k, v]), '--seed', '7004', '--out', out];
+	const args = [...Object.entries({ ...OPTS, players, humans: players, factions: Array(Number(players)).fill('random').join(',') }).flatMap(([k, v]) => ['--' + k, v]), ...(planned ? ['--template', 'Classic Scenarios', '--bio.scenario', '2'] : []) /* Classic itself plans no map since S944 */, '--seed', '7004', '--out', out];
 	const r = spawnSync(process.execPath, [path.join(__dirname, '../src/main/generate-cli.js'), ...args],
 		{ encoding: 'utf8', timeout: 300000, cwd: path.join(__dirname, '..'), windowsHide: true, env: genEnv() });
 	try {

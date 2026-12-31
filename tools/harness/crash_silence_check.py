@@ -1,6 +1,6 @@
 r"""crash_silence_check.py - proves a crashing harness exe opens no window, by counting real top-level windows.
 
-K, 2026-10-01: a visible "VCMI_rmg.exe - Application Error" dialog appeared mid-grid. rmgdump now sets SetErrorMode and
+2026-10-01: a visible "VCMI_rmg.exe - Application Error" dialog appeared mid-grid. rmgdump now sets SetErrorMode and
 an unhandled-exception filter (tools/rmgdump/crashguard.cpp); this starts a copy of it with --crash-test (a deliberate
 write to address 0x10 at the first job) through the grid's own launch path, with EnumWindows sampling every 50 ms
 before, during and for three seconds after, and reports every visible window that was not there before. Also checks

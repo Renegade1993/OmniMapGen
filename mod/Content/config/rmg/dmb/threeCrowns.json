@@ -1,5 +1,5 @@
 {
-	// DMB original, MapGen Opus, 2026-09-26, for K to play and keep or cull.
+	// DMB original, MapGen Opus, 2026-09-26, for the player to play and keep or cull.
 	// Three players on a triangle. Each has a private backyard behind a guard,
 	// a contested border zone with a neutral town between each pair of players,
 	// and all three borders open onto a rich centre behind strong guards. Every

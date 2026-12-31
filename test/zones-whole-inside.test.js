@@ -1,6 +1,6 @@
 /**
  * zones-whole-inside.test.js - no zone of a Classic map is held together by the map's outermost ring of tiles alone (zonesWholeInside, biomes.js).
- * 72x72 two levels, two players, seed 610084796 with K's mods (2026-12-22): red's cave zone lay along two edges of the map in two parts, joined only by the bottom row,
+ * 72x72 two levels, two players, seed 610084796 with the player's mods (2026-12-22): red's cave zone lay along two edges of the map in two parts, joined only by the bottom row,
  * which no pass opens. Three of its four doorways stood out of red's reach: 659 tiles of the cave, two neutral towns and 312 objects were cut off.
  */
 'use strict';

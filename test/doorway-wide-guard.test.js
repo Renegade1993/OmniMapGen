@@ -1,7 +1,7 @@
 /**
  * doorway-wide-guard.test.js
  *
- * S586 (K, 2026-11-28, on the doorway guard of his Jebus Cross 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a
+ * S586 (the player, 2026-11-28, on the doorway guard of his Jebus Cross 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a
  * narrow one." Part two: where a doorway's way is still one tile wide, its guard is never a creature two hexes wide in battle ("doubleWide"):
  * another creature of the same level, own faction first, nearest in value, at the same strength (the amount scaled by the values). A guard that
  * is no doorway's, or a doorway whose way is wider, is left as it was. concretizeGuards (the engine's pick) and rollPlaceholders (the game's roll).
@@ -71,7 +71,7 @@ test('a rolled doorway guard on a one-tile way is never two hexes wide; off a on
 	assert.strictEqual(rollOn(false, true).g.subtype, 'bigwing');
 });
 
-// Kaylan's picture S578 is of a pathway, and the rule above was asked of the ways between two lands alone: 26 stacks on 21 Classic maps stood so inside a land (rulecheck R50, December 27th, 2026)
+// the player's picture S578 is of a pathway, and the rule above was asked of the ways between two lands alone: 26 stacks on 21 Classic maps stood so inside a land (rulecheck R50, December 27th, 2026)
 test('narrowWays: a wide creature in a way one tile wide inside a land becomes another of its level and strength; one in a nook, one in a wider way and a narrow creature stay', () => {
 	const { narrowWays, swapper } = require('../src/biome/guardCreatures'), { visitableCells } = require('../src/biome/content'), W = 21, H = 21, C = (id, aiValue, faction, doubleWide) => [id, { id, name: id, scope: 'core', level: 6, aiValue, faction, special: false, noRandom: false, index: 1, doubleWide }];
 	const registry = new Map([C('champion', 2100, 'castle', true), C('knight', 1050, 'castle', false), C('naga', 2016, 'tower', false)]), h3 = new Map([[1, { animation: 'x', mask: ['VV', 'VA'], visitableFrom: ['+++', '+-+', '+++'] }]]);

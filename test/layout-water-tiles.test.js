@@ -1,5 +1,5 @@
 /**
- * layout-water-tiles.test.js - the layout-only output carries the water tile by tile (S035, DMB Dev's lobby preview; K's rows 35.1 "changes with ...
+ * layout-water-tiles.test.js - the layout-only output carries the water tile by tile (S035, DMB Dev's lobby preview; the player's rows 35.1 "changes with ...
  * water" and 35.3 "matches it in ... water"): "waterTiles", one flat array of 0 and 1 per level, index y * w + x as the dump's "water" is read.
  */
 'use strict';

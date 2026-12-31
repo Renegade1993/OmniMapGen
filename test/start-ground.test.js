@@ -62,7 +62,7 @@ test('every start of a 48x48 eight-player map walks 8 tiles or more without a fi
 // before. Base: seeds 5, 6, 8, 12, 14 and 16 of the 16 box a start in without the passes, on 305b6a6 and with the rule alike (8 of 40 when the
 // seeds were found). Bar: at least 2 of the 16.
 // Rewritten 2026-11-07 (the suite's debt; the failure since the start-exit pass of 760c0c7, 0.3.27): seeds 1 to 16 with the three old passes off (walk, caps, warp guard) give
-// smallest walks of 17 to 48 tiles and none boxes a start in: the start-exit pass (K, 2026-11-02, "it seems like there is only one way in and out of each start") and the later start
+// smallest walks of 17 to 48 tiles and none boxes a start in: the start-exit pass (the player, 2026-11-02, "it seems like there is only one way in and out of each start") and the later start
 // rules keep them out of the box. With the start exit off too (VMAPGEN_START_EXIT=0) seed 14 boxes a start in again (3 tiles; .tmp\m1107\sg_scan.js). So the old walk is the one with
 // all four off, and the bar is 1 of the 16 (it was 2: 8 of 40 seeds when the seeds were found); with the start exit on, the same seed 14 keeps its walk.
 // S255 (2026-11-15, rc-1116): the random stream shifted (S249's gate pictures, S253's box rewards) and none of seeds 1 to 16 boxes a start in without the passes any more (they did on

@@ -1,5 +1,5 @@
 /**
- * idlestacks.js - no stack stands in the open and guards nothing (R46; K, 2026-10-18: "i think the default for random monsters out in the open should be 0"; "high tier monsters standing by serving no purpose"), on every
+ * idlestacks.js - no stack stands in the open and guards nothing (R46; the player, 2026-10-18: "i think the default for random monsters out in the open should be 0"; "high tier monsters standing by serving no purpose"), on every
  * template (S811: 63, 40 and 82 such stacks a map on Headquarters, Jebus Cross and Coldshadow's Fantasy against 33, 18 and 32 on VCMI's own maps of them); a template's settings keep them with `idleStacks: true`.
  *
  * A stack is idle when no way into a pickup, dwelling, bank, mine or portal is shut by it alone and its ring touches no other land: the question src/rulecheck asks of the finished map. Two stacks that shut one way together are
@@ -24,7 +24,7 @@ function idleStacks({ W, H, objects, ground, zone, may, starts = [], keep = 0, n
 		if (!v.length || !(pickup || HELD.test(o.type)) || (unguard && unguard.test(o.type))) continue; const mine = new Set(own);
 		things.push({ flyer: FLYER.test(o.type), door: at(...v[0]), ways: [...new Set(v.flatMap(([x, y]) => allowedDirs(o.template).map(([a, b]) => at(x + a, y + b))))].filter(c => c >= 0 && !mine.has(c)) });
 	}
-	// and none goes whose ring keeps two starts apart (K, S781): which starts walk to each other without a fight, with these stacks standing
+	// and none goes whose ring keeps two starts apart (the player, S781): which starts walk to each other without a fight, with these stacks standing
 	const joined = set => {
 		const shut = new Uint8Array(N), of = new Int32Array(N).fill(-1), pairs = new Set(), open = c => !shut[c] && !blocked[c] && ground(c);
 		for (const m of set) round(tile.get(m), c => { shut[c] = 1; });

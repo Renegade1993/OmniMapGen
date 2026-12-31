@@ -1,7 +1,7 @@
 /**
  * guard-creatures.test.js - guards written as creatures (src/biome/guardCreatures.js).
  *
- * K asked for a golem-heavy map (2026-09-25). The engine's template schema has
+ * the player asked for a golem-heavy map (2026-09-25). The engine's template schema has
  * no room for a theme (zones and root are additionalProperties:false), so it
  * is a generator lever that swaps guard placeholders for concrete creatures.
  * The same machinery writes a template guard as the creature the engine's

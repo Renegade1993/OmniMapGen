@@ -1,7 +1,7 @@
 'use strict';
 /**
  * guards.js - how strong each guard is against what it holds, ours beside the engine's.
- * K, 2026-10-01: "engineer these gaps away" (guard strength against what it guards was missing).
+ * the player, 2026-10-01: "engineer these gaps away" (guard strength against what it guards was missing).
  *
  *   mapsight guards --ours FILE... --engine FILE...
  *

@@ -47,9 +47,16 @@ function staysJoined({ W, H, open, cells }) {
 	const gone = new Set(cells), rim = new Set(), round = (c, fn) => { const x = c % W, y = (c / W) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) fn((y + b) * W + x + a); };
 	for (const c of cells) round(c, n => { if (!gone.has(n) && open(n)) rim.add(n); });
 	if (rim.size < 2) return true;
-	const first = rim.values().next().value, seen = new Set([first]), q = [first]; let left = rim.size - 1;
-	for (let h = 0; h < q.length && left; h++) round(q[h], n => { if (!seen.has(n) && !gone.has(n) && open(n)) { seen.add(n); q.push(n); if (rim.has(n)) left--; } });
-	return left === 0;
+	// the walk marks its tiles by a number of its own in one field kept for all calls: on 252x252 this test was most of the time of the woods (S952)
+	const N = W * H; if (MET.at.length < N) { MET.at = new Int32Array(N); MET.q = new Int32Array(N); MET.n = 0; } if (MET.n > 2e9) { MET.at.fill(0); MET.n = 0; }
+	// the walks begin at every tile of the rim and go on by turns; two that meet are one. All one: joined. One that has nowhere left to go while others are apart: not joined, and only the smaller side was walked
+	const seen = MET.at, who = MET.q, n0 = ++MET.n, root = [], lines = [], heads = []; let left = 0; const top = k => { while (root[k] !== k) k = root[k]; return k; };
+	for (const c of rim) { seen[c] = n0; who[c] = left; root.push(left); lines.push([c]); heads.push(0); left++; }
+	for (;;) for (let k = 0; k < root.length; k++) { if (root[k] !== k) continue; const line = lines[k]; if (heads[k] >= line.length) return false; const c = line[heads[k]++], x = c % W, y = (c / W) | 0; let me = k;
+		for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const u = x + a, v = y + b; if ((!a && !b) || u < 0 || v < 0 || u >= W || v >= H) continue; const n = v * W + u;
+			if (seen[n] === n0) { const other = top(who[n]); if (other === me) continue; const [big, small] = lines[me].length - heads[me] >= lines[other].length - heads[other] ? [me, other] : [other, me]; root[small] = big; for (let i = heads[small]; i < lines[small].length; i++) lines[big].push(lines[small][i]); lines[small] = []; me = big; if (--left === 1) return true; continue; }
+			if (gone.has(n) || !open(n)) continue; seen[n] = n0; who[n] = me; lines[me].push(n); } }
 }
+const MET = { at: new Int32Array(0), q: new Int32Array(0), n: 0 };
 
 module.exports = { leanTowns, staysJoined, SPREAD };

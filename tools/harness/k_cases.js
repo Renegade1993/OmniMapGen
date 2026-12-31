@@ -1,15 +1,15 @@
 'use strict';
 /**
- * k_cases.js - K's playtest maps of 2026-10-06 as a regression set. For each case the map K played is measured with
- * playtest_checks.js (it must fail the checks K's words name), then the same recorded options are generated again with THIS checkout
- * on K's seed (and the next seeds) and measured the same way. A fix has landed when the new maps pass what the old one failed, on
- * every seed and not only K's own.
+ * k_cases.js - the player's playtest maps of 2026-10-06 as a regression set. For each case the map the player played is measured with
+ * playtest_checks.js (it must fail the checks the player's words name), then the same recorded options are generated again with THIS checkout
+ * on the player's seed (and the next seeds) and measured the same way. A fix has landed when the new maps pass what the old one failed, on
+ * every seed and not only the player's own.
  *
  *   node tools/harness/k_cases.js [--seeds 3] [--lanes 2] [--out DIR] [--only small-ug,xl-p4-islands,isl1008-a,isl1008-b] [--nomods] [--deadline-min 40]
  *
- * K's maps come from the lead's read-only copies in K_REPORTS (default C:\AI Projects\Heroes 3\.tmp\k-reports\1006-*), the options from
- * each map's .zones.json. The test install is VMAPGEN_TEST_ROOT (default C:\AI Projects\Heroes 3\VCMI\dmbtest); the mods of
- * K's user folder are read (read only) as he had them, so K's own seed gives his map again (--nomods leaves them out; the dwellings then
+ * the player's maps come from the lead's read-only copies in K_REPORTS (default <project>\.tmp\k-reports\1006-*), the options from
+ * each map's .zones.json. The test install is VMAPGEN_TEST_ROOT (default <project>\VCMI\dmbtest); the mods of
+ * the player's user folder are read (read only) as he had them, so the player's own seed gives his map again (--nomods leaves them out; the dwellings then
  * are placeholders and four checks see none). Every generation is a hidden child process with its own timeout, and the whole run
  * stops at the deadline or when a file STOP appears in --out. Nothing is written outside --out.
  */
@@ -18,12 +18,13 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { runChecks } = require('./playtest_checks');
 
-const REPORTS = process.env.K_REPORTS || 'C:/AI Projects/Heroes 3/.tmp/k-reports';
-const ROOT = process.env.VMAPGEN_TEST_ROOT || 'C:/AI Projects/Heroes 3/VCMI/dmbtest';
+const PROJECT = (function up(d) { return fs.existsSync(path.join(d, 'TemplateFactory')) || path.dirname(d) === d ? d : up(path.dirname(d)); })(__dirname);
+const REPORTS = process.env.K_REPORTS || path.join(PROJECT, '.tmp', 'k-reports');
+const ROOT = process.env.VMAPGEN_TEST_ROOT || path.join(PROJECT, 'VCMI', 'dmbtest');
 const K_USER = require('path').join(require('os').homedir(), 'Documents', 'My Games', "Dead Man's Boots");
-const NODE_MODULES = 'C:/AI Projects/Heroes 3/VCMIMapGen/node_modules';
+const NODE_MODULES = path.join(PROJECT, 'VCMIMapGen', 'node_modules');
 
-// what K said about each map (roster\PLAYTEST-NOTES-2026-10-06.md) and the checks that carry it
+// what the player said about each map (roster\PLAYTEST-NOTES-2026-10-06.md) and the checks that carry it
 const CASES = [
 	{ id: 'small-ug', dir: '1006-small-ug', k: ['towns-per-start', 'town-road', 'guard-clusters'], said: '14:57 "did you see how many towns each side starts with?" (red 2, blue 1); 15:03 guard clusters' },
 	{ id: 'large-p2', dir: '1006-large-p2-surface', k: ['guard-clusters'], said: '15:01 looks good, except 15:03 guard clusters; its checks must stay as they are' },
@@ -67,8 +68,8 @@ function show(label, r, names) {
 		if (only && !only.includes(c.id)) continue;
 		const src = fs.readdirSync(path.join(REPORTS, c.dir)).find(f => f.endsWith('.vmap') && (!c.pick || f.includes(c.pick)));
 		const kmap = path.join(REPORTS, c.dir, src), opt = JSON.parse(fs.readFileSync(kmap + '.zones.json', 'utf8')).options, seed0 = +opt.seed;
-		console.log(`\n== ${c.id}: ${c.said}\n  (* = the checks K's words name)`);
-		show(`K's map (${src}, as generated for him)`, runChecks(kmap), c.k);
+		console.log(`\n== ${c.id}: ${c.said}\n  (* = the checks the player's words name)`);
+		show(`The player's map (${src}, as generated for him)`, runChecks(kmap), c.k);
 		for (let s = 0; s < SEEDS; s++) jobs.push({ c, opt, seed: seed0 + s, file: path.join(out, `${c.id}_s${seed0 + s}.vmap`) });
 	}
 	let next = 0;
@@ -80,9 +81,9 @@ function show(label, r, names) {
 		}
 	}));
 	results.sort((a, b) => (a.j.c.id + a.j.seed).localeCompare(b.j.c.id + b.j.seed));
-	console.log(`\n== this checkout (${path.basename(path.join(__dirname, '..', '..'))}), generated with K's recorded options, maps in ${out}`);
+	console.log(`\n== this checkout (${path.basename(path.join(__dirname, '..', '..'))}), generated with the player's recorded options, maps in ${out}`);
 	for (const { j, err, r } of results) {
-		console.log(`\n${j.c.id} seed ${j.seed}${j.seed === +j.opt.seed ? ' (K\'s seed)' : ''}`);
+		console.log(`\n${j.c.id} seed ${j.seed}${j.seed === +j.opt.seed ? ' (the player\'s seed)' : ''}`);
 		if (err) console.log(`  generation failed: ${err}`); else show('new map', r, j.c.k);
 	}
 	if (next < jobs.length) console.log(`\nstopped at the deadline: ${jobs.length - next} of ${jobs.length} generations not run`);

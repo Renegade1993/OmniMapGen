@@ -1,5 +1,5 @@
 /**
- * gold-floor.test.js - a few gold mines on every Classic map (S340, K 2026-11-19: "No, keep a few gold mines on every Classic map").
+ * gold-floor.test.js - a few gold mines on every Classic map (S340, 2026-11-19: "No, keep a few gold mines on every Classic map").
  * The free layout has at least 3 gold mines on a map 108 wide or more and 2 under it, outside the players' zones, whatever the mine lever says;
  * a template's map is left as its template makes it; VMAPGEN_GOLD_FLOOR=0 is the earlier rule.
  */

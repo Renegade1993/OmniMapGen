@@ -1,7 +1,7 @@
 /**
  * building-gap.test.js
  *
- * S608 (K, 2026-11-28, his playtest map seed 149843160, with a picture of a stone tower against a wooden hill fort: "deserter tower too close to a
+ * S608 (the player, 2026-11-28, his playtest map seed 149843160, with a picture of a stone tower against a wooden hill fort: "deserter tower too close to a
  * hill fort near purple's start"). The placers refused a building drawn a quarter over another's body (artStacks) and nothing closer: two buildings'
  * bodies (their blocked and visited cells) could stand side by side. Opus Map Vision, 20 maps of Coldshadow's Fantasy 216x216: 9.6 such pairs per 100
  * buildings, the engine's 2.4. artStacks now refuses a building whose body would be beside another building's body (eight neighbours), so one tile of

@@ -1,5 +1,5 @@
 /**
- * colorStarts.js - which player colour starts in which start (K, 2026-10-18: "We should always randomize per-color start positions").
+ * colorStarts.js - which player colour starts in which start (the player, 2026-10-18: "We should always randomize per-color start positions").
  *
  * The generator hands start k (a corner of the map, a template's k-th start zone) to the k-th player of the list it is given, so
  * with the players listed in colour order red always started in the first start, blue in the second, and so on. This shuffles the

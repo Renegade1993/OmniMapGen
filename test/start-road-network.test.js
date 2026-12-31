@@ -1,5 +1,5 @@
 /**
- * start-road-network.test.js - every start town lies on the one road network (K, 2026-11-16, S277, his 108x108 four players seed 125077493:
+ * start-road-network.test.js - every start town lies on the one road network (the player, 2026-11-16, S277, his 108x108 four players seed 125077493:
  * "path out routing completely failed, and that player has an extremely unfair disadvantage"; green's town sat on an 11-tile piece of road of its
  * own, the other three starts on one of 698 tiles, and the generator wrote the map).
  *
@@ -30,7 +30,7 @@ function startPieces(file) {
 	});
 }
 
-// K's recorded options of that map (the paths, the seed and declaremods dropped: the test install has no mods)
+// the player's recorded options of that map (the paths, the seed and declaremods dropped: the test install has no mods)
 const K = JSON.parse('{"w":"108","h":"108","players":"4","humans":"4","factions":"random,random,random,random","bio.compOnly":"0","teams":"red,tan;blue,green","humancolors":"red","preset":"nostalgia","bio.artifactDensity":"0.006","bio.artifactRichness":"0.5","bio.biomeWobble":"0.6","bio.bonusDensity":"1","bio.borderSolidity":"1","bio.chokeGuardRatio":"0.7","bio.decorDensity":"1","bio.dragonIslandLayout":"0","bio.dwellingDensity":"1","bio.guardBottlenecks":"1","bio.guardDensity":"1","bio.guardDistance":"0","bio.guardDwellings":"1","bio.guardGradient":"0","bio.guardMines":"1","bio.guardPortals":"2","bio.guardShare":"1","bio.guardTreasure":"1","bio.highLootRatio":"0.25","bio.interconnectPortal":"0.2","bio.interconnectivity":"0.6","bio.islandShape":"1","bio.layoutFamily":"7","bio.lootGuardWeight":"1","bio.lowLootRatio":"0.25","bio.mineDensity":"1","bio.mineGuardWeight":"1","bio.monsterStrength":"0","bio.objectGuardShare":"0.75","bio.openPathNoRoad":"0.55","bio.openPathRoad":"0.26","bio.pickupDensity":"1","bio.resourceDensity":"1","bio.richPlacement":"3","bio.riverAmount":"1","rivers":"1","bio.roadCobblestone":"1","bio.roadDirt":"1","bio.roadGravel":"1","bio.roadNetwork":"1","bio.roadType":"2","bio.stackScale":"1","bio.startZoneShare":"0.5","bio.starterMines":"1","bio.subterraneanGateRatio":"1","bio.subterraneanNarrow":"0.6","bio.subterraneanOpen":"0.57","bio.teams":"1","bio.townRatio":"0.1","bio.undergroundStarts":"4","bio.waterAccess":"2","bio.waterBuildings":"1","bio.waterContent":"0","bio.waterCoverage":"0","bio.waterShape":"8","bio.waterTreasure":"1","bio.zoneCap":"300","bio.zoneCells":"400","bio.zoneSizeVariety":"0"}');
 
 const gen = (seed, extra = [], opts = null) => {
@@ -57,7 +57,7 @@ test('a start on a road piece of its own is joined to the network (a plan with t
 	assert.strictEqual(roadPieces(plan.roadCells, W, H).list.length, 1, 'one piece after the join');
 });
 
-test('a start with a portal reached from its own ground and no stack in the way has a path out and gets no road; a stack on the portal takes it back (K, S294)', () => {
+test('a start with a portal reached from its own ground and no stack in the way has a path out and gets no road; a stack on the portal takes it back (S294)', () => {
 	const W = 40, H = 20;
 	const mk = () => {
 		const R = new Set();
@@ -81,7 +81,7 @@ test('a start with a portal reached from its own ground and no stack in the way 
 	assert.strictEqual(rB.joined, 1, 'the road is added');
 });
 
-test('a start on a level with no road tile left gets a road from its door to the portal out (K, S295: "yes, they should all have a road out")', () => {
+test('a start on a level with no road tile left gets a road from its door to the portal out (S295: "yes, they should all have a road out")', () => {
 	const W = 40, H = 20;
 	// the door tile is the town's own body, as in the game's towns; the portal is entered from below and from the sides
 	const town = { type: 'town', l: 0, x: 5, y: 5, template: { mask: ['BAB'], visitableFrom: ['---', '+-+', '+++'] }, options: { owner: 'red' } };
@@ -140,7 +140,7 @@ test('a start walled off from the network by an object no road may cross is repo
 	assert.deepStrictEqual(r.noWalk.concat(r.left).length, 1, 'the cut-off start is named');
 });
 
-test("K's recorded options, seed 125077493 (108x108 four players, the nostalgia preset): every start town touches one and the same road piece", { timeout: 400000 }, () => {
+test("The player's recorded options, seed 125077493 (108x108 four players, the nostalgia preset): every start town touches one and the same road piece", { timeout: 400000 }, () => {
 	const out = gen(125077493, [], K);
 	const st = startPieces(out);
 	for (const f of [out, out + '.zones.json', out.replace(/\.vmap$/, '.zonedump.json'), out + '.log']) fs.rmSync(f, { force: true });

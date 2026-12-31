@@ -1,0 +1,12 @@
+{
+ "schemaVersion": 1,
+ "id": "open_country",
+ "caption": "Open Country, Large 108x108: 4 players, 1 level",
+ "width": 108,
+ "height": 108,
+ "levels": 1,
+ "players": 4,
+ "water": null,
+ "contentSha256": "0077280e08ced1440508ca59a133011aa99dc7386d992bc982d269540355a82c",
+ "note": "frame 1 of open_country.frames.json (the preferred setup)"
+}

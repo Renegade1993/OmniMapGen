@@ -1,12 +1,12 @@
 'use strict';
 /**
- * zone_links.js - K's zone links (2026-10-09: "Zone links: yes, but should respond to lever"; Opus's lever is Bottleneck guard share, bio.chokeGuardRatio):
- * how many of a map's zone links carry a guard, per tip and per lever value, on K's 36x36 case and a 108x108 control.
+ * zone_links.js - the player's zone links (2026-10-09: "Zone links: yes, but should respond to lever"; Opus's lever is Bottleneck guard share, bio.chokeGuardRatio):
+ * how many of a map's zone links carry a guard, per tip and per lever value, on the player's 36x36 case and a 108x108 control.
  *
  *   node tools/harness/zone_links.js --tips NAME=DIR[,NAME=DIR] --out DIR [--ratios default,0,1] [--seeds 3] [--lanes 2] [--deadline-min 25]
  *
  * A link is a pair of zones with at least one passage tile (an open ground tile with an open ground tile of the other zone on one of its four sides); it is
- * guarded when a stack's 3x3 ring covers a passage tile of the pair. The cases are K's recorded options of small-ug and large-p2 (K_REPORTS, as k_cases.js).
+ * guarded when a stack's 3x3 ring covers a passage tile of the pair. The cases are the player's recorded options of small-ug and large-p2 (K_REPORTS, as k_cases.js).
  * Every generation is a hidden child process with its own timeout; the run stops at the deadline or when a file STOP appears in --out.
  */
 const fs = require('fs');
@@ -15,10 +15,11 @@ const { execFile } = require('child_process');
 const sight = require('../mapsight/lib/sight');
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const REPORTS = process.env.K_REPORTS || 'C:/AI Projects/Heroes 3/.tmp/k-reports';
-const ROOT = process.env.VMAPGEN_TEST_ROOT || 'C:/AI Projects/Heroes 3/VCMI/dmbtest';
+const PROJECT = (function up(d) { return fs.existsSync(path.join(d, 'TemplateFactory')) || path.dirname(d) === d ? d : up(path.dirname(d)); })(__dirname);
+const REPORTS = process.env.K_REPORTS || path.join(PROJECT, '.tmp', 'k-reports');
+const ROOT = process.env.VMAPGEN_TEST_ROOT || path.join(PROJECT, 'VCMI', 'dmbtest');
 const K_USER = require('path').join(require('os').homedir(), 'Documents', 'My Games', "Dead Man's Boots");
-const NODE_MODULES = 'C:/AI Projects/Heroes 3/VCMIMapGen/node_modules';
+const NODE_MODULES = path.join(PROJECT, 'VCMIMapGen', 'node_modules');
 const tips = arg('--tips', '').split(',').filter(Boolean).map(s => { const [n, d] = s.split(/=(.*)/s); return { n, d }; });
 const OUT = path.resolve(arg('--out', '.tmp/zone_links'));
 const RATIOS = arg('--ratios', 'default,0,1').split(',');

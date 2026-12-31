@@ -5,7 +5,7 @@
  * with the random artifact's template, AVArand, the yellow "ART" token. The
  * engine swaps the art only when it rolls a random artifact, never on a
  * concrete one (CGArtifact::pickRandomObject), so the token stayed on the map:
- * K found a Helm of the Alabaster Unicorn drawn that way (2026-09-27).
+ * the player found a Helm of the Alabaster Unicorn drawn that way (2026-09-27).
  *
  * A core artifact takes H3's own template, OBJECTS.TXT object 5 at its number
  * (h3data.js h3ObjectTemplates); an artifact whose config names its own map art

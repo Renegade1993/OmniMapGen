@@ -2,7 +2,7 @@
 /**
  * sight.js - read one map into a structure an agent can reason about, and run the structural checks on it.
  *
- * Works on any .vmap: ours, the engine's (tools/rmgdump), a map K's game wrote, or an original .h3m converted by
+ * Works on any .vmap: ours, the engine's (tools/rmgdump), a map the player's game wrote, or an original .h3m converted by
  * convert.py. Everything is computed from the map file itself, plus the zone sidecar when one lies beside it
  * (<map>.zones.json from the engine, <map>.vmap.zones.json from ours) and the asset index when VCMI_ROOT is set
  * (creature levels, factions, the terrains each object's art allows).
@@ -52,7 +52,7 @@ function index() {
 	INDEX = false;
 	if (!process.env.VCMI_ROOT) return INDEX;
 	try {
-		const { loadIndex, lookups } = require('../../tools/map_metrics');
+		const { loadIndex, lookups } = require('./map_metrics');
 		const ix = loadIndex();
 		const lk = lookups(ix);
 		const terrName = new Map();
@@ -151,7 +151,7 @@ function load(file) {
 	// all: every object the file has, the ones with no template too, which the engine reads all the same (R142)
 	const all = (Array.isArray(objects) ? objects : Object.values(objects)).filter(Boolean);
 	const M = { file, objs, all, levels, header, NL, W, H, idx, inb, terr, road, blocked, zones: loadZones(file, W, H) };
-	M.ground = i => !BLOCK_TERR.has(terr[i]);
+	const land1 = Uint8Array.from(terr, t => (BLOCK_TERR.has(t) ? 0 : 1)); M.ground = i => land1[i] !== 0;
 	M.approach = o => {
 		const vf = o.template.visitableFrom || ['+++', '+-+', '+++'];
 		const out = [];
@@ -306,7 +306,7 @@ function roads(M) {
 			size.push(n); pieces++;
 		}
 		// entrance joins: a road on a tile the building is visited from. A near miss is a road END within 3 tiles of a
-		// building none of whose visiting tiles has road: the road was heading there and stopped short (K's picture,
+		// building none of whose visiting tiles has road: the road was heading there and stopped short (the player's picture,
 		// 2026-10-01). A road merely passing within 3 tiles is not one (the engine roads few dwellings and banks).
 		const isEnd = (x, y) => {
 			if (!road[idx(l, x, y)]) return false;
@@ -375,7 +375,7 @@ function roads(M) {
 /**
  * The free region an object belongs to: its own visiting tiles' region, else the nearest free tile within 4 (a guarded
  * object's visiting tiles lie inside its guard's ring). Regions are bounded by guards, so on a map with no zone
- * sidecar (K's game writes none) they stand in for zones: a zone is one large region plus small pockets.
+ * sidecar (the player's game writes none) they stand in for zones: a zone is one large region plus small pockets.
  */
 function regionNear(M, o) {
 	const own = M.regionsOf(o);
@@ -417,6 +417,7 @@ function roadEnds(M) {
 			for (const [dx, dy] of N8) { if (!M.inb(x + dx, y + dy)) continue; const n = M.idx(l, x + dx, y + dy); if (M.road[n] && comp[n] < 0) { comp[n] = s; st.push(n); } }
 		}
 	}
+	const parts = new Map();   // the tiles of each piece of road, read when first asked
 	const armOf = (l, x0, y0) => {
 		const seen = new Set([`${x0},${y0}`]);
 		let cur = [x0, y0], prev = null;
@@ -465,7 +466,7 @@ function roadEnds(M) {
 				}
 			}
 		}
-		// "short of the door" (K, 2026-11-16, S281, "still seeing improper road terminations": a road ends beside a stack that stands in front of a house,
+		// "short of the door" (the player, 2026-11-16, S281, "still seeing improper road terminations": a road ends beside a stack that stands in front of a house,
 		// one or two tiles short of its door; the check called it proper because a door's approach tile lay in the 3x3 round the end): the end serves a
 		// town, mine, monolith or gate only through an approach tile, no entry tile of one lies on the end or beside it on a side, and one does lie within 3
 		if (e.kind === 'proper') {
@@ -480,8 +481,17 @@ function roadEnds(M) {
 					const i = M.idx(t.o.l, u, v);
 					return M.ground(i) && (!M.blocked[i] || walkerAt.has(i));
 				})));
-				if (front && d >= 1 && d <= 3) { e.kind = 'short of the door'; e.to = `${dests[0].kind} door ${d} tile(s) off`; }
+				// an end a corner off a door whose front is shut was called proper until December 31st, 2026: 19 on 102 maps, the pattern the player circled twice (S944, "illegally terminates"). It is one, however the door is shut; an end that
+				// stands at another building's own door on a side has arrived there
+				const there = touch.some(t => t.kind !== 'monster' && !t.o.pickup && t.o.l === l && t.o.entr.some(([ex, ey]) => Math.abs(ex - x) + Math.abs(ey - y) <= 1));
+				if (!there && d >= 1 && d <= 3) { e.kind = 'short of the door'; e.to = `${dests[0].kind} door ${front ? `${d} tile(s) off` : 'a corner off, its front shut'}`; }
 			}
+		}
+		// a road of fewer than eight tiles that touches one town, mine, portal or gate alone leads nowhere: two tiles before a town's gate passed as arrived (S944, the Reviewer, finding 33, December 31st, 2026)
+		if (e.kind === 'proper') {
+			if (!parts.size) for (let i = 0; i < comp.length; i++) if (comp[i] >= 0) { if (!parts.has(comp[i])) parts.set(comp[i], []); parts.get(comp[i]).push(i); }
+			const mine = parts.get(c);
+			if (mine.length < 8) { const has = new Set(mine), to = M.objs.filter(o => o.l === l && ROAD_DEST.has(o.cls) && o.entr.some(([ex, ey]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => M.inb(ex + a, ey + b) && has.has(M.idx(l, ex + a, ey + b))))); if (to.length < 2) { e.kind = 'a stub'; e.to = `${mine.length} tile(s) of road at one door`; } }
 		}
 		// an end inside a stack's ring stays proper for the pictures' count; the rule checker names it too (S781, the Reviewer's C1)
 		if (e.kind === 'proper' && !touch.some(t => ROAD_DEST.has(t.kind)) && guard) { const a = armOf(l, x, y); if (a.arm >= 2) e.stack = touch.some(t => t.kind !== 'monster') ? 'at an object' : 'at a stack'; }
@@ -492,6 +502,15 @@ function roadEnds(M) {
 			if (a.arm >= 2) e.kind = touch.filter(t => t.kind !== 'monster').length ? 'at an object' : 'at nothing';
 		}
 		out.push(e);
+	}
+	// road on ground no hero walks, one entry for each stretch (S190, finding 34), and a branch that comes to no door but has no end, a ring or a curl (S944, finding 35)
+	for (let l = 0; l < M.NL; l++) {
+		const n = M.W * M.H, R = new Set(), door = new Set(), said = new Set(); for (let c = 0; c < n; c++) if (M.road[l * n + c]) R.add(c);
+		const hard = c => /^(rc|ro|wt|wa)$/.test(M.terr[l * n + c]);
+		for (const s of R) { if (!hard(s) || said.has(s)) continue; const q = [s]; said.add(s); for (let h = 0; h < q.length; h++) for (const [dx, dy] of N8) if (M.inb(q[h] % M.W + dx, ((q[h] / M.W) | 0) + dy)) { const u = q[h] + dy * M.W + dx; if (R.has(u) && hard(u) && !said.has(u)) { said.add(u); q.push(u); } }
+			out.push({ l, at: [s % M.W, (s / M.W) | 0], touch: [], doors: [], kind: /^(wt|wa)$/.test(M.terr[l * n + s]) ? 'in the sea' : 'on rock', to: `${q.length} tile(s)` }); }
+		for (const o of M.objs) if (o.l === l && ROAD_DEST.has(o.cls)) for (const [ex, ey] of o.entr) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (M.inb(ex + dx, ey + dy)) door.add((ey + dy) * M.W + ex + dx);
+		for (const b of require('./roadbranches').deadBranches(R, M.W, c => door.has(c))) if (b.tiles.length > 1) out.push({ l, at: [b.at % M.W, (b.at / M.W) | 0], touch: [], doors: [], kind: 'a ring', to: `${b.tiles.length} tile(s) that come to no door` });
 	}
 	return out;
 }
@@ -517,7 +536,7 @@ function census(M) {
 }
 
 /**
- * Objects whose art does not belong on the ground they stand on (K's well on wasteland, 2026-10-01).
+ * Objects whose art does not belong on the ground they stand on (the player's well on wasteland, 2026-10-01).
  * Core ground: the corpus rule the generator itself uses (src/biome/terrainArt.js, from 71 game-made maps), because the
  * asset index holds only the mods' templates for most core arts. Mod ground (wasteland, highlands, ...): the index's
  * allowedTerrains for that art when the index has it, else the corpus when it shows the art on one core ground only.
@@ -536,7 +555,7 @@ function coreArts() {
 	const dir = process.env.MAPSIGHT_H3DATA || (process.env.VCMI_USER_DIR && path.join(process.env.VCMI_USER_DIR, 'Data'));
 	if (!dir) return CORE_ARTS;
 	try {
-		const { readLod, TERRAINS } = require('../../tools/extract_h3_templates');
+		const { readLod, TERRAINS } = require('./h3lod');
 		let txt = null;
 		for (const f of ['H3ab_bmp.lod', 'H3bitmap.lod']) if (!txt && fs.existsSync(path.join(dir, f))) txt = readLod(path.join(dir, f)).read('Objects.txt');
 		if (!txt) return CORE_ARTS;
@@ -572,7 +591,7 @@ function terrainLegality(M) {
 				bad.push({ o, terrain: CORE[short], allowed: e ? Object.keys(e.terrains) : ['?'], by: 'corpus' });
 				continue;
 			}
-			// where the corpus has too few sightings to say, the game's own table (OBJECTS.TXT) does: the oasis on dirt (K, 2026-10-22), sand only
+			// where the corpus has too few sightings to say, the game's own table (OBJECTS.TXT) does: the oasis on dirt (the player, 2026-10-22), sand only
 			const core = coreArts(), own = core && core.get(art.replace(/^.*\//, ''));
 			const e = ART[art] || ART[art.replace(/^.*\//, '')];
 			if (own && !o.pickup && o.visitable && (!e || e.n < 20) && !own.has(CORE[short])) bad.push({ o, terrain: CORE[short], allowed: [...own], by: 'Objects.txt' });
@@ -655,7 +674,7 @@ function analyse(file) {
 		neutral_dragon_surface: c.filter(d => d.dragon && d.o.l === 0).length,
 		// guarded means access is blocked: every visiting tile lies inside a guard's ring or in a small pocket of free
 		// ground (30 tiles or less) whose only way out is through a ring. A guard standing near but not in the way does
-		// not count (K, 2026-10-01: "its not the distance, its the spatial relationship. the guards have to block access")
+		// not count (the player, 2026-10-01: "its not the distance, its the spatial relationship. the guards have to block access")
 		high_open: share(of('high'), e => openAccess(M, e.o)),
 		dwelling_open: share(of('dwelling'), e => openAccess(M, e.o)),
 		prize_open: g.filter(e => /Relic|Major|pandora/i.test(e.o.type) && openAccess(M, e.o)).length,
@@ -676,7 +695,7 @@ function analyse(file) {
 		road_end_short: re.filter(e => e.kind === 'short of the door').length,
 		town_joined: (() => { const k = r.map(x => x.joins.byKind.town || { n: 0, joined: 0 }); const n = k.reduce((a, b) => a + b.n, 0); return n ? k.reduce((a, b) => a + b.joined, 0) / n : null; })(),
 		// zones (or, with no sidecar, regions) without a town that hold neutral dragon dwellings: Coldshadow's central
-		// dragon caches are junction zones like that (K, 2026-10-01: "the non-town coldshadows central dragon cache ones")
+		// dragon caches are junction zones like that (the player, 2026-10-01: "the non-town coldshadows central dragon cache ones")
 		dragon_zones_no_town: (() => {
 			const key = d => (d.zone !== undefined ? `z${d.zone}` : `r${d.region}`);
 			const townKeys = new Set(M.objs.filter(o => o.cls === 'town').map(o => {

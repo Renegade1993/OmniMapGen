@@ -1,5 +1,5 @@
 /**
- * art_family.js - objects whose art belongs to one terrain family standing on ground that is not that family's (K, 2026-10-04:
+ * art_family.js - objects whose art belongs to one terrain family standing on ground that is not that family's (the player, 2026-10-04:
  * "still seeing the frozen well in a highlands biome"). Ground the corpus knows (the eight core terrains): the corpus rule of
  * terrainArt.js. Ground it does not (a mod's highlands, deadland, wasteland...): an art that real maps stood on fewer than four
  * core grounds, unless the object is one a map cannot do without. The game's own table calls most of these legal, which is why

@@ -4,7 +4,7 @@
  * the one that can, over ground no permanent object blocks, on its own level or through a gate or monolith pair.
  *
  * The engine's Coldshadow's Fantasy maps have one road net each, every town on it (12 seeds, 25 of 25 towns joined by
- * road to a start). Ours had 4 to 11 nets and 12 to 22 of 25 towns joined (MapGen Dev's look at K's route and
+ * road to a start). Ours had 4 to 11 nets and 12 to 22 of 25 towns joined (MapGen Dev's look at the player's route and
  * .tmp\opus-seeing\roadweb.js, 2026-10-02): roads laid zone by zone, with some links carrying none, left whole groups
  * of towns on islands of road. Each round: the nets are found and joined through link pairs whose ends both have road
  * on a way in; the start nets grow by a breadth-first search over passable ground to the nearest tile of another net

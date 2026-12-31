@@ -1,5 +1,5 @@
 /**
- * start-dig.test.js - a free-layout map keeps every player's start in one walkable piece (K, 2026-10-10: 108x108 four players seed 670084743 with
+ * start-dig.test.js - a free-layout map keeps every player's start in one walkable piece (the player, 2026-10-10: 108x108 four players seed 670084743 with
  * Biome connections 0.35 and Portal share 0 came out as two pieces, red and tan against blue and green; the fill gave everything to one piece and
  * left the other's zones bare). The pocket pass digs a start shut in by zone borders out through them as a last resort and puts a guard on the hole.
  */
@@ -61,7 +61,7 @@ const DIG_ARGS = seed => ['--w', '108', '--h', '108', '--players', '4', '--human
 	'--bio.interconnectivity', '0.35', '--bio.interconnectPortal', '0', '--bio.openPathNoRoad', '0.5', '--bio.openPathRoad', '0.5',
 	'--bio.borderSolidity', '0.7', '--bio.compOnly', '0'];
 
-// K's own seed: every start in one walkable piece (the rule, K 2026-10-10). Rewritten 2026-11-07 (the suite's debt): this seed no longer needs the border dig (the zone cut it
+// the player's own seed: every start in one walkable piece (the rule, the player 2026-10-10). Rewritten 2026-11-07 (the suite's debt): this seed no longer needs the border dig (the zone cut it
 // drew changed with the generator), so its log no longer says "dug out through them", and that line was asserted here with the rule.
 test('108x108, four players, Biome connections 0.35, no portals, seed 670084743: all four starts are in one walkable piece', { timeout: 300000 }, () => {
 	const { r, out } = generate(DIG_ARGS('670084743'));

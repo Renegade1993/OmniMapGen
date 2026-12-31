@@ -10,7 +10,7 @@ const { genEnv, testTmp } = require('./_vcmi');
 
 const make = (name, args, env = {}) => {
 	const out = path.join(testTmp(), name);
-	const run = spawnSync(process.execPath, [path.join(__dirname, '..', 'src', 'main', 'generate-cli.js'), '--players', '2', '--seed', '7', '--out', out, ...args],
+	const run = spawnSync(process.execPath, [path.join(__dirname, '..', 'src', 'main', 'generate-cli.js'), '--players', '2', '--seed', '7', '--template', 'Classic Scenarios', '--bio.scenario', '2', '--out', out, ...args],
 		{ env: { ...genEnv(), ...env }, encoding: 'utf8', timeout: 600000, windowsHide: true });
 	return { run, out, said: `${run.stdout}${run.stderr}` };
 };
@@ -24,10 +24,10 @@ test('a planned map that fails is made again without a plan, and a map comes out
 	assert.strictEqual(options(r.out).noplan, '1');
 });
 
-test('a map that cannot be planned has no type: under 72, and a plain 72 is planned', () => {
+test('the scenario Open Country is planned at 36 and at 72 (S951)', () => {
 	const small = make('plan-small.vmap', ['--w', '36', '--h', '36']);
 	assert.strictEqual(small.run.status, 0, small.said.slice(-600));
-	assert.doesNotMatch(small.said, /classic type:|the map's plan/);
+	assert.match(small.said, /classic type: Open Country[\s\S]*the map's plan/);
 	const plain = make('plan-72.vmap', ['--w', '72', '--h', '72']);
 	assert.strictEqual(plain.run.status, 0, plain.said.slice(-600));
 	assert.match(plain.said, /classic type: Open Country[\s\S]*the map's plan/);

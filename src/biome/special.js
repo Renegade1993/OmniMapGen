@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Special buildings (S350, K 2026-11-19: "Special buildings (slider on the Treasure page)", after the S343 census of the originals): the trading posts,
+ * Special buildings (S350, the player 2026-11-19: "Special buildings (slider on the Treasure page)", after the S343 census of the originals): the trading posts,
  * universities, sanctuaries, hill forts, cartographers, signs and one-way monolith pairs the original scenarios have and the generator never wrote.
  *
  * Each kind is drawn per fill (one biome) at the originals' rate per 1,000 ground tiles, times the player's "Special buildings" slider (1x is the
@@ -22,9 +22,9 @@ const RATES = {
 	cartographer: [0.031, 0.099],
 	sign: [0.319, 0.436],
 	oneWay: [0.150, 0.263],
-	// S052 (K, 2026-10-31: "let's do a full scan for any buildings not placed on my map that should have been (vanilla and mods)"): the kinds the original maps have and no generated map ever had (neverlaid.js, specialrates.js, the same 127
+	// S052 (the player, 2026-10-31: "let's do a full scan for any buildings not placed on my map that should have been (vanilla and mods)"): the kinds the original maps have and no generated map ever had (neverlaid.js, specialrates.js, the same 127
 	// scenarios and the same count, 2026-12-25). A swan pond is on grass, earth and swamp there and a magic spring on stones: their rates are per 1,000 tiles of those grounds. Left out: the market of time (one map of 127), quest guards,
-	// garrisons and the special grounds (Kaylan's word is wanted for those), and what a sea has, which waterfill.js lays
+	// garrisons and the special grounds (the player's word is wanted for those), and what a sea has, which waterfill.js lays
 	swanPond: [0.22, 0.10],   // 0.32 to 1,000 tiles of its own grounds there, but those are two thirds of their land and nearly all of ours (kindrates.js: 0.37 to 1,000 tiles of land, theirs 0.14 to 0.23)
 	coverOfDarkness: [0.096, 0.099],
 	eyeOfTheMagi: [0.171, 0.206],
@@ -81,7 +81,7 @@ function hasKind(seed, key) {
 }
 const enabled = () => process.env.VMAPGEN_SPECIAL_BUILDINGS !== '0';
 
-// The four states of the Special buildings control (S388, K: "Template, Random, Off and On/Forced ... the player can leave it to the template, make it completely random, have it off
+// The four states of the Special buildings control (S388, the player: "Template, Random, Off and On/Forced ... the player can leave it to the template, make it completely random, have it off
 // always, or have it on always", with the amount slider as Water content has Amount of water). specialMode: 0 Template, 1 Random, 2 Off, 3 On.
 const MODE_NAMES = ['Template', 'Random', 'Off', 'On'];
 /** Whether a fill may draw special buildings: any open-layout biome (no zoneMeta), and on a named template only a neutral zone when the mode forces them (never a start zone). */

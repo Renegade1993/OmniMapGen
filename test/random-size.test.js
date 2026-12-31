@@ -1,5 +1,5 @@
 /**
- * random-size.test.js - the map-size row's Random (K, 2026-10-04: "we need a random map size button"). --w random (or -1) picks a size
+ * random-size.test.js - the map-size row's Random (the player, 2026-10-04: "we need a random map size button"). --w random (or -1) picks a size
  * from the row, the same one for the same seed, and not one too small for the players.
  */
 'use strict';

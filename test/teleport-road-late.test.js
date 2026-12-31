@@ -1,7 +1,7 @@
 /**
  * teleport-road-late.test.js - the originals' rule for roads at portals (S477). Until 2026-11-22 this test asked that every subterranean gate and
  * monolith have road on or beside its visiting tile when road can reach it (mapsight teleportsOffRoad); the originals do the opposite: the door has a road
- * on about one portal in ten (two-way monoliths 9.8 percent, gates 9.3, one-way 3.4 of 1,116 portal objects, the Checker's table), and K said "its not
+ * on about one portal in ten (two-way monoliths 9.8 percent, gates 9.3, one-way 3.4 of 1,116 portal objects, the Checker's table), and the player said "its not
  * necessary to put a road to every portal, but every portal to a road should go to a portal with a road" (S046) and "the road connects to the monolith's
  * front by running underneath it" (S053). So on 72x72 four players two levels seed 12: no door with a road whose pair's door has none, and no road over
  * the picture's other cells. The road still arrives from the late passes where a portal carries one (the gate (49,23) on level 1 of this seed was the old case).

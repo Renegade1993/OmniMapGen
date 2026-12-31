@@ -1,5 +1,5 @@
 /**
- * classic-feel.test.js - Classic draws each map's feel (S340, K 2026-11-19: "some should feel exactly like old school heroes, some should feel like VCMI/HOTA
+ * classic-feel.test.js - Classic draws each map's feel (S340, 2026-11-19: "some should feel exactly like old school heroes, some should feel like VCMI/HOTA
  * nostalgia, but not all"). The draw comes from the seed, one in five maps lands at each end, a lever the player named is never touched, feel 1 is the
  * Nostalgia band as it is, feel 0 moves the levers to the originals' side, and the draw goes in the map's random line.
  */

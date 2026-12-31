@@ -1,5 +1,5 @@
 /**
- * keymaster-way-out.test.js - S638 and S042 (K, 2026-11-02: "I swore the only path through to the rest of the map was through another player's area"): a
+ * keymaster-way-out.test.js - S638 and S042 (the player, 2026-11-02: "I swore the only path through to the rest of the map was through another player's area"): a
  * keymaster area (src/biome/keymaster.js) is never put on the only way out of a start that enters no other start's zone. No map is generated here.
  */
 'use strict';

@@ -1,7 +1,7 @@
 /**
  * terrain-art-mod-ground.test.js - ground a mod adds does not get an art that belongs to another ground.
  *
- * K, 2026-10-03/04: "still seeing the frozen well in a highlands biome". The corpus knows the eight core grounds, and for
+ * the player, 2026-10-03/04: "still seeing the frozen well in a highlands biome". The corpus knows the eight core grounds, and for
  * anything else terrainArt.js used to keep the art asked for, so a snow-only well (AVXwlsn0, 63 of 63 sightings on snow)
  * stood on highlands, wasteland and deadland. On mod ground a type now keeps an art that real maps stood on at least four
  * core grounds, takes one of those otherwise, and is refused when it has none; what a map cannot do without keeps its art.

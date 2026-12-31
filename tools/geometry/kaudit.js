@@ -1,4 +1,4 @@
-// tools/geometry/kaudit.js: K's newest generated maps, per map: size, levels, neutral dragon dwellings (by level), starts (by level),
+// tools/geometry/kaudit.js: the player's newest generated maps, per map: size, levels, neutral dragon dwellings (by level), starts (by level),
 // towns per start zone. node kaudit.js [N]
 const fs = require('fs'), path = require('path');
 const sight = require('../mapsight/lib/sight');

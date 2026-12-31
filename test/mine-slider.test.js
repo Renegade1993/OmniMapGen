@@ -1,5 +1,5 @@
 /**
- * mine-slider.test.js - the Mines slider on a template map (K, 2026-10-04: the slider adjusts around the default for the map and
+ * mine-slider.test.js - the Mines slider on a template map (the player, 2026-10-04: the slider adjusts around the default for the map and
  * template, as the Neutral town slider does). A zone's template mines times the slider; 1x leaves them as they are.
  */
 'use strict';

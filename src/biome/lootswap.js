@@ -177,7 +177,7 @@ function swapLoot(plan, W, H, l, blocked, OCCUPIED, REMOVABLE, blockingCells, vi
 		if (stillOpen <= keepOpen && !DEAREST.has(h.type)) break;
 		const z = zone(h);
 		// visited from the same sides as the dear pile: a lost wagon, visited from below only, traded onto a relic's tile whose lower side was
-		// taken, and it and the Goblin Tower it stood below were sealed (K's October 18th seed 1244039256, (107,77)). VMAPGEN_SWAP_SAME_SIDES=0 off.
+		// taken, and it and the Goblin Tower it stood below were sealed (the player's October 18th seed 1244039256, (107,77)). VMAPGEN_SWAP_SAME_SIDES=0 off.
 		const sides = o => JSON.stringify((o.template && o.template.visitableFrom) || ['+++', '+-+', '+++']);
 		const cand = lows.filter(o => !used.has(o) && zone(o) === z && (process.env.VMAPGEN_SWAP_SAME_SIDES === '0' || sides(o) === sides(h)))
 			.sort((a, b) => LOW.indexOf(a.type) - LOW.indexOf(b.type) || (Math.abs(a.x - h.x) + Math.abs(a.y - h.y)) - (Math.abs(b.x - h.x) + Math.abs(b.y - h.y)));

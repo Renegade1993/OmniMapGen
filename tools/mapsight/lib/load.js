@@ -1,6 +1,6 @@
 'use strict';
 /**
- * load.js - does the real game load and play the map? K, 2026-10-01: "engineer these gaps away" (nothing checked that
+ * load.js - does the real game load and play the map? the player, 2026-10-01: "engineer these gaps away" (nothing checked that
  * the game shows what the file says). Wraps the team's real-engine loader, `.tmp\opus\modmap_load.py`: it copies the map
  * into VCMI\dmbtest, starts the client with --testmap on an invisible desktop (kill-on-close job, hard deadline 150 s)
  * and reads the client log: objects or templates the engine refused, errors, whether the AI plays.

@@ -1,7 +1,7 @@
 /**
  * ring-to-starts.test.js
  *
- * S634 (K, 2026-11-29, his 200x200 six-player Coldshadow's Fantasy game, seed 829015609: "purple has to go all the way through these mid-biomes to my
+ * S634 (the player, 2026-11-29, his 200x200 six-player Coldshadow's Fantasy game, seed 829015609: "purple has to go all the way through these mid-biomes to my
  * base biome and past it to get to the mid through my front door ... being locked out of dragon and high-tier biomes by another player's front door"; the
  * same on November 2nd: "the only path through to the rest of the map was through another player's area"). On a one-level map the template's junctions
  * ring the centre zone (plan.js surfaceCluster); the ring's slots went to the junctions in zone order, so a junction served by two starts on the left of the
@@ -27,7 +27,7 @@ const run = starts => surfaceCluster(zones, conns, W, H, 0, forced, starts);
 const place = o => ({ owner: o[0], x: o[1], y: o[2], l: 0 });
 
 test('six players on the left and right edges: each junction stands on the side of the starts it serves', () => {
-	// K's game: zones 1, 2 (junction 17) on the left, 3, 4 (junction 18) on the right, 5 top left (junction 19), 8 top right (junction 20)
+	// the player's game: zones 1, 2 (junction 17) on the left, 3, 4 (junction 18) on the right, 5 top left (junction 19), 8 top right (junction 20)
 	const a = run([[1, 23, 115], [2, 30, 175], [3, 182, 117], [4, 169, 177], [5, 23, 23], [8, 178, 21]].map(place));
 	assert.ok(left(a[at(17)].x), `junction 17 serves starts 1 and 2 on the left: ${JSON.stringify(a[at(17)])}`);
 	assert.ok(!left(a[at(18)].x), `junction 18 serves starts 3 and 4 on the right: ${JSON.stringify(a[at(18)])}`);
@@ -56,9 +56,9 @@ test('starts already beside the order the ring had: nothing moves', () => {
 	assert.strictEqual(slotOf(a[at(20)]), 'top-right');
 });
 
-// the layout pick on K's own game: the kept layout has every seated start's way (its door link and the link on to a junction) on a shared border, and no start zone starved
+// the layout pick on the player's own game: the kept layout has every seated start's way (its door link and the link on to a junction) on a shared border, and no start zone starved
 // seeds 4 and 5: the draw with the fewest links missing parts a start from its way, another one with as many does not (S754, 2026-12-25)
-for (const [seed, name] of [['829015609', 'K\'s 200x200 six-player game (seed 829015609)'], ['4', '200x200 six players, seed 4'], ['5', '200x200 six players, seed 5']]) test(`${name}, layout only: the kept layout has no chain link missing and no start zone starved`, { timeout: 300000 }, () => {
+for (const [seed, name] of [['829015609', 'The player\'s 200x200 six-player game (seed 829015609)'], ['4', '200x200 six players, seed 4'], ['5', '200x200 six players, seed 5']]) test(`${name}, layout only: the kept layout has no chain link missing and no start zone starved`, { timeout: 300000 }, () => {
 	const { spawnSync } = require('child_process');
 	const path = require('path');
 	const { genEnv } = require('./_vcmi');

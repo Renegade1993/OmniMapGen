@@ -1,4 +1,4 @@
-"""make_grid.py - the run grid for the engine-against-ours harness (K, 2026-10-01).
+"""make_grid.py - the run grid for the engine-against-ours harness (2026-10-01).
 
 Reads the engine's own template table (templates.txt, from `VCMI_rmg.exe --list-templates`: name, players,
 humans, min size, max size, water allowed, zone count) and writes a grid of jobs, each legal for its

@@ -1,5 +1,5 @@
 /**
- * med-dragon-isles.test.js - on a one-level Mediterranean the template's dragon junctions are islands in the middle of the sea (K,
+ * med-dragon-isles.test.js - on a one-level Mediterranean the template's dragon junctions are islands in the middle of the sea (the player,
  * 2026-10-12, his XL Mediterranean on Coldshadow's Fantasy: "Coldshadow dragon junctions are on the edges. Would prefer these either as
  * a large single island or four smaller ones in the middle"). Each junction's land lies on pieces off the map's edge that hold no other
  * zone's land, and every dragon dwelling stands within 30% of the side from the centre. Before: the junctions were on the land ring, and

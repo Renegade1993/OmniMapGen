@@ -1,6 +1,6 @@
 # Coldshadow: plan for making ours match the engine (Opus Map Vision, 2026-10-01, branch opus-coldshadow)
 
-Worktree `.tmp\opus-wt`, branch `opus-coldshadow` (from `mapsight`). Not for `main` until K and the lane accept it.
+Worktree `.tmp\opus-wt`, branch `opus-coldshadow` (from `mapsight`). Not for `main` until the player and the lane accept it.
 Judge every step with `tools\mapsight` against the engine's Coldshadow (`.tmp\opus-seeing\engine_matched`): report
 (target 1 to 3 definite flags for this template), road ends (none improper), patches, minimap, neighbours, walk.
 
@@ -49,5 +49,5 @@ Not side by side, not in town areas, sealed behind a guard (engine 100%).
 
 ## Settings
 
-Compare ours made with the same template, size, levels and players as the engine (engine run with compOnly 0); K's
-own game uses his preset and mods, checked last with `report --maps <his map> --as <id>`.
+Compare ours made with the same template, size, levels and players as the engine (engine run with compOnly 0); the player's
+own game uses their preset and mods, checked last with `report --maps <his map> --as <id>`.

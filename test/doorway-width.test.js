@@ -1,7 +1,7 @@
 /**
  * doorway-width.test.js
  *
- * S586 (K, 2026-11-28, on the doorway guard of his Jebus Cross 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a
+ * S586 (the player, 2026-11-28, on the doorway guard of his Jebus Cross 108 water 0.3 seed 2 map, S578): "Both: wider doorways and no wide creature on a
  * narrow one." Part one: a zone line's doorway is two cells wide, not one. The rim band (boundaries.js addRimBand) cuts one path through the
  * band; each cell of it that steps across the line now has the cell beside it held open, in its own zone, so the guard that stands on the
  * crossing cell has free ground to a side. This file pins that on a straight zone line and on a diagonal one (a line that runs in steps has no

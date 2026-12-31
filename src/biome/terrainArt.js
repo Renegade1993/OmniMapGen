@@ -1,7 +1,7 @@
 /**
  * terrainArt.js - the art a building has on the ground it stands on.
  *
- * K, 2026-09-30: a frost well and a lean-to on dirt and lava biomes. The game gives most
+ * the player, 2026-09-30: a frost well and a lean-to on dirt and lava biomes. The game gives most
  * buildings one template per ground (a frost well for snow, a plain one for grass, a
  * rough one for lava and caves) and some have no template for a ground at all (the
  * lean-to is snow only). The harvest behind economy.templates.json kept one art per type,
@@ -47,7 +47,7 @@ const MIN_CHANCE = 3;
 function artFor(type, subtype, tpl, short, rng, keepOwn = true) {
 	// a mod's ground answers as the core ground it is nearest (setKin); what the corpus refuses there falls back to the mod-ground rule
 	// the kin's draws come from a stream of their own (KIN_RNG) and the old answer is drawn as before, so the shared stream moves exactly as it
-	// did and the fix changes art only (the Reviewer, 2026-11-03: the shared draws moved 2,571 of 2,846 objects on K's seed)
+	// did and the fix changes art only (the Reviewer, 2026-11-03: the shared draws moved 2,571 of 2,846 objects on the player's seed)
 	if (false && !CORE[short] && KIN.has(short)) { const old = modGroundArt(type, tpl, byType.get(`${type}|${subtype || 'object'}`) || byType.get(`${type}|${type}`), rng); if (old === null) return null; const r = artFor(type, subtype, tpl, KIN.get(short).short, KIN_RNG, false); return r === null ? old : r; }
 	const terrain = CORE[short];
 	const arts = byType.get(`${type}|${subtype || 'object'}`) || byType.get(`${type}|${type}`);
@@ -71,7 +71,7 @@ function artFor(type, subtype, tpl, short, rng, keepOwn = true) {
 
 
 // Where the corpus has no say (a type seen fewer than MIN_SEEN times, or never), the game's own table does: an art OBJECTS.TXT lists keeps
-// to the grounds its rows name, as the engine's canBePlacedAt does; an art it does not list (a mod's) stays as asked. K, 2026-10-22: "Oasis
+// to the grounds its rows name, as the engine's canBePlacedAt does; an art it does not list (a mod's) stays as asked. the player, 2026-10-22: "Oasis
 // in dirt, where it shouldnt be" (the oasis AVXosis0 is sand only there; the corpus had six sightings). VMAPGEN_ART_GAME_TABLE=0 off.
 let ART_TERRAINS;
 // the pickups' rows name dirt only, and the game places them on every ground (the corpus: gold, ore, scrolls, random artifacts everywhere)
@@ -86,7 +86,7 @@ function gameTable(type, tpl, terrain) {
 }
 
 // Ground a mod adds (highlands, deadland, dunes, wasteland, stardust...) has no corpus data, and an art kept as asked stood a snow
-// well in a highlands biome (K, 2026-10-03/04: "still seeing the frozen well in a highlands biome"; the 72x72 map s28307801 had
+// well in a highlands biome (the player, 2026-10-03/04: "still seeing the frozen well in a highlands biome"; the 72x72 map s28307801 had
 // AVXwlsn0, snow only, at (65,65)). The game's rule for ground a template does not name is the template's "any land" case: an art
 // the original table lets stand on every land ground. The corpus says which arts those are: one that real maps stood on at least
 // NEUTRAL_MIN different core grounds. On mod ground a type keeps its art if that one is neutral, takes a neutral art of the type
@@ -146,7 +146,7 @@ function artNeutral(animation) {
 }
 const essential = type => ESSENTIAL.test(String(type || ''));
 
-// A mod's ground and the core ground it is nearest (K, 2026-11-02, item 22: "the map generator is trying to figure out what type of town
+// A mod's ground and the core ground it is nearest (the player, 2026-11-02, item 22: "the map generator is trying to figure out what type of town
 // it is and match a generation type to a terrain type it doesn't implicitly know"; the grass ore pit with its green rim stood on plateau,
 // a newtown-terrains ground the corpus knows nothing of, because a mine keeps the art it was asked for on mod ground). Read from the
 // ground's own terrains.json, no list of mods: a ground that plays a core ground's music is that ground's kin (plateau plays Rough.mp3,
@@ -184,7 +184,7 @@ const kinOf = short => (KIN.get(short) || {}).short || null;
 /**
  * After placement, an object on a mod ground takes its kin's art where that art has the same footprint (mask and visitableFrom), so
  * nothing moves and no other draw changes (the Reviewer, 2026-11-03: drawn during placement, the kin moved 2,491 of 2,846 objects on
- * K's seed). objects: the map's list; groundAt(o) -> the two-letter ground under its visiting tile; mineArt(subtype, kin) -> the
+ * the player's seed). objects: the map's list; groundAt(o) -> the two-letter ground under its visiting tile; mineArt(subtype, kin) -> the
  * mine template the table gives the kin. painted(o) -> the core ground laid under it after it was placed (a town's patch in an open field, S728: snow pits and
  * sawmills stood white on grass), or null. Returns the number swapped.
  */
@@ -192,7 +192,7 @@ function kinSwap(objects, groundAt, mineArt, freeTile = null, painted = null) {
 	let n = 0;
 	if (!KIN.size && !painted) return 0;
 	// the cells that block or are visited, counted from the bottom-right corner as the game anchors a picture; drawn-only cells ('V') may differ,
-	// since they move nothing (the rough gold mine and crystal cavern are one drawn row taller than the grass ones; K item 22). VMAPGEN_KIN_FULL_MASK=1
+	// since they move nothing (the rough gold mine and crystal cavern are one drawn row taller than the grass ones; the player item 22). VMAPGEN_KIN_FULL_MASK=1
 	// asks for the whole mask as before.
 	const solid = m => { const out = []; const h = m.length; for (let r = 0; r < h; r++) { const line = String(m[r]); const w = line.length; for (let c = 0; c < w; c++) if ('BHAT'.includes(line[c])) out.push(`${w - 1 - c},${h - 1 - r},${line[c]}`); } return out.sort().join(';'); };
 	const same = (a, b) => (process.env.VMAPGEN_KIN_FULL_MASK === '1' ? JSON.stringify(a.mask) === JSON.stringify(b.mask) : solid(a.mask) === solid(b.mask))
@@ -325,7 +325,7 @@ function artsOf(type, subtype) {
 }
 
 /**
- * Every building, mine and pickup of a finished map in the picture of the ground it stands on (rules R68, R130; Kaylan: "incorrect resource generation in my biome ... needs a systemic fix", "still seeing the frozen well in a highlands biome"):
+ * Every building, mine and pickup of a finished map in the picture of the ground it stands on (rules R68, R130; the player: "incorrect resource generation in my biome ... needs a systemic fix", "still seeing the frozen well in a highlands biome"):
  * a planned map lays its patches and moves its loot after the pictures were drawn (S779, 2026-12-27: 60 on 16 maps). The first art of the type's own ground whose blocked and visited tiles are the same goes on; one with others where
  * reshape(object, art) says it fits and makes the room. Core grounds only; a mod's art only where the map carries that mod already.
  * wearGround({ objects, groundAt(o), mineArt(subtype, ground), rng, reshape, enters(o, art): whether a hero can still come to it in that picture }) -> { put, left: [object] }
