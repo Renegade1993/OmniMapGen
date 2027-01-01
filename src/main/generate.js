@@ -5316,6 +5316,11 @@ async function generateMap(params) {
 		}
 		if (Object.values(free).some(Boolean)) console.error(`[gen] starts let out: ${free.gone} stack(s) that shut a start in taken off, ${free.moved} moved aside, ${free.kept} only guard(s) of a dear thing left in the way (${free.weakened} weakened), ${free.open} portal(s), mine(s) or low dwelling(s) left unguarded, ${free.shut} start(s) still shut${notes.length ? `; ${notes.join('; ')}` : ''}`);
 	}
+	// the same number and class of artifacts at every start (S1011): asked here, after the last pass that moves, drops or adds a pile
+	if (process.env.VMAPGEN_EVEN_STARTS !== '0') {
+		const a = require('../biome/plan').evenStartArtifacts(objects, plans.map(pl => pl && pl.zone), params.mapW, (l, x, y) => /^(wt|wa|rc)|^..\d+[_|+-]p/.test(String(((tilesByLevel[levels[l].name] || [])[y] || [])[x])));
+		if (a) console.error(`[gen] the starts' artifacts evened: ${a}`);
+	}
 	// the roads of the finished map asked once more, both levels together, after the last pass that moves or takes a building (biome/roadlast.js finishRoads; S944, S046, S477). Nothing touches a road after this
 	{
 		const { finishRoads } = require('../biome/roadlast'), ROAD9 = /^(..\d+[_|+-])(p[a-z])(\d+)([_|+-])(.*)$/, BARE9 = /^(..\d+[_|+-])(.*)$/, plain9 = require('../biome/artpass').isPlainScenery, off9 = new Set(plans.flatMap(pl => pl.yielded || [])), offAt = new Set([...off9].map(o => o.instanceName));
@@ -5346,6 +5351,20 @@ async function generateMap(params) {
 		const rows = tilesByLevel[lv.name]; if (!rows) continue; const behind = new Set([...castleClear(li), ...riverOff(li)]);
 		const r = require('../biome/riverhide').hideRiverEnds({ last: true, W: params.mapW, H: params.mapH, rows, objects: objects.filter(o => (o.l || 0) === li), road: c => li === 0 && undrawnRoad.has(c), shut: c => behind.has(c), pixels: require('../biome/content').artPix, solve: solveRiverTiles, flips: FLIP_CODES, rng: xorshift(((params.seed || 1) ^ 0x6c617374 ^ (li * 7919)) >>> 0) });
 		if (r) console.error(`[gen] level ${li}: river ends left open by a later pass: ${r.on} tile(s) put on under a picture, ${r.back + r.cut} taken back, ${r.gone} gone; ${r.tiles[0]} river tiles, now ${r.tiles[1]}`);
+	}
+	// nothing to pick up lies in a river (R23, S1011): the evening of the starts gives ground back that a river was already drawn through
+	if (process.env.VMAPGEN_EVEN_STARTS !== '0') for (const [li, lv] of levels.entries()) {
+		const rows = tilesByLevel[lv.name]; if (!rows) continue;
+		const river = (x, y) => { const t = String((rows[y] || [])[x] || ''), m = /^(..\d+[_|+-])(p[a-z])(\d+)([_|+-])(.*)$/.exec(t), b = m || /^(..\d+[_|+-])(.*)$/.exec(t); return !!(b && b[m ? 5 : 2]); };
+		const cellsOf = o => blockingCells(o.template, o.x, o.y).concat(visitableCells(o.template, o.x, o.y));
+		for (const o of objects.filter(q => (q.l || 0) === li && q.template && /^(resource|randomResource|treasureChest|campfire|randomArtifact\w*|artifact|spellScroll|pandoraBox)$/.test(q.type) && cellsOf(q).some(([x, y]) => river(x, y)))) {
+			// a cheap pile goes; anything dearer steps to the nearest free dry tile
+			if (/^(resource|randomResource|treasureChest|campfire)$/.test(o.type)) { objects.splice(objects.indexOf(o), 1); continue; }
+			const taken = new Set(objects.filter(q => q !== o && (q.l || 0) === li && q.template).flatMap(q => cellsOf(q).map(([x, y]) => x + ',' + y))), ox = o.x, oy = o.y;
+			const free = (x, y) => x > 0 && y > 0 && x < params.mapW - 1 && y < params.mapH - 1 && !taken.has(x + ',' + y) && !river(x, y) && !/^(wt|wa|rc)|^..\d+[_|+-]p/.test(String(rows[y][x]));
+			const to = [1, 2, 3, 4, 5].flatMap(r => Array.from({ length: (2 * r + 1) ** 2 }, (_, i) => [ox - r + (i % (2 * r + 1)), oy - r + ((i / (2 * r + 1)) | 0)])).find(([x, y]) => free(x, y));
+			if (to) { o.x = to[0]; o.y = to[1]; o.instanceName = `${o.type}_${o.x}_${o.y}_${li}`; }
+		}
 	}
 	phase('ink');
 	// Scenario Information of the running game names the map (S948, S950): template (and that Random picked it), size, players, levels, water and the map's number

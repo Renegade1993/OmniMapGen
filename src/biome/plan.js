@@ -11729,6 +11729,11 @@ function planMap({ W, H, levels, playerStarts, params, terrainShortIds,
 				rng: xorshift(((params.seed || 1) ^ 0x6a2f) + l * 977 >>> 0) });
 			if (r.open) console.error(`[gen] level ${l}: dear piles open to a flyer, last: ${r.open}, ${r.guarded} guarded, ${r.traded ? `${r.traded} traded places with a guarded cheap pile (a guard there would shut a start in), ` : ''}${r.close ? `${r.close} of the guards two tiles from another stack, ` : ''}${r.left} with no tile ${JSON.stringify(r.why || {})}`);
 		}
+	// the same mines at every start (S1011), asked after every pass that adds, moves or takes a mine; the walk to a new one is opened as for the first
+	if (process.env.VMAPGEN_EVEN_STARTS !== '0') {
+		const r = evenStartMines(plans, levels, W, H, blocked);
+		if (r.length) console.error(`[gen] the starts' mines evened: ${r.join('; ')}`);
+	}
 	return { plans, blocked };
 }
 
@@ -13249,6 +13254,296 @@ function clearScenery(pl, l, W, H, blocked, spot) {
 	for (const o of gone) for (const [fx, fy] of blockingCells(o.template, o.x, o.y)) { const c = fy * W + fx; if (fx >= 0 && fy >= 0 && fx < W && fy < H && !keep.has(c)) blocked[base + c] &= ~OCCUPIED; }
 	pl.objects = pl.objects.filter(o => !gone.has(o));
 	return gone.size;
+}
+
+/**
+ * S1011 (December 31st, 2026, small Jebus Cross with four players: one start got three sawmills and another none, one got an artifact and
+ * another none): what each start has is evened on the filled map. Jebus asks 14 mines of every start and a 36x36 start has room for a
+ * handful, so which got down, and how often, was chance. Mines go kind by kind, one of each before a second of anything: a start that lacks
+ * one gets it where clearing makes room; where one start has no room, the others give theirs up, never the sawmill or ore pit.
+ * VMAPGEN_EVEN_STARTS=0 off.
+ */
+const EVEN_KINDS = ['sawmill', 'orePit', 'crystalCavern', 'sulfurDune', 'gemPond', 'alchemistLab', 'goldMine'];
+const EVEN_CLASSES = ['randomArtifactTreasure', 'randomArtifactMinor', 'randomArtifactMajor', 'randomArtifactRelic'];
+const EVEN_PILE = /^(resource|randomResource|treasureChest|campfire)$/;
+/** The players' starts of every level: the town and its land. */
+function evenSeats(plans, levels, W, H) {
+	const seats = [];
+	for (let l = 0; l < levels; l++) {
+		const pl = plans[l];
+		if (!pl.zone) continue;
+		for (const t of pl.objects.filter(o => (o.l || 0) === l && o.template && /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner)) {
+			const v = visitableCells(t.template, t.x, t.y)[0] || [t.x, t.y];
+			seats.push({ l, pl, t, z: pl.zone[v[1] * W + v[0]] });
+		}
+	}
+	return seats;
+}
+
+const EVEN_PASS = /^(resource|randomResource|treasureChest|campfire|randomArtifact\w*|artifact|spellScroll|pandoraBox)$/;
+/**
+ * What a map must not lose to a change of the evening pass: which starts share ground walked without a fight, which towns each start walks to
+ * without one (R140, S781), and everything a hero can come to, stacks fought (R63). open: ground a hero stands on.
+ */
+function evenState(seats, plans, levels, W, H, blocked, water) {
+	const N = W * H, around = c => { const out = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = c % W + a, y = ((c / W) | 0) + b; if (x >= 0 && y >= 0 && x < W && y < H) out.push(y * W + x); } return out; };
+	const pass = [], ring = [], stack = [];
+	for (let l = 0; l < levels; l++) {
+		pass.push(new Set()); ring.push(new Set()); stack.push(new Set());
+		for (const o of plans[l].objects) {
+			if ((o.l || 0) !== l || !o.template) continue;
+			if (/^(monster|randomMonster)/.test(o.type)) for (const [x, y] of visitableCells(o.template, o.x, o.y)) { stack[l].add(y * W + x); for (const c of around(y * W + x)) ring[l].add(c); }
+			else if (EVEN_PASS.test(o.type)) for (const [x, y] of blockingCells(o.template, o.x, o.y)) pass[l].add(y * W + x);
+		}
+	}
+	const ground = (l, c) => !(blocked[l * N + c] & OCCUPIED) || pass[l].has(c);
+	const doors = (l, o) => { const out = []; for (const [vx, vy] of visitableCells(o.template, o.x, o.y)) for (const [dx, dy] of allowedDirs(o.template)) { const x = vx + dx, y = vy + dy; if (x >= 0 && y >= 0 && x < W && y < H) out.push(y * W + x); } return out; };
+	const walk = (l, from, ok) => { const seen = new Uint8Array(N), q = []; for (const c of from) if (ok(c) && !seen[c]) { seen[c] = 1; q.push(c); } for (let h = 0; h < q.length; h++) for (const c of around(q[h])) if (!seen[c] && ok(c)) { seen[c] = 1; q.push(c); } return seen; };
+	const calm = seats.map(s => walk(s.l, doors(s.l, s.t), c => ground(s.l, c) && !ring[s.l].has(c)));
+	const pairs = new Set(), towns = [], reach = new Set();
+	seats.forEach((s, i) => {
+		seats.forEach((q, j) => { if (j > i && q.l === s.l && calm[i].some((v, c) => v && calm[j][c])) pairs.add(i + '-' + j); });
+		const got = new Set();
+		for (const t of plans[s.l].objects) if ((t.l || 0) === s.l && t.template && /^(town|randomTown)$/.test(t.type) && t !== s.t && doors(s.l, t).some(c => calm[i][c])) got.add(t);
+		towns.push(got);
+	});
+	for (let l = 0; l < levels; l++) {
+		const from = seats.filter(s => s.l === l).flatMap(s => doors(l, s.t)), all = walk(l, from, c => ground(l, c) || stack[l].has(c));
+		for (const o of plans[l].objects) if ((o.l || 0) === l && o.template && o.template.mask.some(r => r.includes('A')) && doors(l, o).concat(visitableCells(o.template, o.x, o.y).map(([x, y]) => y * W + x)).some(c => all[c])) reach.add(o);
+	}
+	const own = seats.map((s, i) => { const all = walk(s.l, doors(s.l, s.t), c => ground(s.l, c) || stack[s.l].has(c)); return o => doors(s.l, o).some(c => all[c]); });
+	// the ground a start walks without a fight, less what bodies and stacks now stand on (asked of the later of two states)
+	const taken = (i, c) => !ground(seats[i].l, c) || ring[seats[i].l].has(c);
+	// how many sides of each dear thing stand open: tiles it is entered from that nothing stands on and no stack rings (R40, R41)
+	const sides = new Map();
+	for (let l = 0; l < levels; l++) for (const o of plans[l].objects)
+		if ((o.l || 0) === l && o.template && /artifact|pandora|creatureBank|crypt|dragonUtopia|[Dd]welling|creatureGenerator|spellScroll|prison/i.test(o.type))
+			sides.set(o, doors(l, o).filter(c => !(blocked[l * N + c] & OCCUPIED) && !ring[l].has(c)).length);
+	return { pairs, towns, reach, own, calm, taken, sides };
+}
+function evenWorse(before, after, plans) {
+	const here = new Set(plans.flatMap(pl => pl.objects));
+	// no start's free ground shrinks beyond what is stood on: a pocket walled off is answered later by taking a stack off, which opens ways (R140)
+	if (before.calm.some((was, i) => was.some((v, c) => v && !after.calm[i][c] && !after.taken(i, c)))) return 'free ground walled off';
+	if ([...after.pairs].some(k => !before.pairs.has(k))) return 'two starts joined';
+	if (after.towns.some((got, i) => [...got].some(t => !before.towns[i].has(t)))) return 'a town opened';
+	if ([...before.reach].some(o => here.has(o) && !after.reach.has(o))) return 'something cut off';
+	if ([...before.sides].some(([o, n]) => here.has(o) && after.sides.get(o) > n)) return 'a side of a dear thing opened';
+	return null;
+}
+
+/**
+ * The start mines evened at the end of planning (S1011). A mine is its start's when its door is in that start's land; a start that is short of
+ * a kind may count one at most 3 tiles outside, in no other start's land. Kinds in turn, one of each before a second of anything. Every change
+ * is tried and taken back where it would join two starts, open a town, cut anything off or put a mine on a road or over the map's edge.
+ */
+function evenStartMines(plans, levels, W, H, blocked) {
+	const out = [], seats = evenSeats(plans, levels, W, H);
+	if (seats.length < 2) return out;
+	const homes = new Set(seats.map(s => s.l + ':' + s.z));
+	const doorOf = o => { const v = visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y]; return v[1] * W + v[0]; };
+	const far = (s, o) => Math.max(Math.abs(o.x - s.t.x), Math.abs(o.y - s.t.y));
+	const inLand = (s, o) => s.pl.zone[doorOf(o)] === s.z && seats.every(q => q === s || q.l !== s.l || q.z !== s.z || far(q, o) > far(s, o) || (far(q, o) === far(s, o) && seats.indexOf(q) > seats.indexOf(s)));
+	const besideLand = (s, o) => {
+		const d = doorOf(o), x = d % W, y = (d / W) | 0;
+		if (homes.has(s.l + ':' + s.pl.zone[d])) return false;
+		if (seats.some(q => q !== s && q.l === s.l && far(q, o) <= far(s, o))) return false;
+		for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (x + a >= 0 && y + b >= 0 && x + a < W && y + b < H && s.pl.zone[(y + b) * W + x + a] === s.z) return true;
+		return false;
+	};
+	const ofKind = (s, kind) => s.pl.objects.filter(o => o.type === 'mine' && o.subtype === kind && o.template && (o.l || 0) === s.l);
+	const landMines = (s, kind) => ofKind(s, kind).filter(o => inLand(s, o)).sort((a, b) => far(s, b) - far(s, a));
+	const count = (s, kind) => { const own = landMines(s, kind).length, most = Math.max(...seats.map(q => landMines(q, kind).length)); return own >= most ? own : Math.min(most, own + ofKind(s, kind).filter(o => !inLand(s, o) && besideLand(s, o)).length); };
+	const water = l => plans[l].p && plans[l].p.water;
+	const state = () => evenState(seats, plans, levels, W, H, blocked, null);
+	const save = () => ({ objects: plans.map(pl => pl.objects.slice()), blocked: blocked.slice() });
+	const load = k => { plans.forEach((pl, l) => { pl.objects = k.objects[l].slice(); }); blocked.set(k.blocked); };
+	// a change is kept only where the map loses nothing by it
+	const tried = change => {
+		const before = state(), k = save(), got = change();
+		if (got === null || got === false) { load(k); return null; }
+		const after = state();
+		if (evenWorse(before, after, plans)) { load(k); return null; }
+		return got === undefined ? true : got;
+	};
+	// (a mine that is part of a border between two lands stays)
+	const borders = (s, m) => blockingCells(m.template, m.x, m.y).some(([a, b]) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const u = a + i, v = b + j; if (u >= 0 && v >= 0 && u < W && v < H && s.pl.zone[v * W + u] >= 0 && s.pl.zone[v * W + u] !== s.pl.zone[doorOf(m)]) return true; } return false; });
+	const drop = (s, m) => (borders(s, m) ? null : tried(() => { clearScenery(s.pl, s.l, W, H, blocked, { gone: new Set([m]) }); return true; }));
+	const add = (s, kind) => {
+		const { pl, l, t, z } = s, must = STARTER_MINES.includes(kind);
+		const tpl = mineTemplate(kind, pl.biomeTerrain ? pl.biomeTerrain[z] : undefined);
+		const road = pl.roadCells || new Set();
+		const built = new Set();
+		for (const o of pl.objects) if ((o.l || 0) === l && o.template && o.template.mask.some(r => r.includes('A')) && !EVEN_PASS.test(o.type) && !/^(monster|randomMonster)/.test(o.type))
+			for (const [a, b] of blockingCells(o.template, o.x, o.y)) built.add(b * W + a);
+		// no mine of its kind within 8 tiles (R66)
+		const twins = pl.objects.filter(o => (o.l || 0) === l && o.type === 'mine' && o.subtype === kind && o.template).flatMap(o => blockingCells(o.template, o.x, o.y));
+		// its picture stays on the map (a later pass moves what hangs over the edge), its body off roads and clear of other buildings, its door in this
+		// start's reach, and the whole of it with a tile round it on one land, whose ground its picture is made for (R68, R138)
+		// the three tiles below every town's gate, neutral towns too, stay clear of a new mine and its stack (S953)
+		// (the second row below a gate is taken only where nothing off it fits: a mine there draws its picture over the gate's front)
+		const fronts = new Set(), second = new Set();
+		for (const q of pl.objects) if ((q.l || 0) === l && q.template && /^(town|randomTown)$/.test(q.type)) for (const [vx, vy] of visitableCells(q.template, q.x, q.y)) for (const a of [-1, 0, 1]) for (const b of [1, 2]) if (vx + a >= 0 && vx + a < W && vy + b < H) (b === 1 ? fronts : second).add((vy + b) * W + vx + a);
+		// (for a sawmill or ore pit the spacing gives way in two steps where nothing else fits: first the tile of one land round it, then the tile
+		// clear of other buildings; what tried() asks never gives way)
+		let tier = 0;
+		const fits = (x, y) => {
+			if (x < tpl.mask[0].length - 1 || y < tpl.mask.length - 1) return false;
+			const m = { type: 'mine', template: tpl, x, y }, d = doorOf(m), zd = pl.zone[d];
+			if (!(zd === z ? inLand(s, m) : must && besideLand(s, m))) return false;
+			if (zd !== z && mineTemplate(kind, pl.biomeTerrain ? pl.biomeTerrain[zd] : undefined).animation !== tpl.animation) return false;
+			return blockingCells(tpl, x, y).every(([a, b]) => {
+				if (a < 0 || b < 0 || a >= W || b >= H || road.has(b * W + a) || fronts.has(b * W + a) || (tier < 1 && second.has(b * W + a)) || (water(l) && water(l)[b * W + a])) return false;
+				if (twins.some(([u, v]) => Math.max(Math.abs(u - a), Math.abs(v - b)) <= 8)) return false;
+				for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+					const u = a + i, v = b + j;
+					if (u < 0 || v < 0 || u >= W || v >= H) continue;
+					if (((tier < 2 || !must) && built.has(v * W + u)) || ((tier < 1 || !must) && pl.zone[v * W + u] >= 0 && pl.zone[v * W + u] !== zd)) return false;
+				}
+				return true;
+			});
+		};
+		// no scenery that stands on a border between two lands is cleared (R138, R141)
+		const onBorder = o => blockingCells(o.template, o.x, o.y).some(([a, b]) => { if (a < 0 || b < 0 || a >= W || b >= H) return false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const u = a + i, v = b + j; if (u >= 0 && v >= 0 && u < W && v < H && pl.zone[v * W + u] >= 0 && pl.zone[b * W + a] >= 0 && pl.zone[v * W + u] !== pl.zone[b * W + a]) return true; } return false; });
+		const place = spot => tried(() => {
+			if ([...spot.gone].some(onBorder)) return null;
+			clearScenery(pl, l, W, H, blocked, spot);
+			const m = objectEntry('mine', spot.x, spot.y, l, tpl, kind);
+			pl.objects.push(m);
+			STARTER_MINES_PLACED.add(m);
+			footprintBlock(tpl, spot.x, spot.y, l, W, H, blocked);
+			markApproach(tpl, spot.x, spot.y, l, W, H, blocked);
+			// asked with the mine standing: a hero walks from the castle to its door
+			return state().own[seats.indexOf(s)](m) ? m : null;
+		});
+		// over the land's scenery first, then its piles too
+		const refused = new Set(), anchor = own => { let x = 0, y = 0; for (const c of own) { x = Math.max(x, c % W); y = Math.max(y, (c / W) | 0); } return [x, y]; };
+		for (tier = 0; tier <= (must ? 2 : 1); tier++) {
+		refused.clear();
+		for (const piles of [false, true]) {
+			const yielding = piles ? pl.objects.filter(o => (o.l || 0) === l && EVEN_PILE.test(o.type)).map(o => [o, o.type]) : [];
+			for (let i = 0; i < 12; i++) {
+				for (const [o] of yielding) o.type = 'trees';
+				const spot = sceneryRoom(pl, l, W, H, blocked, tpl, zz => zz === z, (x, y) => Math.abs(Math.max(Math.abs(x - t.x), Math.abs(y - t.y)) - 6), null,
+					own => { const [x, y] = anchor(own); return !refused.has(y * W + x) && fits(x, y) && townWayOut4(l, W, H, blocked, t, own); }, true);
+				for (const [o, type] of yielding) o.type = type;
+				if (!spot) break;
+				const m = place(spot);
+				if (m) return m;
+				refused.add(spot.y * W + spot.x);
+			}
+		}
+		// any open ground in reach, and for a sawmill or ore pit scenery and piles under it wherever they are
+		const cells = Array.from({ length: W * H }, (_, c) => c).sort((a, b) => Math.hypot(a % W - t.x, ((a / W) | 0) - t.y) - Math.hypot(b % W - t.x, ((b / W) | 0) - t.y));
+		const yields = o => EVEN_PILE.test(o.type) || (o.template && !o.template.mask.some(r => r.includes('A')) && !/^(monster|randomMonster)/.test(o.type));
+		const holder = new Map();
+		for (const o of pl.objects) if ((o.l || 0) === l && o.template) for (const [a, b] of blockingCells(o.template, o.x, o.y).concat(visitableCells(o.template, o.x, o.y))) { const c = b * W + a; holder.set(c, [...(holder.get(c) || []), o]); }
+		let asked = 0;
+		for (const c of cells) {
+			const x = c % W, y = (c / W) | 0;
+			if (refused.has(c) || !fits(x, y)) continue;
+			const walls = blockingCells(tpl, x, y).map(([a, b]) => b * W + a), door = visitableCells(tpl, x, y)[0];
+			if (!door || door[1] + 1 >= H) continue;
+			const under = walls.concat((door[1] + 1) * W + door[0]);
+			if (under.some(k => (holder.get(k) || []).some(o => !yields(o)) || ((blocked[l * W * H + k] & OCCUPIED) && !holder.has(k)))) continue;
+			const gone = new Set(under.flatMap(k => holder.get(k) || []));
+			if (!must && gone.size) continue;
+			if (!townWayOut4(l, W, H, blocked, t, new Set(walls))) continue;
+			const m = place({ x, y, gone });
+			if (m) return m;
+			if (++asked > 25) break;
+		}
+		}
+		return null;
+	};
+	// (gold mines stay as the fill dealt them: a late one met roads and its stack covered pickups, R13 R53, and giving others up broke the floor, R67)
+	const evened = EVEN_KINDS.filter(k => k !== 'goldMine');
+	const most = Math.max(1, ...evened.flatMap(k => seats.map(s => count(s, k))));
+	for (let n = 1; n <= most; n++) for (const kind of evened) {
+		const must = n === 1 && STARTER_MINES.includes(kind) && seats.every(s => !s.pl.p || s.pl.p.starterMines);
+		const have = seats.filter(s => count(s, kind) >= n), lack = seats.filter(s => !have.includes(s));
+		if (!lack.length || (!have.length && !must)) continue;
+		const start = save(), added = [];
+		let short = null;
+		for (const s of lack) {
+			let m = add(s, kind);
+			// a sawmill or ore pit: the start's own rarer mines make way
+			if (!m && must) for (const other of evened.slice().reverse()) {
+				if (m || STARTER_MINES.includes(other)) continue;
+				for (const o of landMines(s, other)) if (drop(s, o) && (m = add(s, kind))) break;
+			}
+			if (m) added.push([s, m]);
+			else { short = s; out.push(`${s.t.options.owner} ${kind}: no room`); if (!must) break; }
+		}
+		// more than four starts on ground that cannot give it to every start that lacks it: none is added, the map keeps what the fill gave
+		if (short && must && seats.length > 4) { load(start); out.push(`${kind}: not every start has room, none added`); continue; }
+		if (!short || must) { for (const [s, m] of added) out.push(`${s.t.options.owner} ${kind} added at (${m.x},${m.y})`); continue; }
+		// one start has no room: this one is not added, and those with more give theirs up where that opens nothing
+		load(start);
+		for (const s of have) { let spare = count(s, kind) - (n - 1); for (const m of landMines(s, kind)) { if (spare <= 0) break; if (drop(s, m)) { spare--; out.push(`${s.t.options.owner} ${kind} at (${m.x},${m.y}) given up`); } } }
+	}
+	return out;
+}
+
+/** The artifacts lying at the starts: the same number and the same classes at each, by changing an artifact into a pile or a pile into an artifact on its own tile. */
+function evenStartArtifacts(objects, zones, W, shut) {
+	// a start's land: the zone of its town's door, on the finished map (objects: every object, both levels; zones: a level's zone grid)
+	const doorZone = o => { const v = visitableCells(o.template, o.x, o.y)[0] || [o.x, o.y]; const z = zones[o.l || 0]; return z ? z[v[1] * W + v[0]] : -1; };
+	const seats = [];
+	for (const t of objects.filter(o => o.template && /^(town|randomTown)$/.test(o.type) && o.options && o.options.owner)) {
+		const l = t.l || 0, z = doorZone(t);
+		if (z >= 0 && !seats.some(s => s.l === l && s.z === z)) seats.push({ l, z, t, own: () => objects.filter(o => (o.l || 0) === l && o.template && doorZone(o) === z) });
+	}
+	if (seats.length < 2) return null;
+	const cls = o => EVEN_CLASSES.indexOf(o.type) >= 0 ? EVEN_CLASSES.indexOf(o.type) : 1;   // a named artifact counts as the middle of the low ones
+	const arts = s => s.own().filter(o => /^(randomArtifact\w*|artifact)$/.test(o.type)).sort((a, b) => cls(b) - cls(a));
+	const counts = seats.map(s => arts(s).length);
+	if (!counts.some(Boolean)) return null;
+	const guarded = (s, o) => s.own().some(m => /^(monster|randomMonster)/.test(m.type) && visitableCells(m.template, m.x, m.y).some(([x, y]) => Math.max(Math.abs(x - o.x), Math.abs(y - o.y)) <= 1));
+	let changed = 0;
+	const dress = (o, type, like) => {
+		o.type = type;
+		o.subtype = like ? like.subtype : 'object';
+		o.template = like ? { ...like.template } : objectEntry(type, o.x, o.y, o.l || 0, OBJECT_TEMPLATES.randomArtifact).template;
+		delete o.options;
+		if (like && like.options) o.options = JSON.parse(JSON.stringify(like.options));
+		o.instanceName = `${type}_${o.x}_${o.y}_${o.l || 0}`;
+		changed++;
+	};
+	// a swap keeps the feet: only a pile on the same one tile as an artifact changes places with one (a wider one would free or take a tile)
+	const oneTile = o => { const c = blockingCells(o.template, 0, 0); return c.length === 1 && c[0][0] === 0 && c[0][1] === 0; };
+	// what is swapped is seen whole: no picture drawn over its tile (R62)
+	const covered = o => objects.some(q => q !== o && (q.l || 0) === (o.l || 0) && q.template && q.template.mask && q.y >= o.y && q.template.mask.some((r, j) => [...String(r)].some((c, i) => c !== '0' && c !== ' ' && q.x - (r.length - 1 - i) === o.x && q.y - (q.template.mask.length - 1 - j) === o.y)));
+	// a dear artifact (major, relic) is only ever where it is closed in already: a stack beside it and no side of it open (R40, R41). A treasure or
+	// minor one is cheap loot and may take any pile
+	const bodies = new Set(), rings = new Set();
+	for (const q of objects) if (q.template) {
+		const l = q.l || 0;
+		if (/^(monster|randomMonster)/.test(q.type)) for (const [x, y] of visitableCells(q.template, q.x, q.y)) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) rings.add(l + ':' + (x + a) + ',' + (y + b));
+		else for (const [x, y] of blockingCells(q.template, q.x, q.y)) bodies.add(l + ':' + x + ',' + y);
+	}
+	const closed = o => { const l = o.l || 0, H = zones[l].length / W; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = o.x + a, y = o.y + b; if ((a || b) && x >= 0 && y >= 0 && x < W && y < H && !bodies.has(l + ':' + x + ',' + y) && !rings.has(l + ':' + x + ',' + y) && !(shut && shut(l, x, y))) return false; } return true; };
+	const swaps = (s, o) => EVEN_PILE.test(o.type) && oneTile(o) && !covered(o);
+	const holds = (s, o) => guarded(s, o) && closed(o);   // may a dear artifact lie there
+	// the number every start can have: the middle one of the map, less where a start has neither the artifacts nor the piles for it
+	const room = seats.map(s => arts(s).length + s.own().filter(o => swaps(s, o)).length);
+	const n = Math.min(Math.round(counts.reduce((a, b) => a + b, 0) / counts.length), ...room);
+	const pool = seats.flatMap(s => arts(s).map(cls)).sort((a, b) => b - a);
+	const target = Array.from({ length: n }, (_, k) => pool[Math.floor((k + 0.5) * pool.length / n)]);
+	// a start's artifacts first, those behind a stack before those in the open, then its closed piles
+	const lists = seats.map(s => arts(s).sort((a, b) => guarded(s, b) - guarded(s, a)).concat(s.own().filter(o => swaps(s, o)).sort((a, b) => holds(s, b) - holds(s, a))));
+	// a class of Major or more only where every start has that artifact already, or a pile that may hold one, else Minor for all
+	for (let i = 0; i < n; i++) if (target[i] >= 2 && seats.some((s, j) => { const o = lists[j][i]; return !(!EVEN_PILE.test(o.type) && cls(o) >= target[i]) && !holds(s, o); })) target[i] = 1;
+	seats.forEach((s, j) => {
+		const pile = s.own().concat(seats.flatMap(q => q.own())).find(o => EVEN_PILE.test(o.type) && oneTile(o));
+		const copy = pile && { type: pile.type, subtype: pile.subtype, template: { ...pile.template }, options: pile.options };
+		lists[j].forEach((o, i) => {
+			// (a class comes down anywhere and moves between the cheap two anywhere; it becomes dear only where it is closed in, R40)
+			if (i < n) { if (EVEN_PILE.test(o.type) || cls(o) > target[i] || (cls(o) < target[i] && (target[i] < 2 || holds(s, o)))) dress(o, EVEN_CLASSES[target[i]]); }
+			else if (!EVEN_PILE.test(o.type) && copy && oneTile(o)) dress(o, copy.type, copy);
+		});
+	});
+	return `${seats.length} starts, artifacts a start ${counts.join('/')} made ${n} each (${target.map(k => EVEN_CLASSES[k].replace('randomArtifact', '')).join(', ')}), ${changed} tile(s) changed`;
 }
 
 /**
@@ -16191,7 +16486,7 @@ function sweepStranded(plan, W, H, levelIndex, playerStarts, droppedPairs, cross
 }
 
 module.exports = { dryFirst, hidesTownFront, landLie, thinStart, beatsLayout, sceneryRoom, evenFull, thinStarts, changeTakes, tradeTakes, freeTownFort, seatTownAgain, zonePieces, placeStarterMines, thinFloorWiden, planLevel, fillLevel, planMap, chooseTemplateLayout, betterDraw, townLandLeast, surfaceCluster, OBJECT_DEFS, cutsOffPickup, CLASS_TERRAIN_HINT, mainComponent, sweepStranded,
-	openSealedPockets, openSealedByObjects, guardDugBorders, richShares, carveUnderground, templateBottleneck, crossLevelAnchors, pinnedStartSeed, holdFreePaths, templateZoneArray,
+	openSealedPockets, openSealedByObjects, guardDugBorders, richShares, carveUnderground, templateBottleneck, crossLevelAnchors, pinnedStartSeed, holdFreePaths, evenStartArtifacts, templateZoneArray,
 	scaledMines, ensureSignatureDwelling, clearEntranceShadow, fillBareWindows, zoneFloorLate, evenMonolithPairs, guardsOnExits, linkEndsDump, oneExitEnds,
 	displacePickups, evenStartTakes, startPrimaryGuards, guardDearLoot, sharedGateGround, startForSpacing, joinZoneWaysIn, richKeys, clearScenery,
 	diagIsDecor, startTownCells, moveDoorGuards, layoutSeed, cornersOnly, snapObjects, restoreObjects };
