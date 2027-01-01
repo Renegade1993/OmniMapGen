@@ -2,7 +2,14 @@
 
 OmniMapGen makes random maps for Heroes of Might and Magic III inside Dead Man's Boots (DMB): choose it in the Random Map tab of New Game and the map is made when you press Begin. About sixty settings on eight pages set the size, players, levels, water, treasure, guards and roads, and the towns, creatures and dwellings of the mods you have turned on appear on its maps.
 
-It offers six templates: Coldshadow's Fantasy, Classic, Classic Scenarios, Jebus Cross, Headquarters, and Random, which picks one for you. Classic Scenarios has a Subtemplate list: Random, Golems Aplenty and Open Country. Classic follows the map size: Large maps start from Mini Nostalgia's numbers and Huge ones from Nostalgia's. The current version is 0.3.45; what is not finished is listed under "Known problems and in construction" below.
+It offers six templates: Coldshadow's Fantasy, Classic, Classic Scenarios, Jebus Cross, Headquarters, and Random, which picks one for you. Classic Scenarios has a Subtemplate list: Random, Golems Aplenty and Open Country. Classic follows the map size: Large maps start from Mini Nostalgia's numbers and Huge ones from Nostalgia's. The current version is 0.3.46; what is not finished is listed under "Known problems and in construction" below.
+
+## New in 0.3.46
+
+- Starts are evened up: a start short of a mine gets one where there is room, and where there is none the others give up their extra one.
+- Gold mines are not evened yet: one start can have more of them than another.
+- Starts now have the same number of artifacts, with rare exceptions on crowded small maps.
+- On small maps a start can still be short of a sawmill or an ore pit, most often with eight players at 36x36, and a mine can be guarded at one start and not at another. On about one larger map in twelve, one start can be a mine or two short.
 
 ## New in 0.3.45
 
