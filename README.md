@@ -2,7 +2,27 @@
 
 OmniMapGen makes random maps for Heroes of Might and Magic III inside Dead Man's Boots (DMB): choose it in the Random Map tab of New Game and the map is made when you press Begin. About sixty settings on eight pages set the size, players, levels, water, treasure, guards and roads, and the towns, creatures and dwellings of the mods you have turned on appear on its maps.
 
-It offers six templates: Coldshadow's Fantasy, Classic, Jebus Cross, Golems Aplenty, Headquarters, and Random, which picks one for you. Classic follows the map size: Large maps start from Mini Nostalgia's numbers and Huge ones from Nostalgia's. The current version is 0.3.43; what is not finished is listed under "Known problems and in construction" below.
+It offers six templates: Coldshadow's Fantasy, Classic, Classic Scenarios, Jebus Cross, Headquarters, and Random, which picks one for you. Classic Scenarios has a Subtemplate list: Random, Golems Aplenty and Open Country. Classic follows the map size: Large maps start from Mini Nostalgia's numbers and Huge ones from Nostalgia's. The current version is 0.3.45; what is not finished is listed under "Known problems and in construction" below.
+
+## New in 0.3.45
+
+- Classic Scenarios is new in the template list, with a Subtemplate list: Random, Golems Aplenty and Open Country. Golems Aplenty is under Classic Scenarios now. On beta 19.16 it is still in the old place as well.
+- Classic is back to the kind of map it made before 0.3.43. In that version larger Classic maps were planned as countries with long lanes between the players; now every size and setting gives the same kind of Classic map.
+- Roads stay off rock and the sea.
+- Roads no longer run under portals and gates, and almost all of them end at a door.
+- The small square rings in roads are gone, and hardly any road closes into a small loop now.
+- Spots nobody could reach are opened.
+- Creatures two tiles wide no longer stand on ways one tile wide, with rare exceptions.
+- Once a game has started, Scenario Information tells you which template the map was made from (and whether Random picked it), its size, players, levels, water and map number.
+- Each player's starting land now has their town's own ground, towns from mods included.
+- A start shut in by monsters is now let out.
+- Far more towns have open ground in front of their gates.
+- It is far rarer for a portal with a road to lead to one without.
+- Far more dwellings of level 4 and higher have their guard in front of them.
+- Far fewer monsters stand in the open on Classic maps, guarding nothing.
+- Some maps with two levels had a river with a gap in it that the game could not read. Those rivers are whole now.
+- Mods installed as links to another folder are now picked up.
+- The map previews in the lobby are drawn again.
 
 ## Known problems and in construction
 
@@ -16,7 +36,8 @@ Templates:
 | Random (picks a template for you) | Working | 80% |
 | Classic (the open layout) | Partly built | 70% |
 | Jebus Cross | In construction | 50% |
-| Golems Aplenty | Partly built | 60% |
+| Classic Scenarios: Golems Aplenty | Partly built | not counted |
+| Classic Scenarios: Open Country | Partly built | not counted |
 | Headquarters | In construction | 40% |
 
 Features:
@@ -37,7 +58,7 @@ Features:
 | Template previews in the lobby | In construction | 50% |
 | Rivers: where they begin and end, and how they meet the sea | Partly built | 50% |
 
-What goes wrong today, in plain terms: on 36x36 maps of Coldshadow's Fantasy one start can be much poorer than the other, and starts can differ by two or three in the guard stacks they meet on the way to the middle. On some maps a hero can take a mine of the next land with no fight. A castle can hide a road, a pile or a stack behind its towers, some treasure is still partly hidden behind other pictures, and now and then a strong artifact lies open near a start. On a few small maps a guard can stand where no hero can walk to it. Some dwellings have an unguarded front. Now and then a land has no room for its neutral town, and the town is missing. With Guards at portals turned off, a few portals still have a monster beside them. Golems Aplenty does not have all the lands of the original scenario yet, and the middle zone of Jebus Cross has been reported as far too rich. Classic maps do not have all the variety of the original scenarios yet, and one made with Subterranean Like Overworld keeps a surface town on the first level, with only a Dungeon player starting below unless Starting levels says All Underground. Highland crossings are too narrow and too alike. On maps with water, roads often run along the beach, where the original maps keep off it, and few rivers reach the sea, because one does so only where its delta fits. On some small maps the top of River amount finds no room for more river, and a water wheel can stand without one. Now and then a road still runs dead straight for a long way, and one still runs under a portal's picture. Passages with road, turned down, takes away some of the roads, on some maps none. The road that gives a start its way out can differ from the template's own. Large two-level maps can take several minutes to make. Controls that do nothing on a layout are greyed in the lobby; the list is not complete. The small map picture in the lobby (it shows with Dead Man's Boots beta 19.5 or newer) does not match the chosen template and water layout in every case yet.
+What goes wrong today, in plain terms: on 36x36 maps of Coldshadow's Fantasy one start can be much poorer than the other, and starts can differ by two or three in the guard stacks they meet on the way to the middle. On some maps a hero can take a mine of the next land with no fight. A castle can hide a road, a pile or a stack behind its towers, some treasure is still partly hidden behind other pictures, and now and then a strong artifact lies open near a start. On a few small maps a guard can stand where no hero can walk to it. Some dwellings have an unguarded front. Now and then a land has no room for its neutral town, and the town is missing. With Guards at portals turned off, a few portals still have a monster beside them. Golems Aplenty does not have all the lands of the original scenario yet, and the middle zone of Jebus Cross has been reported as far too rich. Classic maps do not have all the variety of the original scenarios yet, and one made with Subterranean Like Overworld keeps a surface town on the first level, with only a Dungeon player starting below unless Starting levels says All Underground. Highland crossings are too narrow and too alike. On maps with water, roads often run along the beach, where the original maps keep off it, and few rivers reach the sea, because one does so only where its delta fits. On some small maps the top of River amount finds no room for more river, and a water wheel can stand without one. On Jebus Cross and Headquarters a road is sometimes dead straight for a long way. Now and then a strong dwelling stands without a guard. On Open Country with water a player who starts near an open shipyard can sail the whole lake in the first week, while others have to fight first. On two levels a cave way is sometimes one tile wide. Now and then a cave road comes in two pieces, and a neutral town deep in a cave can be without a road. Jebus Cross has fewer Tribal Totems than earlier versions. On 36x36 with 4 players and 72x72 with 8 a mine can stand close before a castle's gate. Now and then a scroll or a small artifact lies where a hero can take it without a fight. On a rare map a guarded mine or treasure can be reached from one side without the fight. On a rare map one start reaches the middle only through another player's land. Turning Portals up doesn't always give more portals. Some settings take longer in Open Country, and at the end the map can be Classic's own layout; the map's text says so. Passages with road, turned down, takes away some of the roads, on some maps none. The road that gives a start its way out can differ from the template's own. Large two-level maps can take several minutes to make. A Giant map can take many minutes, whatever the number of players. Controls that do nothing on a layout are greyed in the lobby; the list is not complete. The small map picture in the lobby (it shows with Dead Man's Boots beta 19.5 or newer) does not match the chosen template and water layout in every case yet.
 
 ## Installing it in the game
 
@@ -125,9 +146,9 @@ machine. Run no generation while the suite runs: its timeouts are tight (a 144x1
     node tools/harness/playtest_checks.js <map.vmap or folder> [--only name,name]
     node tools/harness/k_cases.js [--seeds 3] [--nomods]
 
-playtest_checks.js measures a map for what K found in play on October 6th (towns per start, road on every town front tile, dwelling
+playtest_checks.js measures a map for what the player found in play on October 6th (towns per start, road on every town front tile, dwelling
 reach, guard clusters, dragon dwellings in the middle of a one-level water map, straight water slots, bare areas of a biome); its limits
-come from the engine maps. k_cases.js regenerates K's four playtest maps from their recorded options with this checkout (his own seed gives his
+come from the engine maps. k_cases.js regenerates the player's four playtest maps from their recorded options with this checkout (his own seed gives his
 map again) and prints the checks for his map and for the new ones. A fix has landed when the checks his words name pass on every seed.
 
 ### Layout
